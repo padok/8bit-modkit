@@ -5,10 +5,14 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Added
+
+- `tools/upstream_watch.py`: what's new in arithon's toolkit, the padok fork, SDL's SInput driver and Pad8Lab since the
+  commit last looked at (`tools/upstream.json`). For maintainers; not part of the page.
+
 ### Fixed
 
 - Phone layout: the Connect… and Read Again buttons wrap below the controller name instead of running off the card, and the connection badge wraps under the tabs (360 and 390 px wide). Desktop unchanged. Not tested on a real phone.
-
 
 ## [0.1.0] - 2026-12-17
 
