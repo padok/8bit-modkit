@@ -1,0 +1,34 @@
+{
+ "about": "The repositories 8bit-modkit takes from, the commit last looked at in each, and what we take. tools/upstream_watch.py lists what's new; --mark records the heads.",
+ "checked": "2026-12-18",
+ "repos": [
+  {
+   "repo": "arithon-f/8bitdo-ultimate-2c-toolkit",
+   "branch": "main",
+   "seen": "3db6943097d5dde54fec1670d11e3f38d5cb73ff",
+   "take": "new tweaks, fixes to recipes or firmware; the page's texts (web/upstream/)"
+  },
+  {
+   "repo": "padok/8bitdo-ultimate-2c-toolkit",
+   "branch": "sinput",
+   "seen": "f56e6f01c22e5f00fb4293f1bbacba4588c5746d",
+   "take": "nothing new: the catalog's source until firmware/ moved here; it should not move any more"
+  },
+  {
+   "repo": "libsdl-org/SDL",
+   "branch": "main",
+   "seen": "5b2815e50c4f1f44875cf2eb40d421ca5fe41eef",
+   "take": "Steam's SInput driver: what it expects of SInput over Bluetooth (mapping, features, rumble, reconnects)",
+   "paths": [
+    "src/joystick/hidapi/SDL_hidapi_sinput.c",
+    "src/joystick/hidapi/SDL_hidapi_sinput.h"
+   ]
+  },
+  {
+   "repo": "JehuAlv/Pad8Lab",
+   "branch": "main",
+   "seen": "c4026ed1e37c610a4b20294ae302d1880eeb9b1c",
+   "take": "ideas only"
+  }
+ ]
+}

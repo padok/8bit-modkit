@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* What 8bit-modkit adds to arithon's style.css: Connect, the controller name, presets, the backups list, the footer line,
    the reminders to save backups to disk, the Settings and Review & Install cards. */
-.hbtns{display:flex;gap:8px;flex:none}
+.hbtns{display:flex;flex-wrap:wrap;gap:8px;flex:none}
+/* phone (found by headless Chrome at 360 px): the controller name and its buttons wrap instead of running off the card */
+.hhead{flex-wrap:wrap}.hhead>div{min-width:0;flex:1 1 180px;overflow-wrap:anywhere}
+@media (max-width:560px){.strip{flex-wrap:wrap;padding:0 12px}.strip .badge{margin-left:0;padding:0 0 8px 12px;flex:1 1 100%}}
 .presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;color:var(--dim);font-size:12.5px}
 .presets span{margin-right:4px}
 .presets button em{font-style:normal;font-weight:500;color:var(--dim);margin-left:4px;font-size:11.5px}
