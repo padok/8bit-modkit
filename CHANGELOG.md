@@ -5,6 +5,11 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Added
+
+- `tools/upstream_watch.py`: what's new in arithon's toolkit, the padok fork, SDL's SInput driver and Pad8Lab since the
+  commit last looked at (`tools/upstream.json`). For maintainers; not part of the page.
+
 ## [0.1.0] - 2026-12-17
 
 First public release: the site is the tool, at <https://padok.github.io/8bit-modkit/>. Catalog from
