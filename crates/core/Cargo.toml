@@ -13,4 +13,4 @@ sha2 = "0.10"
 hex = "0.4"
 
 [dev-dependencies]
-pollster = "0.4"
+pollster = "1.0"
