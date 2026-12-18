@@ -42,7 +42,8 @@ exception: they must stay identical to the toolkit's builds (the golden tests ch
 | `catalog/` | `u2c.json`, `u2c-dongle.json`: the recipes, exported from the toolkit |
 | `web/` | the site: `main.js` starts it, `backend.js` answers the page's calls, `hid.js` WebHID, `store.js` backups (IndexedDB), `remind.js` save reminders, `live.js` the Live View buttons, `glyphs/` their glyphs (Kenney, CC0), `modkit.css`; `dev/` local-only simulators |
 | `tests/web` | node tests of the page's flows, store, page and HID lock |
-| `tools/` | `build_web.py` (wasm), `adapt_page.py`, `build_site.py` (the Pages folder, scanned), `export_catalog.py`, `make_golden.py`, `make_dongle_golden.py`, `import_glyphs.py`, `serve.py` |
+| `tests/tools` | Python tests of the tools (no network) |
+| `tools/` | `build_web.py` (wasm), `adapt_page.py`, `build_site.py` (the Pages folder, scanned), `export_catalog.py`, `make_golden.py`, `make_dongle_golden.py`, `import_glyphs.py`, `serve.py`, `upstream_watch.py` (what's new in the repos we take from, `upstream.json`) |
 | `docs/` | owner docs: recovery, controllers, FAQ |
 
 ## Build and test (as CI runs them)
@@ -55,6 +56,7 @@ cargo test --workspace --exclude modkit-web
 python tools/build_web.py                       # needs wasm-bindgen-cli 0.2.130
 python tools/adapt_page.py && git diff --exit-code -- web/index.html web/app.js
 node --test "tests/web/**/*.test.js"            # node 26
+python -m unittest discover -s tests/tools
 python tools/build_site.py                      # _site/, what Pages publishes
 ```
 
@@ -71,5 +73,11 @@ Work test-first: a failing test before each behaviour change.
 4. The page: the tweak's row comes from `web/upstream/`; anything ours (texts, rules between tweaks) goes into
    `tools/adapt_page.py`, then regenerate. Add a node test for any rule the page enforces.
 5. CHANGELOG.md under Unreleased, with whether it was tested on hardware.
+
+## Watching upstream
+
+Every now and then, `python3 tools/upstream_watch.py` lists the new commits in the repositories we take from
+(`tools/upstream.json`: arithon's toolkit, the padok fork, SDL's SInput driver, Pad8Lab), since the commit last looked
+at. Take what fits the clean way, then `--mark` records the heads; commit `tools/upstream.json` with the change.
 
 Every change goes through a pull request with CI green.
