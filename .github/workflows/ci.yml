@@ -1,0 +1,52 @@
+# Tests, formatting and lints on every push to main and every pull request, and the site folder Pages publishes.
+# Pages (pages.yml) deploys only the site of a green run on main; releases (release.yml) call this workflow first.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Rust (the version in rust-toolchain.toml)
+        run: rustup toolchain install && rustc --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
+        with:
+          tool: wasm-bindgen-cli@0.2.130
+      # 8BitDo's firmware 1.09 bank A for the golden, flow and site-scan checks: from two repository secrets (xz,
+      # base64, split for the 48 KB secret limit), checked by hash, kept in the runner's temp folder only. Never in the
+      # repo or the site. Without the secrets (forks, pull requests from forks) the checks that need it are skipped.
+      - name: Stock firmware from secrets
+        env:
+          P1: ${{ secrets.MODKIT_STOCK_XZ_B64_1 }}
+          P2: ${{ secrets.MODKIT_STOCK_XZ_B64_2 }}
+        run: |
+          if [ -z "$P1" ] || [ -z "$P2" ]; then echo "no stock secrets: stock tests skip"; exit 0; fi
+          printf '%s%s' "$P1" "$P2" | base64 -d | xz -d > "$RUNNER_TEMP/stock.bin"
+          echo "dfd443c77f831008aa453ee2c1c9cb6871c36f8947c548e61d4387fba0a9da70  $RUNNER_TEMP/stock.bin" | sha256sum -c --quiet
+          echo "MODKIT_STOCK_PAYLOAD=$RUNNER_TEMP/stock.bin" >> "$GITHUB_ENV"
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy -p modkit-web --target wasm32-unknown-unknown -- -D warnings
+      - run: cargo test --workspace --exclude modkit-web
+      - run: python3 tools/build_web.py
+      - name: The page is as tools/adapt_page.py makes it from web/upstream
+        run: python3 tools/adapt_page.py && git diff --exit-code -- web/index.html web/app.js
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 26
+      - run: node --test "tests/web/**/*.test.js"
+      - name: Site (page files only; scanned for 8BitDo bytes when the stock is there)
+        run: python3 tools/build_site.py _site
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site
+          path: _site
+          if-no-files-found: error
+          retention-days: 7

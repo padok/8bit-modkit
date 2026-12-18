@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The Settings card of the Firmware tab (web/options-model.js): the values baked in at install, grouped under the ticked
+// tweaks, each with what is installed and what the install will write. Pure functions, no controller needed.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { HOLD_TIMES, parseHold, holdText, holdShown, RUMBLE, rumbleOf, rumbleKeys, optionGroups, reviewChanges } from "../../web/options-model.js";
+
+const TITLES = { bt_xbox: "Xbox Series X|S controller over Bluetooth", bt_sinput: "SInput gamepad over Bluetooth (experimental)",
+  cable_360: "Xbox 360 controller over cable", home_hold: "Home hold time", settings: "Controller settings",
+  dongle_360: "Xbox 360 controller over 2.4 GHz", dongle_dinput: "D-input mode with B + Home" };
+const SUFFIX = { bt_xbox: " (X/S)", bt_sinput: " (SInput)", cable_360: " (XUSB)", cable_name: "", dongle_360: " (2.4G)", dongle_dinput: " (D-input)" };
+const DEFAULT = { bt_xbox: "8BitDo Ultimate 2C (X/S)", bt_sinput: "8BitDo Ultimate 2C (SInput)", cable_360: "8BitDo Ultimate 2C Wireless Controller",
+  cable_name: "8BitDo Ultimate 2C Wireless Controller", dongle_360: "8BitDo Ultimate 2C Wireless Controller", dongle_dinput: "8BitDo Ultimate 2C Wireless Controller" };
+// as core.name_preview(name).slots gives them
+const slots = (name) => Object.keys(SUFFIX).map((key) => ({ key, text: name ? name + SUFFIX[key] : DEFAULT[key], fits: true, short: null }));
+const fwWith = (recipes, held = {}) => ({ known: true, recipes,
+  names: Object.fromEntries([...Object.keys(SUFFIX).filter((k) => !k.startsWith("dongle")), "home_hold"].map((k) => [k, { default: k === "home_hold" ? "2.5 s" : DEFAULT[k], held: held[k] ?? null }])) });
+const groups = (over) => optionGroups({ dongle: false, on: [], titles: TITLES, name: "", slots: slots(""), fw: null, hold: "", ...over });
+const keysOf = (gs) => gs.map((g) => g.key);
+const row = (gs, key, kind) => gs.find((g) => g.key === key).rows.find((r) => r.kind === kind);
+
+test("Home hold: the time and the restart are one value, as the core reads it (home_hold_byte)", () => {
+  assert.deepEqual(HOLD_TIMES, ["1.5 s", "2.0 s", "2.5 s", "3.0 s", "4.0 s", "5.0 s", "6.0 s"]);
+  assert.deepEqual(parseHold(""), { time: "2.5 s", restart: false });
+  assert.deepEqual(parseHold("6.0 s, restart"), { time: "6.0 s", restart: true });
+  assert.deepEqual(parseHold("4.5 s"), { time: "4.5 s", restart: false }, "a time chosen elsewhere, as by the command line, is kept");
+  assert.equal(holdText({ time: "2.5 s", restart: false }), "", "stock sends nothing");
+  assert.equal(holdText({ time: "2.5 s", restart: true }), "2.5 s, restart");
+  assert.equal(holdText({ time: "6.0 s", restart: false }), "6.0 s");
+  assert.equal(holdShown(""), "2.5 s, as stock");
+  assert.equal(holdShown("6.0 s, restart"), "6.0 s, restarts on other input");
+});
+
+test("Rumble over Bluetooth is one choice: Off, On, On with long effects (bt_rumble, bt_rumble_long)", () => {
+  assert.deepEqual(RUMBLE.map((r) => r.label), ["Off", "On", "On, long effects too"]);
+  assert.equal(rumbleOf(["bt_xbox"]), "off");
+  assert.equal(rumbleOf(["bt_xbox", "bt_rumble"]), "on");
+  assert.equal(rumbleOf(["bt_xbox", "bt_rumble", "bt_rumble_long"]), "long");
+  assert.deepEqual(rumbleKeys("off"), { bt_rumble: false, bt_rumble_long: false });
+  assert.deepEqual(rumbleKeys("on"), { bt_rumble: true, bt_rumble_long: false });
+  assert.deepEqual(rumbleKeys("long"), { bt_rumble: true, bt_rumble_long: true });
+});
+
+test("no tweaks: nothing to set, and the card says so", () => {
+  const gs = groups({});
+  assert.deepEqual(gs, []);
+  assert.equal(optionGroups.empty, "No settings for the chosen tweaks.");
+});
+
+test("each option shows only under its ticked tweak, in the order of the tweaks", () => {
+  assert.deepEqual(keysOf(groups({ on: ["dim_leds"] })), []);
+  assert.deepEqual(keysOf(groups({ on: ["bt_xbox", "bt_rumble", "cable_360", "settings", "home_hold"] })), ["bt_xbox", "cable_360", "home_hold", "settings"]);
+  assert.deepEqual(keysOf(groups({ on: ["bt_sinput", "cable_360", "settings", "home_hold"] })), ["bt_sinput", "cable_360", "home_hold", "settings"]);
+  assert.deepEqual(keysOf(groups({ on: ["bt_xbox"] })), ["bt_xbox"]);
+  const gs = groups({ on: ["bt_xbox", "home_hold", "settings"] });
+  assert.equal(gs[0].title, TITLES.bt_xbox);
+  assert.deepEqual(gs[0].rows.map((r) => r.kind), ["name", "rumble"]);
+  assert.deepEqual(gs.find((g) => g.key === "home_hold").rows.map((r) => r.kind), ["hold"]);
+  assert.deepEqual(gs.find((g) => g.key === "settings").rows, [{ kind: "info", text: "Fine-tuning is in the Tuning tab, by cable, without reinstalling." }]);
+  assert.deepEqual(groups({ on: ["bt_sinput"] })[0].rows.filter((r) => r.kind === "info").map((r) => r.text),
+    ["Rumble: built in, at the vibration strength set in the Tuning tab.", "Paddles: R4 P1, star P2, L4 P3, square P4."]);
+});
+
+test("names: each named slot shows the one name with its mode's ending; by cable without Xbox 360 the name-only slot", () => {
+  const gs = groups({ on: ["bt_sinput", "cable_360"], name: "Louis's 2C", slots: slots("Louis's 2C") });
+  assert.equal(row(gs, "bt_sinput", "name").label, "Bluetooth name");
+  assert.equal(row(gs, "bt_sinput", "name").next, "Louis's 2C (SInput)");
+  assert.equal(row(gs, "cable_360", "name").label, "Cable name");
+  assert.equal(row(gs, "cable_360", "name").next, "Louis's 2C (XUSB)");
+  // no Xbox 360 tweak: with a name, the backend adds cable_name, so it shows too
+  assert.deepEqual(keysOf(groups({ on: ["bt_sinput"], name: "Pad", slots: slots("Pad") })), ["bt_sinput", "cable_name"]);
+  assert.equal(row(groups({ on: ["bt_sinput"], name: "Pad", slots: slots("Pad") }), "cable_name", "name").next, "Pad");
+  assert.deepEqual(keysOf(groups({ on: ["bt_sinput"] })), ["bt_sinput"], "without a name, nothing by cable");
+  // a name over cable installed before stays (the core keeps cable_name), also with the field empty
+  const kept = groups({ on: ["bt_sinput"], fw: fwWith(["bt_sinput", "cable_name"], { cable_name: "Old" }) });
+  assert.deepEqual(keysOf(kept), ["bt_sinput", "cable_name"]);
+  assert.equal(row(kept, "cable_name", "name").next, "Old");
+  assert.equal(row(kept, "cable_name", "name").changed, false);
+});
+
+test("installed and new: read from the firmware, compared, and listed for the review", () => {
+  const fw = fwWith(["bt_xbox", "bt_rumble", "cable_360", "settings", "home_hold", "ring_normal"], { bt_xbox: "Pad (X/S)", home_hold: "6.0 s, restart" });
+  const same = groups({ on: ["bt_xbox", "bt_rumble", "cable_360", "settings", "home_hold"], name: "Pad", slots: slots("Pad"), fw, hold: "6.0 s, restart" });
+  assert.equal(row(same, "bt_xbox", "name").installed, "Pad (X/S)");
+  assert.equal(row(same, "bt_xbox", "rumble").installed, "on");
+  assert.equal(row(same, "bt_xbox", "rumble").installedText, "On");
+  assert.equal(row(same, "home_hold", "hold").installedText, "6.0 s, restarts on other input");
+  assert.equal(row(same, "cable_360", "name").installed, DEFAULT.cable_360, "no name held: 8BitDo's");
+  assert.deepEqual(reviewChanges(same).map((c) => c.what), ["Cable name"], "only the cable name changes: 8BitDo's becomes Pad (XUSB)");
+
+  const next = groups({ on: ["bt_xbox", "bt_rumble", "bt_rumble_long", "cable_360", "settings", "home_hold"], name: "Pad", slots: slots("Pad"), fw, hold: "" });
+  assert.deepEqual(reviewChanges(next).map((c) => [c.what, c.from, c.to]), [
+    ["Rumble over Bluetooth", "On", "On, long effects too"],
+    ["Cable name", `“${DEFAULT.cable_360}”`, "“Pad (XUSB)”"],
+    ["Home hold time", "6.0 s, restarts on other input", "2.5 s, as stock"],
+  ]);
+  // a tweak not installed yet
+  const fresh = groups({ on: ["bt_sinput"], fw: fwWith(["bt_xbox"]) });
+  assert.equal(row(fresh, "bt_sinput", "name").installed, false);
+  assert.equal(row(fresh, "bt_sinput", "name").installedText, "Not installed");
+  // nothing read: unknown, every value is new
+  const none = groups({ on: ["home_hold"] });
+  assert.equal(row(none, "home_hold", "hold").installed, null);
+  assert.equal(row(none, "home_hold", "hold").installedText, "Not read");
+  assert.equal(row(none, "home_hold", "hold").changed, true);
+  // the review then names only the new value: there's nothing to compare it with
+  assert.deepEqual(reviewChanges(groups({ on: ["home_hold"], hold: "4.0 s" })), [{ what: "Home hold time", from: null, to: "4.0 s" }]);
+});
+
+test("the dongle: its two names, installed from what the dongle holds", () => {
+  const fw = { device: "dongle", known: true, tweaks: [{ key: "dongle_360", on: true }, { key: "dongle_dinput", on: false }],
+    names: { dongle_360: { default: DEFAULT.dongle_360, held: "Pad (2.4G)" }, dongle_dinput: { default: DEFAULT.dongle_dinput, held: null } } };
+  const gs = groups({ dongle: true, on: ["dongle_360", "dongle_dinput"], name: "Pad", slots: slots("Pad"), fw, titles: TITLES });
+  assert.deepEqual(keysOf(gs), ["dongle_360", "dongle_dinput"]);
+  assert.equal(row(gs, "dongle_360", "name").label, "Dongle name");
+  assert.equal(row(gs, "dongle_360", "name").changed, false);
+  assert.equal(row(gs, "dongle_dinput", "name").next, "Pad (D-input)");
+  assert.equal(row(gs, "dongle_dinput", "name").installedText, "Not installed");
+  assert.deepEqual(keysOf(groups({ dongle: true, on: ["bt_xbox"] })), [], "the controller's tweaks don't show for the dongle");
+});
+
+test("ticking the Xbox 360 cable mode brings its note; the dongle and other tweaks have none (modkit-17)", async () => {
+  const { tweakNotes, CABLE_360_NOTE } = await import("../../web/options-model.js");
+  assert.deepEqual(tweakNotes({ dongle: false, on: ["bt_xbox", "cable_360"] }), [{ key: "cable_360", text: CABLE_360_NOTE }]);
+  assert.deepEqual(tweakNotes({ dongle: false, on: ["bt_xbox", "settings"] }), []);
+  assert.deepEqual(tweakNotes({ dongle: true, on: ["dongle_360"] }), []);
+});

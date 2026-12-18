@@ -1,0 +1,8 @@
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<!-- Input Prompts by Kenney (www.kenney.nl): steamdeck_dpad_up.svg -->
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <defs/>
+  <g>
+    <path stroke="none" fill="#FFFFFF" d="M41 23 L23 23 23 12 Q23 8 27 8 L37 8 Q41 8 41 12 L41 23"/>
+  </g>
+</svg>

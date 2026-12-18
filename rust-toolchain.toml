@@ -1,0 +1,6 @@
+# The Rust CI and releases build with; rustup picks it up locally too.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

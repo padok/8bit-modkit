@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The page as tools/adapt_page.py makes it from web/upstream/ (web/index.html, web/app.js): what ours changes there.
+// No DOM in node, so these read the generated files; CI also checks they are current (adapt_page.py, then git diff).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { WEB } from "./env.js";
+
+const html = readFileSync(join(WEB, "index.html"), "utf8");
+const app = readFileSync(join(WEB, "app.js"), "utf8");
+
+test("SInput's help says what it gives and needs, not the toolkit's command-line note (audit F1)", () => {
+  assert.doesNotMatch(html, /Installed by name from the command line/);
+  assert.match(html, /value="bt_sinput".*?with rumble and the four paddles \(R4 P1, star P2, L4 P3, square P4\)\. Needs Steam/s);
+});
+
+test("Battery alerts' help says the ring breathes, unlike the pairing blink (Louis 2026-12-17)", () => {
+  const li = html.match(/<li><b>Battery alerts\.<\/b>[^<]*<\/li>/);
+  assert.ok(li, "Battery alerts' help item");
+  assert.match(li[0], /The ring breathes .*slowly while charging and quickly at 6 % or less/);
+  assert.match(li[0], /doesn't look like the blink of pairing or connecting/);
+  assert.doesNotMatch(li[0], /blinks slowly/);
+});
+
+test("Home hold time is off and can't be ticked without Controller settings (audit F4)", () => {
+  assert.match(app, /if \(!sett\.checked\) hold\.checked = false;/);
+  assert.match(app, /\(x === hold && !sett\.checked\)/);
+  assert.match(html, /value="home_hold".*?Needs Controller settings\./s);
+});
+
+test("nothing downloads on its own: the page reminds after a backup (Louis 2026-12-16)", () => {
+  assert.doesNotMatch(app, /dock-download|modkitDownload/);
+  assert.match(app, /if \(ok && end\.backup\) window\.modkitRemind\(\);/);
+  assert.match(html, /<div class="reminders" id="reminders" aria-live="polite"><\/div>/);
+});
+
+test("a Content-Security-Policy: same-origin files only, WebAssembly allowed, nothing inline (audit N-4)", () => {
+  const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+  assert.ok(csp, "no CSP meta tag");
+  assert.ok(html.indexOf(csp[0]) < html.indexOf("<link"), "the policy comes before the first file it governs");
+  const rules = Object.fromEntries(csp[1].split(";").map((r) => r.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
+  assert.deepEqual(rules["default-src"], ["'self'"]);
+  assert.deepEqual(rules["script-src"], ["'self'", "'wasm-unsafe-eval'"]);
+  assert.deepEqual(rules["style-src"], ["'self'"]);
+  assert.deepEqual(rules["object-src"], ["'none'"]);
+  // what the policy forbids isn't in the page: inline scripts, inline styles, handlers in attributes
+  assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/);
+  assert.doesNotMatch(html, /<style|\sstyle="|\son[a-z]+="/);
+  assert.equal([...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)].filter(([, u]) => /^(https?:)?\/\//.test(u)).length, 0, "only same-origin files");
+});
+
+test("presets say who tested them; Sticks keep it awake joins SteamOS only after hardware check 8 (audit F6, Louis 2026-12-16)", () => {
+  const main = readFileSync(join(WEB, "main.js"), "utf8");
+  const steam = main.match(/\{ name: "SteamOS",[^\n]*\}/)[0];
+  assert.match(steam, /label: "SteamOS \/ Steam", state: "tested"/);
+  assert.doesNotMatch(steam, /idle_sticks/);
+  assert.match(main, /\{ name: "macOS", state: "tested by the toolkit"/);
+  assert.match(html, /<b>SteamOS<\/b>, also Steam on Windows \(tested on a Steam Deck from this page, Dec 2026\)/);
+  assert.match(html, /<b>macOS<\/b> \(tested by the toolkit's author, not here\)/);
+  assert.match(html, /<b>Windows<\/b> \(expected; nobody has tried the Xbox mode on Windows yet\)/);
+});
+
+test("the footer leads owners to recovery, the FAQ, the changes and the issue forms", () => {
+  const legal = html.match(/<p class="legal">.*?<\/p>/s)[0];
+  for (const [text, url] of [["Recovery", "docs/recovery.md"], ["FAQ", "docs/faq.md"], ["Changes", "CHANGELOG.md"], ["Report a problem", "issues/new/choose"]]) {
+    assert.match(legal, new RegExp(`href="https://github\.com/padok/8bit-modkit/[^"]*${url.replace(/\./g, "\.")}"[^>]*>${text}</a>`), text);
+  }
+  assert.match(legal, /Unofficial\. Not affiliated with or endorsed by 8BitDo/);
+});
+
+// ---- modkit-13: the Firmware tab as numbered cards; set-once values in Settings (card 3), the live ones in Tuning ----
+const section = (id) => { const m = html.match(new RegExp(`<section class="cd[^"]*" id="${id}">.*?\n    </section>`, "s")); assert.ok(m, `no card ${id}`); return m[0]; };
+
+test("the Firmware tab: 1 Back Up, 2 Tweaks, 3 Settings, 4 Review & Install, 5 Restore, in that order (Louis 2026-12-16)", () => {
+  const tab = html.match(/<div id="tab-firmware".*?<div id="tab-settings"/s)[0];
+  const cards = [...tab.matchAll(/<h2><span class="no">(\d)<\/span>([^<]+)/g)].map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual(cards, ["1 Back Up", "2 Tweaks", "3 Settings", "4 Review & Install", "5 Restore"]);
+  assert.match(html, /<h4 id="help-restore">5\. Restore<\/h4>/);
+});
+
+test("Tweaks has on/off rows only; the name, Home hold and rumble choice are in Settings", () => {
+  const tweaks = section("tweaks-card"), opts = section("options-card");
+  assert.doesNotMatch(tweaks, /<select|<input type="text"|id="gname"|class="seg"/);
+  assert.match(opts, /id="gname"/);
+  assert.match(opts, /<input type="hidden" class="tname" data-for="home_hold" data-default="2\.5 s" placeholder="2\.5 s">/);
+  // rumble is one choice: its two switches stay as the state the page sends, out of sight
+  assert.match(tweaks, /<label class="tw" hidden><input type="checkbox" class="tweak" value="bt_rumble"/);
+  assert.match(tweaks, /<label class="tw" hidden><input type="checkbox" class="tweak" value="bt_rumble_long"/);
+  assert.match(opts, /No settings for the chosen tweaks\./);
+});
+
+test("Review & Install holds the base, the checks and both buttons; nothing of it is left in Tweaks", () => {
+  const tweaks = section("tweaks-card"), review = section("review-card");
+  for (const id of ["tweaks-opts", "tweaks-act", "patch-dry", "patch-write", "pre-backup", "review-list", "review-check"]) {
+    assert.match(review, new RegExp(`id="${id}"`), id);
+    assert.doesNotMatch(tweaks, new RegExp(`id="${id}"`), id);
+  }
+});
+
+test("the live tab is called Tuning, and no text points to a Settings tab", () => {
+  assert.match(html, /<button class="t" id="strip-settings"[^>]*>Tuning<\/button>/);
+  assert.match(html, /<button type="button" data-help="settings">Tuning<\/button>/);
+  assert.match(html, /<h4 id="help-settings">Tuning<\/h4>/);
+  assert.doesNotMatch(html, /Settings tab/);
+  assert.doesNotMatch(html, /in the box under the switch/);
+});
+
+test("the Settings card follows every render, and its script loads after the page's", () => {
+  assert.match(app, /settingsRender\(\);\n  window\.modkitOptions\(\{ fw, busy: off, dongle: dongleOnly \}\);\n/);
+  const main = readFileSync(join(WEB, "main.js"), "utf8");
+  assert.match(main, /for \(const s of \["diagnostics\.js", "settings\.js", "app\.js"\]\) await load\(s\);\n[^]*?import\("\.\/options\.js"\)|await import\("\.\/options\.js"\)/);
+});
+
+// ---- modkit-17 (Louis 2026-12-17): with cable_360 the cable is an XUSB pad, not HID, so Tuning can't reach it ----
+test("no preset and not the fresh page ticks the Xbox 360 cable mode; a name by cable goes by cable_name", () => {
+  const main = readFileSync(join(WEB, "main.js"), "utf8");
+  const presets = main.match(/const PRESETS = \[.*?\n\];/s)[0];
+  assert.equal((presets.match(/\{ name: "/g) || []).length, 4);
+  assert.doesNotMatch(presets, /cable_360/);
+  assert.match(html, /<input type="checkbox" class="tweak" value="cable_360">/, "off on a fresh page");
+});
+
+test("the Xbox 360 cable switch carries its warning, and Help says the same", async () => {
+  const { CABLE_360_NOTE } = await import("../../web/options-model.js");
+  assert.match(CABLE_360_NOTE, /Xbox 360 pad.*Tuning tab can't reach the controller by cable.*install again without this tweak/s);
+  const row = html.match(/<label class="tw"><input type="checkbox" class="tweak" value="cable_360">.*?<\/label>\s*<p [^>]*>[^<]*<\/p>/s);
+  assert.ok(row, "a note right after the switch");
+  assert.match(row[0], /<p class="tweak-note" id="note-cable_360" role="note" hidden>/);
+  assert.ok(row[0].includes(CABLE_360_NOTE), "the same words as the review");
+  const help = html.match(/<li><b>Xbox 360 controller over cable\.<\/b>.*?<\/li>/s)[0];
+  assert.ok(help.includes(CABLE_360_NOTE), "and in Help");
+});
+
+test("the Settings card shows the cable note while the switch is ticked, and the review lists it", () => {
+  const opts = readFileSync(join(WEB, "options.js"), "utf8");
+  assert.match(opts, /tweakNotes\(s\)/);
+  assert.match(opts, /note-\$\{/);
+});

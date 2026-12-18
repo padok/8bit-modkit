@@ -1,0 +1,771 @@
+{
+ "builds": [
+  {
+   "chosen": [],
+   "keys": [],
+   "names": {},
+   "sha256": "d9bc83eddb8b703affe4fcf4091fd7c5daa7909447f487289cffc6542f8ea836",
+   "identify": {
+    "known": true,
+    "recipes": [],
+    "outdated": false,
+    "older": false,
+    "names": {}
+   }
+  },
+  {
+   "chosen": [
+    "cable_360"
+   ],
+   "keys": [
+    "cable_360",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {},
+   "sha256": "9ec1dd16315f37b909c70bcd40f10792546947599b141a12baa1262eab3450ea",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "cable_360"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "cable_360": "8BitDo Ultimate 2C Wireless Controller"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_xbox",
+    "cable_360"
+   ],
+   "keys": [
+    "bt_xbox",
+    "cable_360",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon"
+   ],
+   "names": {
+    "bt_xbox": "My Pad",
+    "cable_360": "My Pad (USB)"
+   },
+   "sha256": "0e46a457301acbc3aba937fe2726c12aeebdec0c41f069e40bb51f23882574cf",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_plain_icon",
+     "bt_xbox",
+     "cable_360"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "My Pad",
+     "cable_360": "My Pad (USB)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_xbox",
+    "bt_rumble",
+    "bt_rumble_long",
+    "dim_leds",
+    "ring_25"
+   ],
+   "keys": [
+    "bt_xbox",
+    "bt_rumble",
+    "bt_rumble_long",
+    "dim_leds",
+    "ring_25",
+    "ota_block",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon"
+   ],
+   "names": {},
+   "sha256": "697f79293bcd6e40ed4e01ed792cd0f518b962742b3e1f80b89c7d29da2e1216",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_plain_icon",
+     "bt_rumble",
+     "bt_rumble_long",
+     "bt_xbox",
+     "dim_leds",
+     "ota_block",
+     "ring_25"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "8BitDo Ultimate 2C (X/S)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_sinput",
+    "stick_precision",
+    "ring_normal"
+   ],
+   "keys": [
+    "bt_sinput",
+    "stick_precision",
+    "ring_normal",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {},
+   "sha256": "e686d71de82247b459dff3c69e998f7451c7fe0029ecf8e1ddd0610532041453",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_sinput",
+     "ota_block",
+     "ring_normal",
+     "stick_precision"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_sinput": "8BitDo Ultimate 2C (SInput)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_sinput",
+    "stick_precision",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "fixes",
+    "battery_alerts"
+   ],
+   "keys": [
+    "bt_sinput",
+    "stick_precision",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "fixes",
+    "battery_alerts",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {
+    "home_hold": "6.0 s, restart",
+    "bt_sinput": "Steam's 2C"
+   },
+   "sha256": "86c9e58f6061d5f9bd0ab48bdc780ff47a9007305669d4b3500f371a6be46ee5",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_alerts",
+     "battery_table",
+     "ble_interval",
+     "bt_sinput",
+     "fixes",
+     "home_hold",
+     "ota_block",
+     "ring_normal",
+     "settings",
+     "stick_precision"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_sinput": "Steam's 2C",
+     "home_hold": "6.0 s, restart"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "ring_off",
+    "settings",
+    "home_hold",
+    "idle_sticks",
+    "cpu_rest"
+   ],
+   "keys": [
+    "ring_off",
+    "settings",
+    "home_hold",
+    "idle_sticks",
+    "cpu_rest",
+    "ota_block",
+    "ble_interval",
+    "battery_table",
+    "battery_log"
+   ],
+   "names": {},
+   "sha256": "ceaf8b461ff5c4ba96fd74c641ae85d452d66e34c54b3760351d688319672f9a",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_log",
+     "battery_table",
+     "ble_interval",
+     "cpu_rest",
+     "home_hold",
+     "idle_sticks",
+     "ota_block",
+     "ring_off",
+     "settings"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "home_hold": "2.5 s"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "ring_1",
+    "idle_reconnect",
+    "multi_host",
+    "fast_scan",
+    "ble_fast"
+   ],
+   "keys": [
+    "ring_1",
+    "idle_reconnect",
+    "multi_host",
+    "fast_scan",
+    "ble_fast",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {},
+   "sha256": "102bf28dc46fb65d2674becd93c970a42379e7599490c21157881aa89bbb4b94",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_fast",
+     "ble_interval",
+     "fast_scan",
+     "idle_reconnect",
+     "multi_host",
+     "ota_block",
+     "ring_1"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {}
+   }
+  },
+  {
+   "chosen": [
+    "bt_xbox",
+    "ring_5",
+    "cpu_rest",
+    "multi_host"
+   ],
+   "keys": [
+    "bt_xbox",
+    "ring_5",
+    "cpu_rest",
+    "multi_host",
+    "ota_block",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon",
+    "battery_log"
+   ],
+   "names": {},
+   "sha256": "213e268159a99cb7cd427e6d59d7d5ed0758dbff8dda0cd985b6d91aa28c6f0e",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_log",
+     "battery_table",
+     "ble_interval",
+     "bt_plain_icon",
+     "bt_xbox",
+     "cpu_rest",
+     "multi_host",
+     "ota_block",
+     "ring_5"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "8BitDo Ultimate 2C (X/S)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "ring_0_1",
+    "idle_sticks",
+    "idle_reconnect",
+    "cpu_rest"
+   ],
+   "keys": [
+    "ring_0_1",
+    "fixes",
+    "cpu_rest",
+    "ota_block",
+    "ble_interval",
+    "battery_table",
+    "battery_log"
+   ],
+   "names": {},
+   "sha256": "688016fc34c6bd84f93dfb827fe0eb5e93d97300425881e29291505e94e1821f",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_log",
+     "battery_table",
+     "ble_interval",
+     "cpu_rest",
+     "fixes",
+     "ota_block",
+     "ring_0_1"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {}
+   }
+  },
+  {
+   "chosen": [
+    "bt_xbox",
+    "cable_360"
+   ],
+   "keys": [
+    "bt_xbox",
+    "cable_360",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon"
+   ],
+   "names": {
+    "bt_xbox": "Mariah's 2C (X/S)",
+    "cable_360": "Mariah's 2C (XUSB)"
+   },
+   "sha256": "19d7630d2fa8abb3c6fba6711846d94cfe585faa7cf20bdd3a1373f1b000d12d",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_plain_icon",
+     "bt_xbox",
+     "cable_360"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "Mariah's 2C (X/S)",
+     "cable_360": "Mariah's 2C (XUSB)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_sinput",
+    "cable_360",
+    "ring_normal"
+   ],
+   "keys": [
+    "bt_sinput",
+    "cable_360",
+    "ring_normal",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {
+    "bt_sinput": "Jürgen’s 2C (SInput)",
+    "cable_360": "Jürgen’s 2C (XUSB)"
+   },
+   "sha256": "bf1e55ab902e2ec976357c96377c87a9789f02c28bb91b8fc737c9ef5f77b176",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_sinput",
+     "cable_360",
+     "ota_block",
+     "ring_normal"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_sinput": "Jürgen’s 2C (SInput)",
+     "cable_360": "Jürgen’s 2C (XUSB)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_xbox"
+   ],
+   "keys": [
+    "bt_xbox",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon"
+   ],
+   "names": {
+    "bt_xbox": "Abcdefghijklmnopqrstuvwxyz"
+   },
+   "sha256": "1d9519b29254061591c49bcea8f6f74da9a9f2e74b29aab445c49c0f56b52592",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_plain_icon",
+     "bt_xbox"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "Abcdefghijklmnopqrstuvwxyz"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_xbox",
+    "cable_name"
+   ],
+   "keys": [
+    "bt_xbox",
+    "cable_name",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon"
+   ],
+   "names": {
+    "bt_xbox": "Mariah's 2C (X/S)",
+    "cable_name": "Mariah's 2C"
+   },
+   "sha256": "0c8b1dc399a9b37ba2e083029d605b233c403ffc5ff2616249025c289b1218f9",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_plain_icon",
+     "bt_xbox",
+     "cable_name"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "Mariah's 2C (X/S)",
+     "cable_name": "Mariah's 2C"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_sinput",
+    "cable_name",
+    "ring_normal",
+    "settings"
+   ],
+   "keys": [
+    "bt_sinput",
+    "cable_name",
+    "ring_normal",
+    "settings",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {
+    "bt_sinput": "Jürgen’s 2C (SInput)",
+    "cable_name": "Jürgen’s 2C"
+   },
+   "sha256": "433eeaa40edf7b4cc04ef5b6e38e066922b1fff4f7155a2ddd10f516a852c990",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_sinput",
+     "cable_name",
+     "ota_block",
+     "ring_normal",
+     "settings"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "cable_name": "Jürgen’s 2C",
+     "bt_sinput": "Jürgen’s 2C (SInput)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "cable_name",
+    "dim_leds"
+   ],
+   "keys": [
+    "cable_name",
+    "dim_leds",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {},
+   "sha256": "1c7f9671967ee4d14bcdc4b58934e8e0a371437a19a3502066b6cbf90fd6f9ab",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "dim_leds"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {}
+   }
+  }
+ ],
+ "errors": [
+  {
+   "keys": [
+    "ring_normal",
+    "home_hold"
+   ],
+   "names": {},
+   "error": "home_hold needs settings"
+  },
+  {
+   "keys": [
+    "bt_xbox",
+    "bt_sinput"
+   ],
+   "names": {},
+   "error": "choose only one Bluetooth mode"
+  },
+  {
+   "keys": [
+    "ring_1",
+    "ring_5"
+   ],
+   "names": {},
+   "error": "choose only one Home ring level"
+  },
+  {
+   "keys": [
+    "ring_1",
+    "fixes",
+    "idle_sticks"
+   ],
+   "names": {},
+   "error": "choose Fixes or one of its parts, not both"
+  },
+  {
+   "keys": [
+    "cable_360"
+   ],
+   "names": {
+    "cable_360": " x"
+   },
+   "error": "The name over cable must be 1 to 38 characters of letters, digits, spaces and punctuation, without spaces at either end."
+  },
+  {
+   "keys": [
+    "ring_1",
+    "settings",
+    "home_hold"
+   ],
+   "names": {
+    "home_hold": "9.9 s"
+   },
+   "error": "The Home hold must be 1.0 s to 6.3 s, as “6.0 s” or “6.0 s, restart”, not '9.9 s'."
+  },
+  {
+   "keys": [
+    "bt_rumble"
+   ],
+   "names": {},
+   "error": "bt_rumble needs bt_xbox"
+  },
+  {
+   "keys": [
+    "bt_xbox"
+   ],
+   "names": {
+    "bt_xbox": "ääääääääääääää"
+   },
+   "error": "The bluetooth name must be 1 to 27 characters of letters, digits, spaces and punctuation, without spaces at either end (a letter such as ä counts as two)."
+  },
+  {
+   "keys": [
+    "bt_xbox"
+   ],
+   "names": {
+    "bt_xbox": "pad 🎮"
+   },
+   "error": "The bluetooth name must be 1 to 27 characters of letters, digits, spaces and punctuation, without spaces at either end (a letter such as ä counts as two)."
+  },
+  {
+   "keys": [
+    "cable_360"
+   ],
+   "names": {
+    "cable_360": "ääääääääääääääääääääääääääääääääääääää"
+   },
+   "error": null
+  },
+  {
+   "keys": [
+    "cable_360"
+   ],
+   "names": {
+    "cable_360": "äääääääääääääääääääääääääääääääääääääää"
+   },
+   "error": "The name over cable must be 1 to 38 characters of letters, digits, spaces and punctuation, without spaces at either end."
+  },
+  {
+   "keys": [
+    "cable_360",
+    "cable_name"
+   ],
+   "names": {},
+   "error": "choose the Xbox 360 controller over cable or the name over cable, not both: the first has the name too"
+  },
+  {
+   "keys": [
+    "cable_name"
+   ],
+   "names": {
+    "cable_name": "äääääääääääääääääääääääääääääääääääääää"
+   },
+   "error": "The name over cable must be 1 to 38 characters of letters, digits, spaces and punctuation, without spaces at either end."
+  }
+ ],
+ "older_ring": [
+  {
+   "from": "ringtail131.bin",
+   "keys": [
+    "ring_normal",
+    "settings"
+   ],
+   "at": 99328,
+   "accepted": 2,
+   "sha256": "7aa12e80e80782ac2ebc60abdab2ccac3cb4a35a697421ec26d5f70d639ca905",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "ring_normal",
+     "settings"
+    ],
+    "outdated": false,
+    "older": true,
+    "names": {}
+   }
+  },
+  {
+   "from": "ringtailblink.bin",
+   "keys": [
+    "ring_normal",
+    "settings"
+   ],
+   "at": 99328,
+   "accepted": 3,
+   "sha256": "1d2cda2b47e239c7584aa7fd3a9745e023fc135ed124252e2dcba7f46cf92540",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "ring_normal",
+     "settings"
+    ],
+    "outdated": false,
+    "older": true,
+    "names": {}
+   }
+  }
+ ],
+ "older_name": {
+  "keys": [
+   "bt_xbox"
+  ],
+  "names": {
+   "bt_xbox": "Mariah's 2C"
+  },
+  "copy_default": [
+   [
+    94836,
+    32
+   ],
+   [
+    41484,
+    2
+   ]
+  ],
+  "sha256": "130118ee075542e48331b168a33faa55099440511e7b9a1c6270097f6c3cc2bb",
+  "identify": {
+   "known": true,
+   "recipes": [
+    "bt_xbox"
+   ],
+   "outdated": false,
+   "older": true,
+   "names": {
+    "bt_xbox": "Mariah's 2C"
+   }
+  }
+ },
+ "older_sinput": {
+  "keys": [
+   "bt_sinput",
+   "ring_normal",
+   "ota_block",
+   "ble_interval",
+   "battery_table"
+  ],
+  "accepted_at": [
+   47368,
+   98932,
+   99328
+  ],
+  "stock_at": [
+   95052,
+   116
+  ],
+  "sha256": "a9f60a2e4c434b4d3e718115085c30affba31f1f1855280e56a5f79605a36b22",
+  "identify": {
+   "known": true,
+   "recipes": [
+    "battery_table",
+    "ble_interval",
+    "bt_sinput",
+    "ota_block",
+    "ring_normal"
+   ],
+   "outdated": false,
+   "older": true,
+   "names": {
+    "bt_sinput": "8BitDo Ultimate 2C (SInput)"
+   }
+  }
+ }
+}

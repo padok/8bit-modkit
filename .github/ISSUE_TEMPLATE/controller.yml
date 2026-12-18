@@ -1,0 +1,29 @@
+name: New controller
+description: Ask for another controller (or firmware version) to be supported.
+labels: [controller]
+body:
+  - type: markdown
+    attributes:
+      value: Supported today are the Ultimate 2C Wireless with firmware 1.09 and its dongle with 1.03. Don't attach firmware files.
+  - type: input
+    id: model
+    attributes:
+      label: Controller
+      description: The exact model, as on the box or 8BitDo's site.
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version
+    validations:
+      required: true
+  - type: input
+    id: ids
+    attributes:
+      label: USB IDs
+      description: Vendor and product ID by cable and in update mode, if you know them (e.g. 2dc8:310a).
+  - type: textarea
+    id: want
+    attributes:
+      label: What you would use it for

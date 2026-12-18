@@ -1,0 +1,342 @@
+{
+ "builds": [
+  {
+   "base": null,
+   "tweaks": [],
+   "chosen": {},
+   "sha256": "15caaa7c705629c768dc7c22417abf047cb06b499376c5c8b8fe14c0f606028c",
+   "analyse": {
+    "known": true,
+    "tweaks": [],
+    "names": {}
+   }
+  },
+  {
+   "base": null,
+   "tweaks": [
+    "dongle_360"
+   ],
+   "chosen": {},
+   "sha256": "3c09da195ae59a7dee63c54621b64afca5fa5dfe131989d655f1acb284c6cbd5",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_360"
+    ],
+    "names": {
+     "dongle_360": "8BitDo Ultimate 2C Wireless Controller"
+    }
+   }
+  },
+  {
+   "base": null,
+   "tweaks": [
+    "dongle_dinput"
+   ],
+   "chosen": {},
+   "sha256": "d4fa590c4593db7c3f09495b35060cbbf294e83694f0d49d2f5e270f2d3a22f8",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_dinput"
+    ],
+    "names": {
+     "dongle_dinput": null
+    }
+   }
+  },
+  {
+   "base": null,
+   "tweaks": [
+    "dongle_360",
+    "dongle_dinput"
+   ],
+   "chosen": {},
+   "sha256": "92019b9e8ed7264ac2d6dbc91641acbbcf0c4987844c31c47f04e011d5c42fbd",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_360",
+     "dongle_dinput"
+    ],
+    "names": {
+     "dongle_360": "8BitDo Ultimate 2C Wireless Controller",
+     "dongle_dinput": null
+    }
+   }
+  },
+  {
+   "base": null,
+   "tweaks": [
+    "dongle_360"
+   ],
+   "chosen": {
+    "dongle_360": "My Pad (2.4G)"
+   },
+   "sha256": "1ff6379c08bd1f6442038b1a3908413039ebcd96cc7e22e472679e11a23e5a7b",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_360"
+    ],
+    "names": {
+     "dongle_360": "My Pad (2.4G)"
+    }
+   }
+  },
+  {
+   "base": null,
+   "tweaks": [
+    "dongle_dinput"
+   ],
+   "chosen": {
+    "dongle_dinput": "My Pad (D)"
+   },
+   "sha256": "0d30e152c67b68c1f7261574c82b97b08feeebcc284d357c95ac55ce1a75bbff",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_dinput"
+    ],
+    "names": {
+     "dongle_dinput": "My Pad (D)"
+    }
+   }
+  },
+  {
+   "base": null,
+   "tweaks": [
+    "dongle_360",
+    "dongle_dinput"
+   ],
+   "chosen": {
+    "dongle_360": "Jürgen’s 2C (2.4G)",
+    "dongle_dinput": "Jürgen’s 2C (D)"
+   },
+   "sha256": "45a614b56796424ee44ad603d60f08d6631a8710715bd2e4f146e98c42196f0d",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_360",
+     "dongle_dinput"
+    ],
+    "names": {
+     "dongle_360": "Jürgen’s 2C (2.4G)",
+     "dongle_dinput": "Jürgen’s 2C (D)"
+    }
+   }
+  },
+  {
+   "base": null,
+   "tweaks": [
+    "dongle_360",
+    "dongle_dinput"
+   ],
+   "chosen": {
+    "dongle_360": "ääääääääääääääääääääääääääääääääääääää",
+    "dongle_dinput": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "sha256": "ca25aeba89dae7d11b821204644cee18b642c97123799259866b678bcc91b484",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_360",
+     "dongle_dinput"
+    ],
+    "names": {
+     "dongle_360": "ääääääääääääääääääääääääääääääääääääää",
+     "dongle_dinput": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "base": null,
+   "tweaks": [
+    "dongle_360",
+    "dongle_dinput"
+   ],
+   "chosen": {
+    "dongle_360": "",
+    "dongle_dinput": ""
+   },
+   "sha256": "92019b9e8ed7264ac2d6dbc91641acbbcf0c4987844c31c47f04e011d5c42fbd",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_360",
+     "dongle_dinput"
+    ],
+    "names": {
+     "dongle_360": "8BitDo Ultimate 2C Wireless Controller",
+     "dongle_dinput": null
+    }
+   }
+  },
+  {
+   "base": null,
+   "tweaks": [
+    "dongle_360",
+    "dongle_dinput"
+   ],
+   "chosen": {
+    "dongle_360": "8BitDo Ultimate 2C (Xbox 360)",
+    "dongle_dinput": "8BitDo Ultimate 2C (D-input)"
+   },
+   "sha256": "7f398f3392bd67137830ad33315256264174498291c7d33885f005dcc53dee8a",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_360",
+     "dongle_dinput"
+    ],
+    "names": {
+     "dongle_360": "8BitDo Ultimate 2C (Xbox 360)",
+     "dongle_dinput": "8BitDo Ultimate 2C (D-input)"
+    }
+   }
+  },
+  {
+   "base": 6,
+   "tweaks": [],
+   "chosen": {},
+   "sha256": "15caaa7c705629c768dc7c22417abf047cb06b499376c5c8b8fe14c0f606028c",
+   "analyse": {
+    "known": true,
+    "tweaks": [],
+    "names": {}
+   }
+  },
+  {
+   "base": 6,
+   "tweaks": [
+    "dongle_dinput"
+   ],
+   "chosen": {},
+   "sha256": "d4fa590c4593db7c3f09495b35060cbbf294e83694f0d49d2f5e270f2d3a22f8",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_dinput"
+    ],
+    "names": {
+     "dongle_dinput": null
+    }
+   }
+  },
+  {
+   "base": 7,
+   "tweaks": [
+    "dongle_360"
+   ],
+   "chosen": {
+    "dongle_360": "Other"
+   },
+   "sha256": "ae64fa5376e70d5da0ba496b146d23c7230e7f847c4ace6f377fec01a2e2bdf2",
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_360"
+    ],
+    "names": {
+     "dongle_360": "Other"
+    }
+   }
+  }
+ ],
+ "errors": [
+  {
+   "tweaks": [
+    "dongle_wifi"
+   ],
+   "chosen": {},
+   "error": "The dongle has no tweak called dongle_wifi. Nothing was written."
+  },
+  {
+   "tweaks": [
+    "dongle_360"
+   ],
+   "chosen": {
+    "dongle_dinput": "My Pad"
+   },
+   "error": "A name for dongle_dinput, which isn't being installed or has no name. Nothing was written."
+  },
+  {
+   "tweaks": [],
+   "chosen": {
+    "dongle_360": "My Pad"
+   },
+   "error": "A name for dongle_360, which isn't being installed or has no name. Nothing was written."
+  },
+  {
+   "tweaks": [
+    "dongle_360"
+   ],
+   "chosen": {
+    "dongle_360": "äääääääääääääääääääääääääääääääääääääää"
+   },
+   "error": "The dongle's X-input name must be 1 to 38 characters of letters, digits, spaces and punctuation, without spaces at either end. Nothing was written."
+  },
+  {
+   "tweaks": [
+    "dongle_dinput"
+   ],
+   "chosen": {
+    "dongle_dinput": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "error": "The dongle's D-input name must be 1 to 36 characters of letters, digits, spaces and punctuation, without spaces at either end. Nothing was written."
+  },
+  {
+   "tweaks": [
+    "dongle_dinput"
+   ],
+   "chosen": {
+    "dongle_dinput": " x"
+   },
+   "error": "The dongle's D-input name must be 1 to 36 characters of letters, digits, spaces and punctuation, without spaces at either end. Nothing was written."
+  },
+  {
+   "tweaks": [
+    "dongle_360"
+   ],
+   "chosen": {
+    "dongle_360": "tab\there"
+   },
+   "error": "The dongle's X-input name must be 1 to 38 characters of letters, digits, spaces and punctuation, without spaces at either end. Nothing was written."
+  },
+  {
+   "tweaks": [
+    "dongle_360"
+   ],
+   "chosen": {
+    "dongle_360": "emoji 😀"
+   },
+   "error": "The dongle's X-input name must be 1 to 38 characters of letters, digits, spaces and punctuation, without spaces at either end. Nothing was written."
+  }
+ ],
+ "partial": [
+  {
+   "tweak": "dongle_360",
+   "edit": 0,
+   "analyse": {
+    "known": true,
+    "tweaks": [
+     "dongle_360"
+    ],
+    "names": {
+     "dongle_360": "8BitDo Ultimate 2C Wireless Controller"
+    }
+   },
+   "error": null
+  },
+  {
+   "tweak": "dongle_dinput",
+   "edit": 0,
+   "analyse": {
+    "known": false,
+    "tweaks": [],
+    "names": {}
+   },
+   "error": "This backup's dongle firmware isn't one the app recognises, so the new firmware can't be made from it. Nothing was written."
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* What 8bit-modkit adds to arithon's style.css: Connect, the controller name, presets, the backups list, the footer line,
+   the reminders to save backups to disk, the Settings and Review & Install cards. */
+.hbtns{display:flex;gap:8px;flex:none}
+.presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px;color:var(--dim);font-size:12.5px}
+.presets span{margin-right:4px}
+.presets button em{font-style:normal;font-weight:500;color:var(--dim);margin-left:4px;font-size:11.5px}
+.legal{flex:none;margin:0;padding:6px 22px;border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+.legal a,#help a{color:var(--info)}
+.blist{width:100%;border-collapse:collapse;margin:6px 0 10px;font-size:13px}
+.blist td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:middle}
+.blist td:last-child{text-align:right;white-space:nowrap}
+#backups{max-width:720px}
+label.button{display:inline-block;font-weight:600;border-radius:9px;padding:7px 14px;font-size:13.5px;cursor:pointer;background:var(--card2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+#stock-state{display:block;margin-top:4px}
+.gname{margin:0 0 14px}
+.gname label{display:block;font-weight:600;font-size:13.5px;margin-bottom:4px}
+.gname input{width:100%;max-width:320px;box-sizing:border-box;padding:5px 9px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--fg);font:inherit;font-size:13.5px}
+.gname input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.gname input:invalid{border-color:var(--warn)}
+.gname small{display:block;color:var(--dim);font-size:12px;margin:4px 0 6px}
+.gname-error{margin:6px 0 0;color:var(--warn);font-size:12.5px}
+/* card 3, Settings (options.js): each ticked tweak's set-once values, the new one beside what is installed */
+.optg{margin:0 0 12px;padding-top:10px;border-top:1px solid var(--line)}
+.optg h3{font-size:13.5px;margin:0 0 6px}
+.optrow{display:grid;grid-template-columns:150px 1fr;gap:2px 12px;align-items:center;margin:5px 0;font-size:13px}
+.optl{color:var(--dim)}
+.optv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-width:0}
+.optv b{font-weight:500;overflow-wrap:anywhere}
+.optv em{font-style:normal;color:var(--dim);font-size:11.5px}
+.optv select{background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font:inherit;font-size:12.5px}
+.optcheck{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}.optcheck input{accent-color:var(--accent)}
+.optrow .was{grid-column:2;color:var(--dim);font-size:11.5px}
+.optrow.chg .was{color:var(--caution)}
+.optrow.bad b{color:var(--warn)}
+.cd p.optinfo{margin:3px 0;font-size:12.5px}
+/* card 4, Review & Install */
+.review{list-style:none;margin:4px 0 8px;padding:0;display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:13px}
+.review li{display:contents}.review span{color:var(--dim)}.review b{font-weight:500;overflow-wrap:anywhere}
+#review-check{margin:0}
+@media (max-width:560px){.optrow{grid-template-columns:1fr}.optrow .was{grid-column:1}}
+@media (min-width:1080px){  /* wide window: Back Up and Restore on the left; Tweaks, Settings and Review & Install on the right */
+  #tab-firmware{grid-template-rows:auto auto auto auto auto auto 1fr}
+  #tab-firmware #options-card{grid-column:2;grid-row:5;margin-top:14px}
+  #tab-firmware #review-card{grid-column:2;grid-row:6;margin-top:14px}
+}
+.reminders{position:fixed;right:18px;bottom:calc(var(--dock-h, 0px) + 12px);z-index:20;display:flex;flex-direction:column;gap:8px;max-width:420px}
+.reminders:empty{display:none}
+.reminder{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--caution);box-shadow:0 6px 24px rgba(0,0,0,.45);font-size:13px}
+.reminder p{flex:1 1 100%;margin:0;overflow-wrap:anywhere}
+/* a ticked tweak's warning (options.js shows it), across the switch grid */
+.tweak-note{grid-column:1/-1;margin:0 0 4px;padding:7px 12px;border-left:3px solid var(--caution);background:var(--card2);color:var(--fg);font-size:12.5px;line-height:1.45}.tweak-note[hidden]{display:none}
+/* Tuning's Live View buttons (live.js): each glyph a mask, dim until pressed, then the accent colour */
+.live-btns{flex:1 1 100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px 24px}
+.live-btns>div{display:flex;flex-direction:column;align-items:center;gap:10px}.live-btns>div>div{display:flex;align-items:center;gap:10px}
+.live-btn{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--dim)}
+.live-btn i{display:block;width:32px;height:32px;background:var(--dim);opacity:.45;mask-size:contain;-webkit-mask-size:contain;mask-repeat:no-repeat;-webkit-mask-repeat:no-repeat;mask-position:center;-webkit-mask-position:center;transition:opacity .08s}
+.live-btn i.on{background:var(--accent);opacity:1}
+.live-dpad{width:32px;height:32px}.live-dpad i{position:absolute;inset:0}.live-dpad i:not([data-key]){opacity:.3}.live-dpad i[data-key]{opacity:0}.live-dpad i[data-key].on{opacity:1}
+.live-face{display:grid;grid-template-columns:repeat(3,28px);grid-template-rows:repeat(3,28px)}
+.live-face .live-btn i{width:28px;height:28px}
+.live-face>:nth-child(1){grid-area:1/2}.live-face>:nth-child(2){grid-area:2/1}.live-face>:nth-child(3){grid-area:2/3}.live-face>:nth-child(4){grid-area:3/2}
+.live-paddles{flex:1 1 100%;margin:0;font-size:11.5px}
+@media (prefers-reduced-motion:reduce){.live-btn i{transition:none}}

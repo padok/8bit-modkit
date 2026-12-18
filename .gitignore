@@ -1,0 +1,6 @@
+/target
+/web/pkg
+*.bin.local
+/out
+__pycache__/
+_site/

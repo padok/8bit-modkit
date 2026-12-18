@@ -1,0 +1,324 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8bit-modkit</title>
+<meta name="description" content="Unofficial firmware mods for the 8BitDo Ultimate 2C, in the browser.">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="modkit.css">
+</head>
+<body>
+<header class="bar">
+  <div><b>8bit-modkit</b><small id="version"></small></div>
+  <div class="barr"><span class="only">Unofficial · for the 8BitDo Ultimate 2C Wireless, firmware 1.09</span><button id="help-open" class="sec small">Help</button></div>
+</header>
+
+<nav class="strip"><div class="tabs" role="tablist"><button class="t on" id="strip-firmware" role="tab" aria-selected="true" aria-controls="tab-firmware">Firmware</button><button class="t" id="strip-settings" role="tab" aria-selected="false" aria-controls="tab-settings">Tuning</button><button class="t" id="strip-diagnostics" role="tab" aria-selected="false" aria-controls="tab-diagnostics">Diagnostics<span class="alert" id="strip-alert" hidden></span></button></div>
+  <span class="badge" id="badge"><i></i><span id="badge-text">Not connected</span></span></nav>
+
+<main><div class="wrap">
+  <section class="danger-zone hot hint" id="nohid" hidden><div><h2>This browser can't reach USB devices</h2><p>8bit-modkit needs WebHID, which Chrome, Edge, Opera and other Chromium browsers have on Windows, macOS, Linux, ChromeOS and Android. Firefox and Safari don't.</p></div></section>
+  <div id="tab-firmware" role="tabpanel" aria-labelledby="strip-firmware">
+  <section class="danger-zone hot hint" id="force-hint" hidden>
+    <div><h2>This firmware can't be identified</h2><p>If restoring your backup doesn't repair it, there's a last-resort option in Diagnostics.</p></div>
+    <button id="force-go" class="wtxt">Open Diagnostics</button>
+  </section>
+  <section class="hero compact none" id="hero">
+    <div class="pic" id="pic"></div>
+    <div>
+      <div class="hhead"><div><h1 id="fw-title">No controller found</h1><p class="src" id="fw-note"></p></div><span class="hbtns"><button id="connect" class="small">Connect…</button><button id="refresh" class="sec small">Read Again</button></span></div>
+      <button id="privacy-open" class="sec small" hidden>Open Input Monitoring Settings…</button>
+      <div class="sumrow" id="sumrow" hidden><p class="sum" id="sum"></p><button id="details" class="sec small" aria-expanded="false" aria-controls="chips">Show Details</button></div>
+      <p class="upd" id="fw-update" hidden>This app has newer versions of some of the tweaks on this controller. Install the tweaks again to update them; the same tweaks stay chosen.</p>
+    </div>
+    <div class="chips" id="chips" hidden></div>
+  </section>
+
+  <section class="cd wide" id="backup-card">
+    <h2><span class="no">1</span>Back Up<span class="tag" data-dongle="Nothing is written to the dongle">Nothing is written to the controller</span></h2>
+    <p><span data-dongle="Saves a full copy of the dongle's memory in this browser, so you can always go back to it. Download a copy to keep it safe.">Saves a full copy of the controller's memory in this browser, so you can always go back to it. Download a copy to keep it safe.</span><span id="backup-connect"> Connect the controller by cable to start.</span></p>
+    <div class="btns"><button id="backup" class="job">Back Up</button><button id="backups-open" class="sec">Your Backups…</button><span class="hint" id="last-backup"></span></div>
+  </section>
+
+  <div class="stack">
+    <section class="cd" id="tweaks-card">
+      <h2><span class="no">2</span>Tweaks</h2>
+      <p data-dongle="Choose the tweaks to add to the dongle's firmware.">Choose the tweaks to add to the controller's firmware.</p>
+      <div class="presets" id="presets"><span>Start from:</span></div>
+      <div class="twgrid" id="ctrl-tweaks">
+        <label class="tw"><input type="checkbox" class="tweak" value="bt_xbox" checked><span class="sw"></span><span>Xbox Series X|S controller over Bluetooth<small>Windows, macOS, Android and their games recognise the controller over Bluetooth.</small></span></label>
+        <label class="tw" id="sinput-tw"><input type="checkbox" class="tweak" value="bt_sinput"><span class="sw"></span><span>SInput gamepad over Bluetooth (experimental)<small>Steam's SInput driver reads the controller over Bluetooth, with rumble and the four paddles (R4 P1, star P2, L4 P3, square P4). Needs Steam (or another SDL 3 program): without it, Windows sees a generic gamepad that Xbox-only games don't see.</small><em class="note">Instead of Xbox Series X|S controller over Bluetooth.</em></span></label>
+        <label class="tw" hidden><input type="checkbox" class="tweak" value="bt_rumble" checked><span class="sw"></span><span>Rumble over Bluetooth<small>Games can make it vibrate over Bluetooth.</small><em class="note">Needs Xbox Series X|S controller over Bluetooth.</em></span></label>
+        <label class="tw" hidden><input type="checkbox" class="tweak" value="bt_rumble_long"><span class="sw"></span><span>Long rumble over Bluetooth<small>A long vibration on Android lasts as long as the game asks, instead of stopping after 2.55 s.</small><em class="note">Needs Rumble over Bluetooth.</em></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="cable_360"><span class="sw"></span><span>Xbox 360 controller over cable<small>Windows, macOS and SteamOS recognise the controller when it's connected by cable.</small></span></label>
+        <p class="tweak-note" id="note-cable_360" role="note" hidden>With this, the cable connection becomes an Xbox 360 pad. This browser can't see it then, so the Tuning tab can't reach the controller by cable. To tune it later, install again without this tweak.</p>
+        <label class="tw"><input type="checkbox" class="tweak" value="dim_leds" checked><span class="sw"></span><span>Dimmer LEDs<small>Makes the three lights slightly dimmer. The Home ring is set in the Tuning tab.</small></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="battery_alerts" checked><span class="sw"></span><span>Battery alerts<small>The ring and motors tell you about charging and a low battery.</small></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="settings" checked><span class="sw"></span><span>Controller settings<small>Lets you change the sticks, triggers, vibration, power and button mapping in the Tuning tab, by cable, without reinstalling.</small></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="idle_sticks" checked><span class="sw"></span><span>Sticks keep it awake<small>Playing only with the sticks no longer turns it off after 15 minutes.</small><em class="note">Resting on its sticks keeps it on too.</em></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="idle_reconnect" checked><span class="sw"></span><span>Faster reconnect<small>A lost connection gets its full minute to come back, and unplugging reconnects at once.</small></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="home_hold"><span class="sw"></span><span>Home hold time<small>How long Home must be held to turn the controller off, and with restart, other input while Home is held starts that time again, so Home can work as a modifier, as Steam + right stick for the mouse on a Steam Deck. Chosen in Settings and installed with the firmware, so it works in every mode. Needs Controller settings. The controller still turns off after about 10 seconds of Home, whatever is chosen.</small><em class="note">Needs Controller settings.</em></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="cpu_rest" checked><span class="sw"></span><span>Processor rest<small>The processor rests between radio events instead of running without a pause, which may make the battery last longer. A watchdog restarts it if it stops responding.</small></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="stick_precision"><span class="sw"></span><span>Finer stick movement<small>Slow stick movements advance in smaller steps.</small><em class="note">A stick held still may move by one step now and then.</em></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="fast_scan"><span class="sw"></span><span>Faster button reading<small>Presses arrive about 1.25 ms sooner.</small><em class="note">A worn button could register twice.</em></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="ble_fast"><span class="sw"></span><span>Faster Bluetooth input<small>Input can arrive up to 5 ms sooner over Bluetooth, where the system allows it.</small><em class="note">Uses more battery.</em></span></label>
+        <label class="tw"><input type="checkbox" class="tweak" value="multi_host"><span class="sw"></span><span>Several Bluetooth devices<small>Stays paired with up to four devices. Hold Home and a D-pad direction while turning it on to choose one.</small></span></label>
+      </div>
+      <div class="twgrid" id="dongle-tweaks" hidden>
+        <label class="tw off"><input type="checkbox" class="dongle-tweak" value="dongle_360" id="dongle-360" disabled><span class="sw"></span><span>Xbox 360 controller over 2.4 GHz<small>The dongle presents itself as a wired Xbox 360 controller, which most systems and games recognise.</small><em class="note" id="dongle-note" hidden>Turn the controller off to change the dongle.</em></span></label>
+        <label class="tw off"><input type="checkbox" class="dongle-tweak" value="dongle_dinput" id="dongle-dinput" disabled><span class="sw"></span><span>D-input mode with B + Home<small>Brings back the D-input mode of the dongle's first firmware: with the controller set to D-input, the dongle presents itself as a generic gamepad, which Android handles natively, also on TVs.</small></span></label>
+      </div>
+    </section>
+
+    <section class="cd" id="options-card">
+      <h2><span class="no">3</span>Settings<span class="tag">Installed with the tweaks</span></h2>
+      <p data-dongle="Set once and installed with the dongle's firmware, for the tweaks ticked above.">Set once and installed with the firmware, for the tweaks ticked above. What it holds now is shown beside each. Values tuned by feel are in the Tuning tab.</p>
+      <div class="gname" id="gname-box">
+        <label for="gname">Controller name</label>
+        <input type="text" id="gname" maxlength="40" spellcheck="false" autocomplete="off" placeholder="8BitDo Ultimate 2C" aria-describedby="gname-note" title="One name for every mode: each mode adds its own ending, such as (SInput) or (XUSB). Leave it empty for 8BitDo's own names.">
+        <small id="gname-note">One name for every mode, such as “Louis's 2C”: each mode adds its ending. Empty: 8BitDo's own names.</small>
+        <p class="gname-error" id="gname-error" role="alert" hidden></p>
+      </div>
+      <input type="hidden" class="tname" data-for="home_hold" data-default="2.5 s" placeholder="2.5 s">
+      <div class="optgroups" id="options-groups"></div>
+      <p class="hint" id="options-empty" hidden>No settings for the chosen tweaks.</p>
+    </section>
+
+    <section class="cd" id="review-card">
+      <h2><span class="no">4</span>Review & Install<span class="tag">Installs new firmware</span></h2>
+      <ul class="review" id="review-list" aria-live="polite"></ul>
+      <p class="hint" id="review-check">Check First runs every check and counts the bytes that change, without writing anything.</p>
+      <div class="opts" id="tweaks-opts"><span>The tweaks are added to 8BitDo's original firmware 1.09. Take it from:</span><span class="hint" id="stock-state"></span>
+        <div><div class="seg"><button data-base="backup" class="on">Your Backup</button><button data-base="file">8BitDo's File…</button><input type="file" id="stock-file" accept=".dat,.bin" hidden></div></div></div>
+      <div class="act" id="tweaks-act"><ul class="pre"><li id="pre-backup"></li><li id="pre-boot"></li></ul><div class="btns"><button id="patch-dry" class="sec job">Check First</button><button id="patch-write" class="job">Install Tweaks…</button></div>
+        <p><span id="choose-one" hidden></span> <span data-dongle="Installing modified firmware probably voids the dongle's warranty.">Installing modified firmware probably voids the controller's warranty.</span></p></div>
+    </section>
+
+    <section class="cd">
+      <h2><span class="no">5</span>Restore<span class="tag">Replaces the firmware</span></h2>
+      <p data-dongle="Restores your backup or 8BitDo's original firmware 1.03. The app puts the dongle in update mode by itself.">Restores your backup or 8BitDo's original firmware 1.09. The app puts the controller in update mode by itself.</p>
+      <div class="rest">
+        <div><h3>Your Backup</h3><button id="restore-backup-dry" class="sec small job">Check First</button><button id="restore-backup" class="sec small job">Restore…</button><p class="why" id="restore-backup-why" hidden></p></div>
+        <div><h3 data-dongle="Original Firmware 1.03">Original Firmware 1.09</h3><button id="restore-stock-dry" class="sec small job">Check First</button><button id="restore-stock" class="sec small job">Restore…</button><p class="why" id="restore-stock-why" hidden></p></div>
+      </div>
+      <p class="why" id="restore-why" hidden></p>
+    </section>
+  </div>
+
+  </div>
+
+  <div id="tab-settings" role="tabpanel" aria-labelledby="strip-settings" hidden>
+    <section class="cd" id="ring-card">
+      <h2>Home Ring</h2>
+      <div class="ring-row"><div class="seg" id="ring-live">
+        <button data-live="0">Normal</button><button data-live="1">25 %</button><button data-live="2">5 %</button><button data-live="3">1 %</button><button data-live="4">0.1 %</button><button data-live="5">Off</button>
+      </div><button id="ring-save" class="sec small">Save Ring Level</button></div>
+      <p class="res" id="ring-note"></p>
+    </section>
+    <section class="cd set-empty" id="settings-empty"><p id="settings-note"></p>
+      <button id="settings-retry" class="sec small" hidden>Try Again</button><button id="settings-goto" class="sec small" hidden>Open Firmware Tab</button></section>
+    <section class="cd set-live" id="live-card" hidden>
+      <h2>Live View</h2>
+      <div class="live-pad"><div><i id="live-left"></i></div><span>Left stick</span></div>
+      <div class="live-pad"><div><i id="live-right"></i></div><span>Right stick</span></div>
+      <div class="live-trig"><div>Left trigger<b><i id="live-lt"></i></b></div><div>Right trigger<b><i id="live-rt"></i></b></div><p class="res" id="live-note"></p></div>
+    </section>
+    <div class="set-cards" id="settings-cards" hidden></div>
+    <div class="set-actions" id="settings-actions" hidden>
+      <p class="set-lead">Changes apply at once. Save them to keep them after the controller turns off.</p>
+      <div class="btns"><button id="settings-save" class="small">Save to Controller</button><button id="settings-reset" class="sec small">Reset to Defaults…</button></div>
+      <span class="hint" id="settings-unsaved" hidden>You have changes that aren't saved. They're lost when the controller turns off or restarts, which it does when you unplug it with Fixes installed, and when the app reads the controller again.</span>
+      <span class="hint" id="settings-message"></span>
+    </div>
+  </div>
+
+  <div id="tab-diagnostics" role="tabpanel" aria-labelledby="strip-diagnostics" hidden>
+    <section class="cd" id="test-card">
+      <h2>Controller Test<span class="tag">Nothing is written to the controller</span></h2>
+      <div id="test-body"></div>
+    </section>
+    <div class="cols even">
+      <section class="cd" id="firmware-details"><h2>Firmware Details</h2><div id="details-body"></div></section>
+      <section class="cd"><h2>Problem Report</h2>
+        <p>Creates a text you can attach to a bug report, with the device IDs, the firmware's state and the latest log lines. It never includes your controller's address or its Bluetooth pairings.</p>
+        <button id="report-open" class="sec small job">Create Problem Report</button></section>
+      <section class="cd" id="battlog-card"><h2>Battery Log</h2>
+        <p>With Processor rest, the firmware writes down the battery's voltage and level once a minute while the controller runs on battery. The log stays on the controller, and is only read when you save it here, for example to send it with a problem report. It holds about 270 hours on battery, and then it stops.</p>
+        <button id="battlog-save" class="sec small job">Save Battery Log</button>
+        <p class="res" id="battlog-result" hidden></p></section>
+    </div>
+    <section class="danger-zone" id="force-zone">
+      <div><p class="calm">Last-resort install for firmware that can't be identified.</p>
+        <h2>Only for firmware that can't be identified</h2>
+        <p class="full">Erases the firmware on the controller and replaces it with 8BitDo's original firmware 1.09, without any tweaks. Use it only if the firmware can't be identified and Restore doesn't work. There's no way to check beforehand that 1.09 is right for this controller, so it may not start afterwards. Your backup can always be restored.</p></div>
+      <button id="force-open" class="wtxt job">Install Firmware 1.09 Anyway…</button>
+    </section>
+  </div>
+</div></main>
+<p class="legal">Unofficial. Not affiliated with or endorsed by 8BitDo; 8BitDo is a trademark of its owner. No warranty. <a href="#" id="credits-open">Credits</a> · <a href="https://github.com/padok/8bit-modkit/blob/main/docs/recovery.md" target="_blank" rel="noopener">Recovery</a> · <a href="https://github.com/padok/8bit-modkit/blob/main/docs/faq.md" target="_blank" rel="noopener">FAQ</a> · <a href="https://github.com/padok/8bit-modkit/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changes</a> · <a href="https://github.com/padok/8bit-modkit/issues/new/choose" target="_blank" rel="noopener">Report a problem</a> · <a href="https://github.com/padok/8bit-modkit" target="_blank" rel="noopener">Source</a></p>
+<div class="reminders" id="reminders" aria-live="polite"></div>
+
+<footer class="dock" id="dock">
+  <div class="row">
+    <span class="st"><i></i><span id="dock-status" aria-live="polite">Ready</span></span>
+    <span class="idle" id="idle">No task running.</span>
+    <span class="msg" id="dock-message" aria-live="polite" hidden></span>
+    <div class="prog" id="prog" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="prog-bar"></i></div><span class="pc" id="pc" hidden></span>
+    <button class="tog" id="log-toggle" hidden>Show Log ▴</button>
+  </div>
+  <p class="upd" id="update" hidden></p>
+  <pre id="log" hidden></pre>
+</footer>
+
+<dialog id="grant">
+  <h3 id="grant-title">Choose the device</h3>
+  <p id="grant-text"></p>
+  <p class="src">The browser asks once for each device. Pick the one named 8BitDo or, in update mode, the one with ID 2dc8:3208.</p>
+  <menu><button id="grant-no" class="sec">Cancel</button><button id="grant-yes">Choose…</button></menu>
+</dialog>
+
+<dialog id="backups">
+  <h3 id="backups-title">Your Backups</h3>
+  <p class="src" id="backups-note">Kept in this browser, for this site only. Clearing the site's data deletes them, so save each to disk.</p>
+  <table class="blist"><tbody id="backups-list"></tbody></table>
+  <menu><label class="sec button" id="backups-import-label">Import…<input type="file" id="backups-import" accept=".bin" hidden></label><button id="backups-close">Close</button></menu>
+</dialog>
+
+<dialog id="disclaimer"><div id="disclaimer-text"></div><menu><button id="disclaimer-quit" class="sec" hidden>Quit</button><button id="accept">Agree</button></menu></dialog>
+
+<dialog id="confirm">
+  <div class="ic" data-icon="warn" id="confirm-icon"></div>
+  <h3 id="confirm-title"></h3>
+  <p id="confirm-text"></p>
+  <div class="mini" id="confirm-chips"></div>
+  <p id="confirm-warranty">No warranty of any kind applies. You can return to the original firmware at any time with <em>Restore</em>.</p>
+  <menu><button id="confirm-no" class="sec">Cancel</button><button id="confirm-yes"></button></menu>
+</dialog>
+
+<dialog id="force">
+  <div class="ic" data-icon="warn"></div>
+  <h3>Install firmware 1.09 over an unknown version?</h3>
+  <ul>
+    <li>The controller's firmware version can't be identified, so there is no way to check that 1.09 is right for it.</li>
+    <li>Its firmware will be erased and replaced with 8BitDo's original 1.09. If it was made for a different version, the controller may <strong>not start</strong> afterwards, or buttons, Bluetooth, battery or rumble may misbehave.</li>
+    <li>The part of the controller that runs update mode is never changed, so update mode keeps working. A backup is required first, so it can always be restored.</li>
+    <li>Bluetooth pairings, the controller's address and its stick calibration are not changed.</li>
+    <li>No warranty of any kind applies.</li>
+  </ul>
+  <label><input type="checkbox" id="force-understand"> I understand the risks and want to continue</label>
+  <menu><button id="force-no" class="sec">Cancel</button><button id="force-yes" class="danger" disabled>Install Anyway</button></menu>
+</dialog>
+
+<dialog id="report">
+  <h3>Problem Report</h3>
+  <p class="src">Paste it into a bug report. It never includes the controller's address, its Bluetooth pairings or your backup.</p>
+  <pre id="report-text"></pre>
+  <menu><button id="report-copy" class="sec">Copy</button><button id="report-close">Close</button></menu>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-top">
+  <div class="hwrap">
+    <nav class="hside"><h3 id="help-top" tabindex="-1" autofocus>Help</h3><button type="button" data-help="start">Getting Started</button><button type="button" data-help="presets">Presets</button><button type="button" data-help="tweaks">Tweaks</button><button type="button" data-help="settings">Tuning</button><button type="button" data-help="diagnostics">Diagnostics</button><button type="button" data-help="dongle">2.4 GHz Dongle</button><button type="button" data-help="credits">Credits</button></nav>
+    <div class="hbody" id="help-body">
+    <section data-hsec="presets" hidden>
+  <h4>Presets</h4>
+  <p>A preset only ticks tweaks: check them and change anything before installing. <b>Tested</b> means someone installed exactly this and used it on that system. <b>Expected</b> means each tweak is known to work there, but this combination hasn't been tried yet.</p>
+  <ul>
+    <li><b>SteamOS</b>, also Steam on Windows (tested on a Steam Deck from this page, Dec 2026): SInput over Bluetooth, for Steam's own SInput driver with rumble, gyro and the four paddles; finer sticks; Home held 6 s to turn off; faster reconnect; battery alerts.</li>
+    <li><b>Windows</b> (expected; nobody has tried the Xbox mode on Windows yet): Xbox Series X|S over Bluetooth with rumble, battery alerts, the fixes. For games without Steam; with Steam, use the SteamOS preset.</li>
+    <li><b>macOS</b> (tested by the toolkit's author, not here): the toolkit's own choice, with dimmer LEDs and processor rest.</li>
+    <li><b>Android</b> (expected; its parts were tried by the toolkit's author on an Android TV, the set as a whole not): Xbox over Bluetooth with rumble and long rumble, battery alerts, the fixes. For a TV without Xbox support, the dongle's D-input mode is the other way.</li>
+  </ul>
+  <p>SInput needs Steam or another SDL 3 program. SDL's connection fixes for SInput over Bluetooth are in SDL after release 3.4.0 (commit <code>ddfe1bed</code>); until Steam ships them, a reconnect may need Steam to restart.</p>
+    </section>
+    <section data-hsec="credits" hidden>
+  <h4>Credits</h4>
+  <p>8bit-modkit is free software under the GPL-3.0. It is unofficial and not affiliated with or endorsed by 8BitDo. It doesn't include or download any of 8BitDo's firmware: the original firmware comes from your own backup or from 8BitDo's file you choose, checked by its known checksum.</p>
+  <ul>
+    <li><b><a href="https://github.com/arithon-f/8bitdo-ultimate-2c-toolkit" target="_blank" rel="noopener">arithon-f/8bitdo-ultimate-2c-toolkit</a></b> (GPL-3.0): this page and its texts, every firmware tweak, the safety checks and the write sequence. 8bit-modkit is a port of it to Rust and WebAssembly.</li>
+    <li><b><a href="https://github.com/JehuAlv/Pad8Lab" target="_blank" rel="noopener">JehuAlv/Pad8Lab</a></b>: the Windows app the SInput and Home hold work started from.</li>
+    <li><b><a href="https://github.com/jgus-org/8bitdo-2c-re-flake" target="_blank" rel="noopener">jgus</a></b>: the bootloader protocol, reversed from 8BitDo's updater.</li>
+    <li><b><a href="https://github.com/vomba/8bitdo-ultimate-2c-apple" target="_blank" rel="noopener">vomba/8bitdo-ultimate-2c-apple</a></b>: the update record's fields.</li>
+    <li><b><a href="https://github.com/HandHeldLegend/SInput" target="_blank" rel="noopener">Hand Held Legend's SInput</a></b> and <b><a href="https://github.com/libsdl-org/SDL" target="_blank" rel="noopener">SDL</a></b>: the SInput protocol and its driver.</li>
+    <li><b><a href="https://github.com/Halhadus/ultimate2c-dongle" target="_blank" rel="noopener">Halhadus/ultimate2c-dongle</a></b>, <b><a href="https://github.com/ClosetPie107/8bitdo-u2w-custom-firmware" target="_blank" rel="noopener">ClosetPie107/8bitdo-u2w-custom-firmware</a></b>, <b><a href="https://github.com/Alan-Gomes/8bitdo-macos" target="_blank" rel="noopener">Alan-Gomes/8bitdo-macos</a></b>, <b><a href="https://github.com/catskull/8bitdo-retro-keyboard-tools" target="_blank" rel="noopener">catskull/8bitdo-retro-keyboard-tools</a></b> and <b><a href="https://github.com/craigmdennis/8bitdo-ultimate-toolkit" target="_blank" rel="noopener">craigmdennis/8bitdo-ultimate-toolkit</a></b>: earlier work on these controllers that showed what's possible.</li>
+    <li><b><a href="https://kenney.nl/assets/input-prompts" target="_blank" rel="noopener">Input Prompts</a></b> by Kenney (www.kenney.nl), CC0: the button glyphs in Tuning's Live View. Star and square are ours.</li>
+  </ul>
+  <p>Source, issues and the full list: <a href="https://github.com/padok/8bit-modkit" target="_blank" rel="noopener">github.com/padok/8bit-modkit</a>.</p>
+    </section>
+    <section data-hsec="start">
+  <p>8bit-modkit changes the firmware (the software inside) of the 8BitDo Ultimate 2C Wireless, so that systems and games recognise it better and it does more: an Xbox or SInput controller over Bluetooth, an Xbox 360 controller by cable, its own name, finer sticks, longer battery and more. It runs in this browser, with nothing to install, on any system with a Chromium browser. It only works with firmware 1.09.</p>
+  <h4 id="help-backup">1. Back Up</h4>
+  <p>Saves a full copy of the controller's memory in this browser. It changes nothing on the controller. It is required before the first change, so you can always restore the controller exactly as it was. After every backup the page asks you to save it to disk (Save to Disk): keep that file, it is the copy that matters. Nothing downloads on its own. The copy kept in this browser is for this site only, and is lost when the site's data is cleared or on another computer; to restore there, choose the file when Restore asks for it.</p>
+  <h4 id="help-update">Update Mode</h4>
+  <p>The controller can only receive new firmware in update mode. By cable, the app puts it there by itself to install or restore, and restarts it afterwards. Check First reads the controller by cable and leaves it running. If a write is interrupted, the controller stays in update mode, and Restore still works there.</p>
+  <p>To put it in update mode yourself, for example if the app can't, turn it fully off, then hold LB + RB while plugging in the cable. The small light below the Home ring will blink white. To leave update mode without the app, unplug the cable and hold Home for about 12 seconds, until it turns off.</p>
+  <h4 id="help-options">3. Settings</h4>
+  <p>The values that are installed with the tweaks you ticked, under each tweak's name: the controller's name for each mode, how rumble works over Bluetooth, how long Home is held to turn it off. Beside each is what the controller holds now. To change one, choose it here and install again. Values tuned by feel, such as the sticks and vibration strength, are in the Tuning tab and change without installing.</p>
+  <h4 id="help-review">4. Review &amp; Install</h4>
+  <p>Lists what the install changes: the tweaks, and each setting from what the controller holds now to the new value. Nothing is written until you confirm Install.</p>
+  <h4>Check First</h4>
+  <p>Runs every check without changing anything: that this is the same controller as in your backup, that its firmware is one the app knows, and that the new firmware is complete.</p>
+  <h4 id="help-restore">5. Restore</h4>
+  <p>Restores your backup, or 8BitDo's original firmware 1.09. Use it if something doesn't work, or to use 8BitDo's own apps and updates again.</p>
+  <h4 id="help-after">After Installing</h4>
+  <p>The app restarts the controller by itself. If you changed a Bluetooth tweak, remove the controller from Bluetooth settings and pair it again, because systems remember how a device introduced itself the first time.</p>
+    </section>
+    <section data-hsec="tweaks">
+  <h4 id="help-tweaks">2. Tweaks</h4>
+  <ul>
+    <li><b>Xbox Series X|S controller over Bluetooth.</b> macOS recognises only a few controllers, such as Xbox and PlayStation ones. Over Bluetooth the 2C normally isn't one of them, so games don't see it. With this tweak it introduces itself as an Xbox Series X|S controller, which macOS and its games support. Its name over Bluetooth is the controller name from Settings, with the ending “(X/S)”; left empty, 8BitDo's name with that ending. A new name shows once the controller is paired again.</li>
+    <li><b>Rumble over Bluetooth.</b> The original firmware doesn't vibrate over Bluetooth. This tweak makes the controller respond to the rumble commands games send. It needs the Xbox tweak, because it uses the Xbox rumble commands. In rare cases it could make the controller stop responding. This hasn't been observed. In Settings it's one choice: Off, On, or On, long effects too.</li>
+    <li><b>Long rumble over Bluetooth.</b> A rumble request gives a duration of at most 2.55 s and how many times to repeat it. Rumble over Bluetooth ignores the repeats, and Android sends a long vibration as one request with the longest duration and the most repeats, so on Android it stopped after 2.55 s. With this tweak the controller repeats the duration as many times as the request asks, as an Xbox controller does, so the vibration lasts as long as the game asks, up to about 11 minutes. The game's next request, the controller's own buzzes and a dropped connection still end it. macOS repeats its requests, so it doesn't need this. It's the third choice of Rumble over Bluetooth in Settings.</li>
+    <li><b>Xbox 360 controller over cable.</b> Connected by cable, the controller introduces itself as a wired Xbox 360 controller, a type macOS recognises. By cable it normally has the same name as the 2.4 GHz dongle, “8BitDo Ultimate 2C Wireless Controller”, so lists such as macOS's Game Controllers settings can't tell them apart. To tell them apart, give it a controller name in Settings: by cable it gets the ending “(XUSB)”. Left empty, it keeps 8BitDo's name. Windows may keep showing the old name until the controller is removed in Device Manager. With this, the cable connection becomes an Xbox 360 pad. This browser can't see it then, so the Tuning tab can't reach the controller by cable. To tune it later, install again without this tweak. No preset turns it on.</li>
+    <li><b>Dimmer LEDs.</b> Slightly lowers the brightness of the controller's three lights. It is subtle: to really change the ring around the Home button, use Home Ring in the Tuning tab.</li>
+    <li><b>Battery alerts.</b> The ring breathes (dims and brightens, never fully off) slowly while charging and quickly at 6 % or less, so it doesn't look like the blink of pairing or connecting, about 2 hours before the end, even if you turned it off. The motors give one short pulse when charging starts, one long pulse when it completes, and two short pulses at 1 %, about 30 minutes before the end, again every 5 minutes. It needs the Home ring's code.</li>
+    <li><b>Controller settings.</b> Adds what the Tuning tab changes: sticks, triggers, L4 and R4, vibration, power and button remapping. With everything at its default, the controller runs its original code for these. It needs the Home ring's code.</li>
+    <li><b>Fixes.</b> Moving a stick counts as using the controller, so playing only with sticks no longer turns it off after 15 minutes. A dropped connection gets its full search time. Unplugging the cable with the switch in the Bluetooth position restarts the controller, so it finds the Mac at once. It also closes the firmware update over Bluetooth, which needs no encryption. It needs the Home ring's code.</li>
+    <li><b>Processor rest.</b> Over Bluetooth on battery, the controller's processor normally runs without a pause. With this tweak it stops for up to a millisecond at a time while it waits for the next exchange with the computer, which may make the battery last longer. A watchdog also restarts the controller if it ever stops responding. Since version 1.1, it also keeps the battery log you can save in the Diagnostics tab.</li>
+    <li><b>Finer stick movement.</b> The firmware ignores small stick changes, which makes slow movement advance in small jumps. This lowers that limit to just above the noise measured on one controller. A stick held still away from the centre may still move by one step now and then, which is why it's off by default.</li>
+    <li><b>Faster button reading.</b> The controller reads its buttons and triggers every 5 ms. This reads them every 2.5 ms, so a press reaches the game about 1.25 ms sooner on average. Holding Home and turbo keep their usual timing. The firmware has no other debounce, so a worn button could occasionally register twice. That's why it's off by default.</li>
+    <li><b>Faster Bluetooth input.</b> Over Bluetooth the controller sends its input at the moments the computer sets for it. Every install asks for one every 12.5 ms. This asks for one every 7.5 ms, the shortest Bluetooth allows, so input can arrive up to 5 ms sooner where the system follows the request, as Android does. macOS keeps its own 15 ms. The controller wakes more often, so its battery runs down sooner. That's why it's off by default.</li>
+    <li><b>Several Bluetooth devices.</b> The original firmware takes a new Bluetooth address each time it pairs, so only the last device paired can connect. This gives the controller four channels, each with its own address, so it stays paired with up to four devices. To change channel, hold Home and a direction on the D-pad while you turn the controller on, with the cable unplugged: up for 1, right for 2, down for 3 and left for 4. Otherwise it starts on the channel it used last, also after a restart. The pair button pairs the current channel again, and only that channel's device loses the controller. Channel 1 keeps the address the controller has now, so the device it is paired with keeps working, and installing this tweak doesn't need pairing again. After restoring the original firmware, pair the controller again. It changes how the controller pairs, so it's off by default.</li>
+  </ul>
+  <p>Every install also gives a battery level based on a discharge measured on one controller, so the percentage follows the time left more closely. The original firmware counts down evenly by voltage, so it showed half with nearly three quarters of the time left, and 1 % for the last hours. Times can differ from one controller to another, and with games that vibrate a lot.</p>
+  <p>Every install also asks the computer for a 12.5 ms Bluetooth connection interval, instead of the 7.5 ms the original firmware asks for, unless Faster Bluetooth input is on. macOS keeps its own 15 ms, and other systems may follow the request.</p>
+  <p>The Home ring's code is installed with any tweak that needs it. Installing keeps the ring's level as it is, and you change it in the Tuning tab.</p>
+  <p>The tweaks are always added to 8BitDo's original firmware 1.09, taken from your backup or downloaded from 8BitDo, so the result is always a known, checked firmware.</p>
+    </section>
+    <section data-hsec="settings">
+  <h4 id="help-settings">Tuning</h4>
+  <p>This tab changes the controller while it's connected by cable, once the Controller settings tweak is installed. A change applies at once and is lost when the controller turns off or restarts, unless you press <b>Save to Controller</b>. <b>Reset to Defaults…</b> puts these settings back, apart from the Home ring and the calibration, and works without pressing any buttons on the controller.</p>
+  <p>Restoring the firmware doesn't erase them. The original firmware ignores most of them, and they apply again if you install the tweak again, but it does keep using the L4 and R4 mappings and the dead zone switch, because those are its own. Use <b>Reset to Defaults…</b> first if you want those gone. While this tab is open, as with the controller test, Home doesn't open Apple Games.</p>
+  <p><b>Home Ring</b> sets how bright the ring around the Home button is while the controller is connected. Normal keeps its usual brightness, and the percentages are how much of the time the light is on, not how bright it looks. It still blinks while searching or pairing, at its usual brightness, and settles at your level once connected. Off keeps it dark while connected. A change applies at once, over Bluetooth or by cable, without installing anything, and <b>Save Ring Level</b> keeps it after the controller turns off. L4 + R4 on the controller also change it.</p>
+    </section>
+    <section data-hsec="diagnostics">
+  <h4 id="help-diagnostics">Diagnostics</h4>
+  <p>This tab helps you check how this browser sees the controller, and gather information if something goes wrong.</p>
+  <p><b>Controller Test</b> shows what this browser's Gamepad API reports, as a browser game gets it, over any connection. Press each control to see it light up, and use the buttons to make the controller vibrate where the browser allows it.</p>
+  <p>The controller also has its own option for the sticks: holding − (Select) and + (Start) together for about 4 seconds switches a 14 % dead zone on the sticks on and off. The controller buzzes once when it turns on and twice when it turns off, and it remembers the setting. It's part of 8BitDo's firmware.</p>
+  <p><b>Firmware Details</b> shows what the app read from the controller, including where the version came from and whether a firmware update is pending.</p>
+  <p><b>Create Problem Report</b> collects the controller's state and the last task's log for a bug report. It never includes the controller's address, its Bluetooth pairings or your backup.</p>
+  <p><b>Save Battery Log</b> reads, by cable, the log that firmware installed with Processor rest keeps: once a minute on battery, the battery's voltage and level, whether it was connected over Bluetooth and whether it was vibrating. Nothing is written while the controller has a cable, and the log stays through power-offs, so it covers a whole charge until the controller turns itself off. It's saved as a CSV file next to your backups, and holds nothing else about the controller.</p>
+  <p><b>Install Firmware 1.09 Anyway…</b> is only for a controller whose firmware can't be identified. It erases the firmware and installs 8BitDo's original 1.09 without being able to check beforehand that it's right for the controller, so use it only if Restore doesn't work.</p>
+    </section>
+    <section data-hsec="dongle">
+  <h4 id="help-dongle">2.4 GHz Dongle</h4>
+  <p>The app also works with the Ultimate 2C's 2.4 GHz dongle on firmware 1.03. Plug it in with the controller off, so it's on its own, and the Firmware tab shows its firmware and its tweaks.</p>
+  <ul>
+    <li><b>Xbox 360 controller over 2.4 GHz.</b> With the controller connected through it, the dongle presents itself as a wired Xbox 360 controller, which most systems and games recognise. It also reports a different version number from the controller by cable, so the app can tell the two apart. It takes the controller name from Settings, with the ending “(2.4G)”, instead of 8BitDo's “8BitDo Ultimate 2C Wireless Controller”, which the controller by cable has too. If you leave it empty, it keeps the name it has.</li>
+    <li><b>D-input mode with B + Home.</b> Brings back the D-input mode of the dongle's first firmware, 1.00, which 1.03 dropped. With the controller set to D-input, the dongle presents itself as a generic gamepad (<code>2dc8:301c</code>), which Android handles natively, also on TVs that don't support Xbox controllers. To set it, unplug the controller's cable, hold B and Home until the controller turns off, then hold B while you press Home to turn it on. It stays in D-input until you turn it off with X and Home held; X-input is the dongle's usual mode, with or without the Xbox 360 tweak. In D-input the app doesn't see the dongle while the controller is on. In D-input the dongle can have a name of its own too, up to 36 characters, such as “8BitDo Ultimate 2C (D-input)”, so the two modes are told apart in lists such as macOS's Game Controllers settings. If you leave it empty, it uses the X-input name, as 8BitDo's firmware does.</li>
+  </ul>
+  <p><b>Back Up</b> saves the dongle's whole memory in this browser. You need a backup of the dongle before installing or restoring. The dongle has no buttons, so the app puts it in update mode by itself when it writes, checks it there against your backup before anything is erased, writes only its firmware, and restarts it. <b>Check First</b> reads the dongle without changing it.</p>
+  <p><b>Restore</b> puts back your backup, or 8BitDo's original firmware 1.03, made from your backup and checked against its known checksum. If a write is interrupted, the dongle stays in update mode, the app says so, and Restore still works.</p>
+  <p>With the controller connected through the dongle, the app shows the dongle's firmware but doesn't change it. Turn the controller off first. The controller's own firmware can only be read by cable.</p>
+    </section>
+    </div>
+  </div>
+  <menu><button id="help-close">Close</button></menu>
+</dialog>
+<script type="module" src="main.js"></script>
+</body>
+</html>

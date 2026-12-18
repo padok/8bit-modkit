@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Recovery (the controller doesn't start)
+    url: https://github.com/padok/8bit-modkit/blob/main/docs/recovery.md
+    about: Update mode always works; Restore puts back your backup or the original firmware.
+  - name: Security problem
+    url: https://github.com/padok/8bit-modkit/security/advisories/new
+    about: Report it privately, please.

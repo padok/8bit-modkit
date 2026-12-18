@@ -1,0 +1,77 @@
+# Changelog
+
+All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions:
+[Semantic Versioning](https://semver.org/). Each release names the toolkit commit its catalog comes from.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-17
+
+First public release: the site is the tool, at <https://padok.github.io/8bit-modkit/>. Catalog from
+arithon-f/8bitdo-ultimate-2c-toolkit (fork padok, branch sinput) at f56e6f0. Tested on hardware on 2026-12-17 with two
+Ultimate 2Cs (1.09) and the 2.4 GHz dongle (1.03), on Windows (Chrome) and a Steam Deck.
+
+### Added
+
+- **SInput gamepad over Bluetooth** (experimental) for Steam: SteamOS / Steam Deck and Steam on Windows. Steam's own
+  SInput driver with the right mapping, rumble (with the Vibration strength), gyro and four paddles (R4 P1, star P2,
+  L4 P3, square P4); L4 + R4 don't step the Home ring in SInput mode. Two 2Cs with different names work at once on a
+  Steam Deck, each with its own layout.
+- The toolkit's tweaks, the same bytes: Xbox Series X|S over Bluetooth, rumble and long rumble over Bluetooth, Xbox 360
+  by cable, dimmer LEDs, battery alerts, controller settings, sticks keep it awake, faster reconnect, processor rest,
+  finer stick movement, faster button reading, faster Bluetooth input, several Bluetooth devices, Home ring levels.
+- **Battery alerts breathe** instead of blinking, so they don't look like the controller searching or pairing: while
+  charging the Home ring dims and brightens over about 2.4 s, at 6 % or less over 1.2 s, up to the ring's level and never
+  fully off; charged, it's steady. The motor pulses are as in the toolkit.
+- **Home hold time**, chosen at install (1.5 to 6.0 s, with or without restart on other input), for Home as a modifier.
+- **One name** for every mode, with the mode's ending ((SInput), (X/S), (XUSB), (2.4G), (D-input)); by cable also
+  without the Xbox 360 tweak, and kept with " (XUSB)" when the Xbox 360 cable mode is added.
+- **Presets** that only tick tweaks, each saying who tested it on what: SteamOS / Steam (tested on a Steam Deck),
+  Windows (expected), macOS (tested by the toolkit's author), Android (expected). None ticks *Xbox 360 controller over
+  cable*, which is off by default: ticked, the page says the Tuning tab can't reach the controller by cable with it.
+- The **Firmware tab** as five numbered cards: 1 Back Up, 2 Tweaks, 3 Settings (the values installed with the ticked
+  tweaks, each showing what the controller holds now), 4 Review & Install (Check First counts the bytes that change),
+  5 Restore.
+- The **Tuning tab** (the toolkit's live settings): sticks, triggers, L4 and R4, vibration, power, button remapping,
+  the Home ring level, saved to the controller by cable. Its **Live View** shows every button with a glyph, lit while
+  pressed (glyphs: Input Prompts by Kenney, www.kenney.nl, CC0).
+- The **dongle** (1.03): back up, Xbox 360 over 2.4 GHz with a name, D-input mode with B + Home, restore. Taking the
+  Xbox 360 tweak off copies the dongle's own USB descriptor back from its backup.
+- **Backups as files**: after every backup a reminder with *Save to Disk* stays until the file is saved or dismissed;
+  nothing downloads on its own. File names carry the device's own name. Restore picks from this controller's backups,
+  or asks for the saved file when the browser has none.
+- Runs in the browser (Rust core compiled to WebAssembly, WebHID); nothing to install, nothing sent anywhere.
+- Owner docs: recovery, supported controllers and modes, FAQ.
+
+### Safety
+
+- The update-mode code is never written; a backup is required first; every write is checked in update mode against the
+  backup's unit before anything is erased and read back after; an interrupted write leaves update mode for Restore.
+- No 8BitDo firmware is included, hosted or downloaded: the original comes from the user's own backup or 8BitDo's file,
+  checked by SHA-256. The catalog holds no 8BitDo bytes, the dongle's included: original code and data the tweaks
+  replace are copied from the user's own firmware at install.
+- A Content-Security-Policy keeps the page to its own files; two tabs never use the controller at once.
+
+### Not tested on hardware yet
+
+- The Windows preset (Xbox mode over Bluetooth on Windows) and whether Windows needs long rumble.
+- The Android preset as a whole (its parts were tried by the toolkit's author on an Android TV).
+- *Sticks keep it awake* in the SteamOS preset (pending: added once a sticks-only game over 15 minutes keeps it on).
+- *Processor rest* with SInput; the dongle's D-input tweak from this site.
+- The fast breath at 6 % or less, and a long charge from half empty (the breath while charging was seen, then steady
+  once full).
+
+### Known issues
+
+- Steam on a Steam Deck sometimes falls back to a generic mapping on reconnect with SInput (Steam's SDL build; fixed in
+  SDL after 3.4.0). Turning the controller off and on again helps.
+- Steam doesn't read the 2C's serial in SInput mode (it logs "Invalid or missing unit serial number"). Two 2Cs are told
+  apart by their names, so give each its own; with the same name Steam may treat them as one controller.
+- With *Xbox 360 controller over cable* installed, the cable connection is an Xbox 360 pad the browser can't reach, so
+  the Tuning tab can't reach the controller by cable. The tweak is off by default and in no preset; a firmware way to
+  keep Tuning reachable is planned.
+- Chrome on Windows can't make the 2C vibrate by cable (Windows' own Xbox driver can), so Diagnostics' vibration test
+  does nothing there; games are not affected.
+- Star, square, L4 and R4 don't light in the Live View: the browser's gamepad view has no such buttons.
+- A 2C with a flat battery plugged in by cable shows 8BitDo's wired name instead of the chosen one (as the toolkit).
+- No command-line tool yet; release binaries come with it.

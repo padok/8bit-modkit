@@ -1,0 +1,85 @@
+{
+ "source": {
+  "repo": "padok/8bitdo-ultimate-2c-toolkit",
+  "commit": "f56e6f0"
+ },
+ "layout": {
+  "BASE": 24576,
+  "SIZE": 40960,
+  "FLASH": 131072,
+  "BOOT_END": 24576,
+  "BANK_B": 77824,
+  "RECORD": 73728,
+  "CHUNK": 46,
+  "UNIT": [
+   [
+    122880,
+    512
+   ],
+   [
+    126976,
+    16
+   ]
+  ]
+ },
+ "version": 1.03,
+ "stock_sha256": "15caaa7c705629c768dc7c22417abf047cb06b499376c5c8b8fe14c0f606028c",
+ "tweaks": [
+  {
+   "key": "dongle_360",
+   "title": "Xbox 360 controller over 2.4 GHz",
+   "edits": [
+    {
+     "addr": 61856,
+     "stock_sha256": "c5c3ba5044ef3855bae6eb316f6c95c32cca1503aff4a4d187e72a836124d570",
+     "new": "12010002ffffff085e048e02030101020301"
+    }
+   ]
+  },
+  {
+   "key": "dongle_dinput",
+   "title": "D-input mode with B + Home",
+   "edits": [
+    {
+     "addr": 26944,
+     "stock": "0d90729a",
+     "new": "0f90029b"
+    },
+    {
+     "addr": 65352,
+     "stock": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+     "new": "00650b0800488fa80fc10a08004800a808c10908014801a903c001a10140fd97999e006dfd97449f006dfd97599f006d08318400142f8400412d8400"
+    }
+   ]
+  }
+ ],
+ "names": {
+  "dongle_360": {
+   "label": "X-input name",
+   "default": "8BitDo Ultimate 2C Wireless Controller",
+   "stock": "8BitDo Ultimate 2C Wireless Controller",
+   "at": 61764,
+   "size": 78,
+   "length_at": 56260,
+   "code": [],
+   "suggestion": "8BitDo Ultimate 2C (Xbox 360)"
+  },
+  "dongle_dinput": {
+   "label": "D-input name",
+   "default": "8BitDo Ultimate 2C Wireless Controller",
+   "stock": "8BitDo Ultimate 2C Wireless (WUKONG)",
+   "at": 62728,
+   "size": 74,
+   "length_at": 56276,
+   "code": [
+    {
+     "addr": 56252,
+     "stock": "080b1b2802ab",
+     "new": "01ab01ab01ab"
+    }
+   ],
+   "suggestion": "8BitDo Ultimate 2C (D-input)"
+  }
+ },
+ "base_sha256": "eac7b9e17e3668585c236530de4af2fa6d7fb9e15c071aac096e7097b8dbf23c"
+}

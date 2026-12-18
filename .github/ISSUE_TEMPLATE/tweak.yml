@@ -1,0 +1,21 @@
+name: Tweak request
+description: Something the controller or dongle should do differently.
+labels: [tweak]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What it should do
+      description: The behaviour you want, on which system, and why it matters for playing.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What it does now
+      description: With 8BitDo's firmware, or with which tweaks of this site.
+  - type: textarea
+    id: known
+    attributes:
+      label: Anything known about how
+      description: Other projects that do it, documents, captures (never firmware bytes).

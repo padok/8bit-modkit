@@ -1,0 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- 8bit-modkit: the star button, a circle with a star cut out -->
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M32 8 A24 24 0 1 1 31.99 8 Z M32 17 L35.76 26.82 L46.27 27.36 L38.09 33.98 L40.82 44.14 L32 38.4 L23.18 44.14 L25.91 33.98 L17.73 27.36 L28.24 26.82 Z"/>
+</svg>

@@ -1,0 +1,87 @@
+# A tag vX.Y.Z on a green main makes a draft GitHub Release: the CI run (called here), the tag checked against
+# Cargo.toml and CHANGELOG.md, the command-line tool for Windows, Linux (Steam Deck) and macOS once crates/cli exists,
+# the site as a zip, SHA256SUMS, and every shipped file scanned for 8BitDo bytes. A maintainer publishes the draft.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: The tag is Cargo's version, and CHANGELOG.md has its section
+        run: |
+          v=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
+          [ "$GITHUB_REF_NAME" = "v$v" ] || { echo "tag $GITHUB_REF_NAME isn't v$v (Cargo.toml)"; exit 1; }
+          grep -q "^## \[$v\]" CHANGELOG.md || { echo "CHANGELOG.md has no section [$v]"; exit 1; }
+  cli:
+    needs: [ci, version]
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, ext: .exe }
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, ext: "" }   # oldest runner: glibc headroom (SteamOS 3)
+          - { os: macos-latest, target: aarch64-apple-darwin, ext: "" }
+          - { os: macos-latest, target: x86_64-apple-darwin, ext: "" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: has
+        shell: bash
+        run: |
+          if [ -f crates/cli/Cargo.toml ]; then echo "cli=yes" >> "$GITHUB_OUTPUT"; else echo "no crates/cli yet, so no binaries"; fi
+      - if: steps.has.outputs.cli == 'yes'
+        shell: bash
+        run: |
+          rustup toolchain install && rustup target add ${{ matrix.target }}
+          cargo build -p modkit-cli --release --locked --target ${{ matrix.target }}
+          mkdir dist
+          cp "target/${{ matrix.target }}/release/8bit-modkit${{ matrix.ext }}" "dist/8bit-modkit-${GITHUB_REF_NAME#v}-${{ matrix.target }}${{ matrix.ext }}"
+      - if: steps.has.outputs.cli == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cli-${{ matrix.target }}
+          path: dist/*
+  release:
+    needs: [ci, version, cli]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the draft release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site
+          path: site
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true   # none until crates/cli exists
+        with:
+          pattern: cli-*
+          merge-multiple: true
+          path: dist
+      - name: Stock firmware from secrets (required, a release is never made unscanned)
+        env:
+          P1: ${{ secrets.MODKIT_STOCK_XZ_B64_1 }}
+          P2: ${{ secrets.MODKIT_STOCK_XZ_B64_2 }}
+        run: |
+          printf '%s%s' "$P1" "$P2" | base64 -d | xz -d > "$RUNNER_TEMP/stock.bin"
+          echo "dfd443c77f831008aa453ee2c1c9cb6871c36f8947c548e61d4387fba0a9da70  $RUNNER_TEMP/stock.bin" | sha256sum -c --quiet
+          echo "MODKIT_STOCK_PAYLOAD=$RUNNER_TEMP/stock.bin" >> "$GITHUB_ENV"
+      - name: Scan, zip the site, checksums, notes
+        run: |
+          v=${GITHUB_REF_NAME#v}
+          mkdir -p dist
+          python3 tools/build_site.py --scan site dist
+          (cd site && zip -qr "../dist/8bit-modkit-$v-site.zip" .)
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          awk -v h="## [$v]" 'index($0, "## [") == 1 { on = index($0, h) == 1 } on' CHANGELOG.md > notes.md
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "8bit-modkit ${GITHUB_REF_NAME#v}" --notes-file notes.md dist/*

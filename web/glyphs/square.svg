@@ -1,0 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- 8bit-modkit: the square button, a circle with a square cut out -->
+<svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <path fill="#FFFFFF" fill-rule="evenodd" d="M32 8 A24 24 0 1 1 31.99 8 Z M23 23 L41 23 L41 41 L23 41 Z"/>
+</svg>

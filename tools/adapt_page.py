@@ -1,0 +1,390 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Makes the site's page from arithon's (web/upstream/, copied from the toolkit's u2c_customfw/web/static/): the same page,
+with WebHID and this browser in place of the local server and the Mac. Run again after updating web/upstream/."""
+import re
+import sys
+from pathlib import Path
+
+WEB = Path(__file__).resolve().parent.parent / "web"
+UP = WEB / "upstream"
+
+
+def sub(text, old, new, count=1, name=""):
+    n = text.count(old)
+    if n < count or (count == 1 and n != 1):
+        sys.exit(f"{name}: expected {count} of {old[:70]!r}, found {n}")
+    return text.replace(old, new)
+
+
+def cable_360_note():
+    """The Xbox 360 cable mode's warning, as web/options-model.js has it for the review (one text, two places)."""
+    m = re.search(r'^export const CABLE_360_NOTE = "([^"]+)";$', (WEB / "options-model.js").read_text(encoding="utf-8"), re.M)
+    if not m:
+        sys.exit("CABLE_360_NOTE not found in web/options-model.js")
+    return m.group(1)
+
+
+CSP = ("default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; "
+       "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'")
+
+
+def page():
+    t = (UP / "index.html").read_text(encoding="utf-8")
+    # ours (audit N-4): GitHub Pages can't send headers, so the policy is a meta tag, before every file it governs. Same-origin
+    # files only; WebAssembly needs 'wasm-unsafe-eval'; backups are saved through blob: links
+    t = sub(t, '<meta charset="utf-8">\n', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="' + CSP + '">\n', name="csp")
+    t = sub(t, "<title>U2C Firmware Toolkit</title>", "<title>8bit-modkit</title>\n<meta name=\"description\" content=\"Unofficial firmware mods for the 8BitDo Ultimate 2C, in the browser.\">", name="title")
+    t = sub(t, '<link rel="stylesheet" href="/static/style.css">', '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="modkit.css">', name="css")
+    t = sub(t, "<div><b>U2C Firmware Toolkit</b><small id=\"version\"></small></div>",
+            "<div><b>8bit-modkit</b><small id=\"version\"></small></div>", name="brand")
+    t = sub(t, '<span class="only">8BitDo Ultimate 2C Wireless · firmware 1.09 only</span>',
+            '<span class="only">Unofficial · for the 8BitDo Ultimate 2C Wireless, firmware 1.09</span>', name="only")
+    # the toolkit's newer wording (sinput f56e6f0, Louis 2026-12-17): the battery alerts breathe. Drop this when
+    # web/upstream/ is copied again from a toolkit page that has it (sub() then stops with "found 0").
+    t = sub(t, "<li><b>Battery alerts.</b> The ring blinks slowly while charging and quickly at 6 % or less,",
+            "<li><b>Battery alerts.</b> The ring breathes (dims and brightens, never fully off) slowly while charging and quickly at 6 % or less, so it doesn't look like the blink of pairing or connecting,",
+            name="battery alerts breathe")
+    # no WebHID: say so first
+    t = sub(t, '<main><div class="wrap">', '<main><div class="wrap">\n  <section class="danger-zone hot hint" id="nohid" hidden><div><h2>This browser can\'t reach USB devices</h2><p>8bit-modkit needs WebHID, which Chrome, Edge, Opera and other Chromium browsers have on Windows, macOS, Linux, ChromeOS and Android. Firefox and Safari don\'t.</p></div></section>', name="nohid")
+    t = sub(t, '<button id="refresh" class="sec small">Read Again</button>',
+            '<span class="hbtns"><button id="connect" class="small">Connect…</button><button id="refresh" class="sec small">Read Again</button></span>', name="connect")
+    # backups live in the browser
+    t = sub(t, "Saves a full copy of the dongle's memory on this Mac, so you can always go back to it.",
+            "Saves a full copy of the dongle's memory in this browser, so you can always go back to it. Download a copy to keep it safe.", name="dongle backup")
+    t = sub(t, "Saves a full copy of the controller's memory on this Mac, so you can always go back to it.",
+            "Saves a full copy of the controller's memory in this browser, so you can always go back to it. Download a copy to keep it safe.", name="backup")
+    t = sub(t, '<div class="btns"><button id="backup" class="job">Back Up</button><span class="hint" id="last-backup"></span></div>',
+            '<div class="btns"><button id="backup" class="job">Back Up</button><button id="backups-open" class="sec">Your Backups…</button><span class="hint" id="last-backup"></span></div>', name="backups button")
+    # the stock firmware: a backup, or 8BitDo's file the person chose
+    t = sub(t, '<button data-base="download">8BitDo\'s Server</button>',
+            '<button data-base="file">8BitDo\'s File…</button><input type="file" id="stock-file" accept=".dat,.bin" hidden>', name="base")
+    t = sub(t, "<span>The tweaks are added to 8BitDo's original firmware 1.09. Take it from:</span>",
+            "<span>The tweaks are added to 8BitDo's original firmware 1.09. Take it from:</span><span class=\"hint\" id=\"stock-state\"></span>", name="base note")
+    # OS presets
+    t = sub(t, '<div class="twgrid" id="ctrl-tweaks">',
+            '<div class="presets" id="presets"><span>Start from:</span></div>\n      <div class="twgrid" id="ctrl-tweaks">', name="presets")
+    # one name for every mode (ours): the per-tweak name boxes go; the name is chosen in Settings (card 3)
+    for cls, n in (("tname", 2), ("dname", 2)):
+        t, found = re.subn(r'<input type="text" class="' + cls + r'" [^>]*>', "", t)
+        if found != n:
+            sys.exit(f"{cls}: expected {n} name boxes, found {found}")
+    t = cards(t)
+    # ours (Louis 2026-12-17): with the Xbox 360 cable mode the cable is an XUSB pad, not HID, so the Tuning tab can't
+    # reach the controller by cable. Off on a fresh page, and a note under the switch while it's ticked (options.js)
+    t = sub(t, '<input type="checkbox" class="tweak" value="cable_360" checked>', '<input type="checkbox" class="tweak" value="cable_360">', name="360 off")
+    t, found = re.subn(r'(<input type="checkbox" class="tweak" value="cable_360">.*?</label>)',
+                       lambda m: m.group(1) + '\n        <p class="tweak-note" id="note-cable_360" role="note" hidden>' + cable_360_note() + "</p>", t, count=1, flags=re.S)
+    if found != 1:
+        sys.exit("cable_360 switch not found")
+    t = sub(t, "Windows may keep showing the old name until the controller is removed in Device Manager.</li>",
+            "Windows may keep showing the old name until the controller is removed in Device Manager. " + cable_360_note() + " No preset turns it on.</li>", name="360 help")
+    # SInput is offered here
+    t = sub(t, '<label class="tw" id="sinput-tw" hidden>', '<label class="tw" id="sinput-tw">', name="sinput")
+    # ours (audit F1): the page always offers SInput, so the toolkit's "installed by name from the command line" is wrong here
+    t = sub(t, "Steam's SInput driver reads the controller over Bluetooth, with rumble. Installed by name from the command line; shown here when installed, so an install from this page keeps it.",
+            "Steam's SInput driver reads the controller over Bluetooth, with rumble and the four paddles (R4 P1, star P2, L4 P3, square P4). "
+            "Needs Steam (or another SDL 3 program): without it, Windows sees a generic gamepad that Xbox-only games don't see.", name="sinput help")
+    t = sub(t, "so Home can work as a modifier, as Steam + right stick for the mouse on a Steam Deck. Chosen here and installed with the firmware, so it works in every mode.",
+            "so Home can work as a modifier, as Steam + right stick for the mouse on a Steam Deck. Chosen in Settings and installed with the firmware, so it works in every mode. "
+            "Needs Controller settings. The controller still turns off after about 10 seconds of Home, whatever is chosen.", name="hold help")
+    # OS-neutral wording
+    for old, new in [
+        ("macOS and its games recognise the controller over Bluetooth.", "Windows, macOS, Android and their games recognise the controller over Bluetooth."),
+        ("macOS recognises the controller when it's connected by cable.", "Windows, macOS and SteamOS recognise the controller when it's connected by cable."),
+        ("The dongle presents itself to the Mac as a wired Xbox 360 controller, which macOS and its games recognise.", "The dongle presents itself as a wired Xbox 360 controller, which most systems and games recognise."),
+    ]:
+        t = sub(t, old, new, name=old[:20])
+    t = re.sub(r'<p class="upd" id="update" hidden>.*?</p>', '<p class="upd" id="update" hidden></p>', t, flags=re.S)
+    t = tuning(t)
+    # dialogs: choosing a device, the backups, the credits
+    t = sub(t, '<dialog id="disclaimer">', DIALOGS + '\n<dialog id="disclaimer">', name="dialogs")
+    t = sub(t, '<button type="button" data-help="start">Getting Started</button>', '<button type="button" data-help="start">Getting Started</button><button type="button" data-help="presets">Presets</button>', name="help nav")
+    t = re.sub(r'(<nav class="hside">.*?)(</nav>)', lambda m: m.group(1) + '<button type="button" data-help="credits">Credits</button>' + m.group(2), t, count=1, flags=re.S)
+    t = sub(t, '    <section data-hsec="start">', HELP_PRESETS + HELP_CREDITS + '    <section data-hsec="start">', name="help sections")
+    for old, new in [
+        ("Out of the box, macOS and most Mac games don't recognise the 8BitDo Ultimate 2C Wireless as a standard controller. This app changes the controller's firmware (the software inside it) so that they do.",
+         "8bit-modkit changes the firmware (the software inside) of the 8BitDo Ultimate 2C Wireless, so that systems and games recognise it better and it does more: an Xbox or SInput controller over Bluetooth, an Xbox 360 controller by cable, its own name, finer sticks, longer battery and more. It runs in this browser, with nothing to install, on any system with a Chromium browser."),
+        ("Saves a full copy of the controller's memory on this Mac.", "Saves a full copy of the controller's memory in this browser."),
+        ("Saves a full copy of the dongle's memory on this Mac.", "Saves a full copy of the dongle's memory in this browser."),
+        ("the dongle's whole memory on this Mac.", "the dongle's whole memory in this browser."),
+        ("presents itself to the Mac as a wired Xbox 360 controller, which macOS and its games recognise.", "presents itself as a wired Xbox 360 controller, which most systems and games recognise."),
+        ("because macOS remembers how a device introduced itself the first time", "because systems remember how a device introduced itself the first time"),
+        ("This tab helps you check how macOS sees the controller, and gather information if something goes wrong.", "This tab helps you check how this browser sees the controller, and gather information if something goes wrong."),
+    ]:
+        if old in t:
+            t = t.replace(old, new)
+    t = re.sub(r"Backups are kep[^<]*</p>", "After every backup the page asks you to save it to disk (Save to Disk): keep that file, it is the copy that matters. Nothing downloads on its own. The copy kept in this browser is for this site only, and is lost when the site's data is cleared or on another computer; to restore there, choose the file when Restore asks for it.</p>", t, count=1)
+    t = re.sub(r"<p><b>Controller Test</b>.*?</p>", "<p><b>Controller Test</b> shows what this browser's Gamepad API reports, as a browser game gets it, over any connection. Press each control to see it light up, and use the buttons to make the controller vibrate where the browser allows it.</p>", t, count=1, flags=re.S)
+    # scripts: the backend first, then arithon's scripts
+    t = re.sub(r'<script>if \(new URLSearchParams.*?</script>\n<script src="/static/diagnostics.js"></script>\n<script src="/static/settings.js"></script>\n<script src="/static/app.js"></script>',
+               '<script type="module" src="main.js"></script>', t, flags=re.S)
+    if "main.js" not in t:
+        sys.exit("scripts not replaced")
+    t = sub(t, "</main>", "</main>\n" + FOOTER + '\n<div class="reminders" id="reminders" aria-live="polite"></div>', name="footer")
+    (WEB / "index.html").write_text(t, encoding="utf-8", newline="")
+
+
+NAME_FIELD = '''<div class="gname" id="gname-box">
+        <label for="gname">Controller name</label>
+        <input type="text" id="gname" maxlength="40" spellcheck="false" autocomplete="off" placeholder="8BitDo Ultimate 2C" aria-describedby="gname-note" title="One name for every mode: each mode adds its own ending, such as (SInput) or (XUSB). Leave it empty for 8BitDo's own names.">
+        <small id="gname-note">One name for every mode, such as “Louis's 2C”: each mode adds its ending. Empty: 8BitDo's own names.</small>
+        <p class="gname-error" id="gname-error" role="alert" hidden></p>
+      </div>'''
+
+
+def cards(t):
+    """Ours (Louis 2026-12-16): the Firmware tab as numbered cards, as builders of baked-in firmware do: 1 Back Up,
+    2 Tweaks (presets, on/off only), 3 Settings (the set-once values of the ticked tweaks, installed beside new),
+    4 Review & Install, 5 Restore. Values tuned by feel stay live in the Tuning tab; each value lives in one place."""
+    # Home hold: the select leaves its row; the value the install sends stays in a .tname box, set from card 3
+    t, n = re.subn(r'<select class="tname" data-for="home_hold"[^>]*>.*?</select>', "", t, flags=re.S)
+    if n != 1:
+        sys.exit(f"home hold select: expected 1, found {n}")
+    # Rumble over Bluetooth is one choice in card 3 (Off / On / On, long effects too): its two switches stay as the
+    # state the page sends, out of sight
+    for key in ("bt_rumble", "bt_rumble_long"):
+        t = sub(t, f'<label class="tw"><input type="checkbox" class="tweak" value="{key}"', f'<label class="tw" hidden><input type="checkbox" class="tweak" value="{key}"', name=key)
+    t = sub(t, '<h2><span class="no">2</span>Tweaks<span class="tag">Installs new firmware</span></h2>', '<h2><span class="no">2</span>Tweaks</h2>', name="tweaks tag")
+    # the base and the install move to card 4
+    m = re.search(r'(      <div class="opts" id="tweaks-opts">.*?)(    </section>\n)', t, flags=re.S)
+    if not m or 'id="tweaks-act"' not in m.group(1):
+        sys.exit("tweaks-opts/tweaks-act not found")
+    t = t.replace(m.group(0), m.group(2) + "\n" + OPTIONS_CARD + "\n" + REVIEW_CARD.replace("{install}\n", m.group(1)), 1)
+    t = sub(t, '<h2><span class="no">3</span>Restore', '<h2><span class="no">5</span>Restore', name="restore no")
+    return t
+
+
+OPTIONS_CARD = '''    <section class="cd" id="options-card">
+      <h2><span class="no">3</span>Settings<span class="tag">Installed with the tweaks</span></h2>
+      <p data-dongle="Set once and installed with the dongle's firmware, for the tweaks ticked above.">Set once and installed with the firmware, for the tweaks ticked above. What it holds now is shown beside each. Values tuned by feel are in the Tuning tab.</p>
+      ''' + NAME_FIELD + '''
+      <input type="hidden" class="tname" data-for="home_hold" data-default="2.5 s" placeholder="2.5 s">
+      <div class="optgroups" id="options-groups"></div>
+      <p class="hint" id="options-empty" hidden>No settings for the chosen tweaks.</p>
+    </section>
+'''
+
+REVIEW_CARD = '''    <section class="cd" id="review-card">
+      <h2><span class="no">4</span>Review & Install<span class="tag">Installs new firmware</span></h2>
+      <ul class="review" id="review-list" aria-live="polite"></ul>
+      <p class="hint" id="review-check">Check First runs every check and counts the bytes that change, without writing anything.</p>
+{install}
+    </section>
+'''
+
+
+def tuning(t):
+    """Ours (Louis 2026-12-16): the live Settings tab is called Tuning, so that "Settings" is only card 3; the help says
+    where the name, Home hold and rumble are chosen now. Every replaced string of upstream's is listed here."""
+    for old, new in [
+        ('aria-controls="tab-settings">Settings</button>', 'aria-controls="tab-settings">Tuning</button>'),
+        ('<button type="button" data-help="settings">Settings</button>', '<button type="button" data-help="settings">Tuning</button>'),
+        ('<h4 id="help-settings">Settings</h4>', '<h4 id="help-settings">Tuning</h4>'),
+        ("The Home ring is set in the Settings tab.", "The Home ring is set in the Tuning tab."),
+        ("Lets you change the sticks, triggers, vibration, power and button mapping in the Settings tab.",
+         "Lets you change the sticks, triggers, vibration, power and button mapping in the Tuning tab, by cable, without reinstalling."),
+        ("use Home Ring in the Settings tab.", "use Home Ring in the Tuning tab."),
+        ("Adds what the Settings tab changes:", "Adds what the Tuning tab changes:"),
+        ("and you change it in the Settings tab.", "and you change it in the Tuning tab."),
+        ('<h4 id="help-restore">3. Restore</h4>', '<h4 id="help-restore">5. Restore</h4>'),
+        ("<h4>Check First</h4>", HELP_CARDS + "<h4>Check First</h4>"),
+        ("You can also give it your own name over Bluetooth, up to 27 characters, in the box under the switch; if you leave it empty, it keeps the name it has.",
+         "Its name over Bluetooth is the controller name from Settings, with the ending “(X/S)”; left empty, 8BitDo's name with that ending."),
+        ("To tell them apart, type a name in the box under the switch, up to 38 characters, such as “8BitDo Ultimate 2C (Wired)”. If you leave it empty, the controller keeps the name it has.",
+         "To tell them apart, give it a controller name in Settings: by cable it gets the ending “(XUSB)”. Left empty, it keeps 8BitDo's name."),
+        ("You can also give it its own name in X-input, in the box under the switch, up to 38 characters, such as “8BitDo Ultimate 2C (Xbox 360)”, instead of",
+         "It takes the controller name from Settings, with the ending “(2.4G)”, instead of"),
+        ("In rare cases it could make the controller stop responding. This hasn't been observed.",
+         "In rare cases it could make the controller stop responding. This hasn't been observed. In Settings it's one choice: Off, On, or On, long effects too."),
+        ("It needs the Rumble tweak.", "It's the third choice of Rumble over Bluetooth in Settings."),
+    ]:
+        t = sub(t, old, new, name=old[:30])
+    return t
+
+
+HELP_CARDS = '''<h4 id="help-options">3. Settings</h4>
+  <p>The values that are installed with the tweaks you ticked, under each tweak's name: the controller's name for each mode, how rumble works over Bluetooth, how long Home is held to turn it off. Beside each is what the controller holds now. To change one, choose it here and install again. Values tuned by feel, such as the sticks and vibration strength, are in the Tuning tab and change without installing.</p>
+  <h4 id="help-review">4. Review &amp; Install</h4>
+  <p>Lists what the install changes: the tweaks, and each setting from what the controller holds now to the new value. Nothing is written until you confirm Install.</p>
+  '''
+
+DIALOGS = '''<dialog id="grant">
+  <h3 id="grant-title">Choose the device</h3>
+  <p id="grant-text"></p>
+  <p class="src">The browser asks once for each device. Pick the one named 8BitDo or, in update mode, the one with ID 2dc8:3208.</p>
+  <menu><button id="grant-no" class="sec">Cancel</button><button id="grant-yes">Choose…</button></menu>
+</dialog>
+
+<dialog id="backups">
+  <h3 id="backups-title">Your Backups</h3>
+  <p class="src" id="backups-note">Kept in this browser, for this site only. Clearing the site's data deletes them, so save each to disk.</p>
+  <table class="blist"><tbody id="backups-list"></tbody></table>
+  <menu><label class="sec button" id="backups-import-label">Import…<input type="file" id="backups-import" accept=".bin" hidden></label><button id="backups-close">Close</button></menu>
+</dialog>
+'''
+
+HELP_PRESETS = '''    <section data-hsec="presets" hidden>
+  <h4>Presets</h4>
+  <p>A preset only ticks tweaks: check them and change anything before installing. <b>Tested</b> means someone installed exactly this and used it on that system. <b>Expected</b> means each tweak is known to work there, but this combination hasn't been tried yet.</p>
+  <ul>
+    <li><b>SteamOS</b>, also Steam on Windows (tested on a Steam Deck from this page, Dec 2026): SInput over Bluetooth, for Steam's own SInput driver with rumble, gyro and the four paddles; finer sticks; Home held 6 s to turn off; faster reconnect; battery alerts.</li>
+    <li><b>Windows</b> (expected; nobody has tried the Xbox mode on Windows yet): Xbox Series X|S over Bluetooth with rumble, battery alerts, the fixes. For games without Steam; with Steam, use the SteamOS preset.</li>
+    <li><b>macOS</b> (tested by the toolkit's author, not here): the toolkit's own choice, with dimmer LEDs and processor rest.</li>
+    <li><b>Android</b> (expected; its parts were tried by the toolkit's author on an Android TV, the set as a whole not): Xbox over Bluetooth with rumble and long rumble, battery alerts, the fixes. For a TV without Xbox support, the dongle's D-input mode is the other way.</li>
+  </ul>
+  <p>SInput needs Steam or another SDL 3 program. SDL's connection fixes for SInput over Bluetooth are in SDL after release 3.4.0 (commit <code>ddfe1bed</code>); until Steam ships them, a reconnect may need Steam to restart.</p>
+    </section>
+'''
+
+HELP_CREDITS = '''    <section data-hsec="credits" hidden>
+  <h4>Credits</h4>
+  <p>8bit-modkit is free software under the GPL-3.0. It is unofficial and not affiliated with or endorsed by 8BitDo. It doesn't include or download any of 8BitDo's firmware: the original firmware comes from your own backup or from 8BitDo's file you choose, checked by its known checksum.</p>
+  <ul>
+    <li><b><a href="https://github.com/arithon-f/8bitdo-ultimate-2c-toolkit" target="_blank" rel="noopener">arithon-f/8bitdo-ultimate-2c-toolkit</a></b> (GPL-3.0): this page and its texts, every firmware tweak, the safety checks and the write sequence. 8bit-modkit is a port of it to Rust and WebAssembly.</li>
+    <li><b><a href="https://github.com/JehuAlv/Pad8Lab" target="_blank" rel="noopener">JehuAlv/Pad8Lab</a></b>: the Windows app the SInput and Home hold work started from.</li>
+    <li><b><a href="https://github.com/jgus-org/8bitdo-2c-re-flake" target="_blank" rel="noopener">jgus</a></b>: the bootloader protocol, reversed from 8BitDo's updater.</li>
+    <li><b><a href="https://github.com/vomba/8bitdo-ultimate-2c-apple" target="_blank" rel="noopener">vomba/8bitdo-ultimate-2c-apple</a></b>: the update record's fields.</li>
+    <li><b><a href="https://github.com/HandHeldLegend/SInput" target="_blank" rel="noopener">Hand Held Legend's SInput</a></b> and <b><a href="https://github.com/libsdl-org/SDL" target="_blank" rel="noopener">SDL</a></b>: the SInput protocol and its driver.</li>
+    <li><b><a href="https://github.com/Halhadus/ultimate2c-dongle" target="_blank" rel="noopener">Halhadus/ultimate2c-dongle</a></b>, <b><a href="https://github.com/ClosetPie107/8bitdo-u2w-custom-firmware" target="_blank" rel="noopener">ClosetPie107/8bitdo-u2w-custom-firmware</a></b>, <b><a href="https://github.com/Alan-Gomes/8bitdo-macos" target="_blank" rel="noopener">Alan-Gomes/8bitdo-macos</a></b>, <b><a href="https://github.com/catskull/8bitdo-retro-keyboard-tools" target="_blank" rel="noopener">catskull/8bitdo-retro-keyboard-tools</a></b> and <b><a href="https://github.com/craigmdennis/8bitdo-ultimate-toolkit" target="_blank" rel="noopener">craigmdennis/8bitdo-ultimate-toolkit</a></b>: earlier work on these controllers that showed what's possible.</li>
+    <li><b><a href="https://kenney.nl/assets/input-prompts" target="_blank" rel="noopener">Input Prompts</a></b> by Kenney (www.kenney.nl), CC0: the button glyphs in Tuning's Live View. Star and square are ours.</li>
+  </ul>
+  <p>Source, issues and the full list: <a href="https://github.com/padok/8bit-modkit" target="_blank" rel="noopener">github.com/padok/8bit-modkit</a>.</p>
+    </section>
+'''
+
+FOOTER = '''<p class="legal">Unofficial. Not affiliated with or endorsed by 8BitDo; 8BitDo is a trademark of its owner. No warranty. <a href="#" id="credits-open">Credits</a> · <a href="https://github.com/padok/8bit-modkit/blob/main/docs/recovery.md" target="_blank" rel="noopener">Recovery</a> · <a href="https://github.com/padok/8bit-modkit/blob/main/docs/faq.md" target="_blank" rel="noopener">FAQ</a> · <a href="https://github.com/padok/8bit-modkit/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changes</a> · <a href="https://github.com/padok/8bit-modkit/issues/new/choose" target="_blank" rel="noopener">Report a problem</a> · <a href="https://github.com/padok/8bit-modkit" target="_blank" rel="noopener">Source</a></p>'''
+
+
+def app_js():
+    t = (UP / "app.js").read_text(encoding="utf-8")
+    t = sub(t, 'const token = new URLSearchParams(location.search).get("token") || "";\n', "", name="token")
+    t = re.sub(r"const api = async \(method, path, body\) => \{.*?\n\};\n", "const api = (method, path, body) => window.modkit.api(method, path, body);   // answered in this browser: backend.js\n", t, count=1, flags=re.S)
+    old_job = re.search(r"  try \{\n    await api\(\"POST\", path, body\);\n.*?  \} catch \(e\) \{ line\(e.message, true\); end = \{ type: \"error\", message: started \? LOST : e.message \}; \}\n", t, flags=re.S)
+    if not old_job:
+        sys.exit("runJob not found")
+    t = t.replace(old_job.group(0), '''  try {
+    started = true;
+    end = await window.modkit.job(path, body, (e) => {
+      if (e.type === "log") line(e.text);
+      else if (e.type === "progress") { const [from, span] = STEPS[e.label] || [0, 100]; setPct(Math.floor(from + (span * e.done) / Math.max(e.total, 1))); }
+    }, window.modkitWriting);
+    if (end.type === "error") line(end.message, true);
+  } catch (e) { line(e.message, true); end = { type: "error", message: started ? LOST : e.message }; }
+''')
+    t = sub(t, '  $("sinput-tw").hidden = !fw.recipes.includes("bt_sinput");   // experimental: not offered, but kept when installed\n', "", name="sinput hide")
+    # ours (audit F4): Home hold time needs Controller settings, as Rumble needs the Xbox mode; the core refuses it otherwise
+    t = sub(t, '  if (!rumble.checked) long.checked = false;\n',
+            '  if (!rumble.checked) long.checked = false;\n'
+            '  const sett = tweakBoxes().find((x) => x.value === "settings"), hold = tweakBoxes().find((x) => x.value === "home_hold");\n'
+            '  if (!sett.checked) hold.checked = false;\n', name="hold needs settings")
+    t = sub(t, '(x === long && !rumble.checked);', '(x === long && !rumble.checked) || (x === hold && !sett.checked);', name="hold off")
+    t = sub(t, '"or quit the app until this finishes.`', '"or close this page until this finishes.`', name="quit") if '"or quit the app until this finishes.`' in t else t.replace("or quit the app until this finishes.", "or close this page until this finishes.")
+    t = t.replace("taken from one of your backups or, if none has it, downloaded from 8BitDo.", "taken from one of your backups or from 8BitDo's file you chose.")
+    t = t.replace("`Saved ${r.summary}, as “${r.name}” in the app's folder.`", "`Saved ${r.summary}, as “${r.name}” in your downloads.`")
+    t = sub(t, "render(); refresh();\n", "window.modkitStart = () => { render(); refresh(); };\n", name="start")
+    # ours (modkit-13): the Settings card (options.js) and the review follow every render
+    t = sub(t, "  settingsRender();\n", "  settingsRender();\n  window.modkitOptions({ fw, busy: off, dongle: dongleOnly });\n", name="options render")
+    # one name for every mode (ours, main.js): sent with each install; the field shows the name the firmware holds
+    t = sub(t, "names: names(), base,", "names: names(), name: window.modkitName(), base,", count=2, name="name controller")
+    t = sub(t, "names: dongleNames(),", "names: dongleNames(), name: window.modkitName(),", count=2, name="name dongle")
+    t = sub(t, "  nameBoxes().forEach(showHeld);\n", "  nameBoxes().forEach(showHeld);\n  window.modkitNameHeld(fw);\n", name="name held")
+    t = sub(t, "    dongleNameBoxes().forEach(showHeld);", "    dongleNameBoxes().forEach(showHeld); window.modkitNameHeld(fw);", name="dongle name held")
+    t = sub(t, "b.hidden = !on.checked; b.disabled = busy; });\n", "b.hidden = !on.checked; b.disabled = busy; });\n  window.modkitNameBusy(busy);\n", name="name busy")
+    # backups are files: nothing downloads on its own; after a backup a reminder with Save to Disk stays (main.js,
+    # remind.js; Louis 2026-12-16). Restore asks for the file when the browser has none
+    t = sub(t, '  if (ok) setPct(100);\n', '  if (ok && end.backup) window.modkitRemind();\n  if (ok) setPct(100);\n', name="remind")
+    t = sub(t, '"restore-backup-dry": !!ctrl && !!fw && !!fw.restore_backup, "restore-backup": !!ctrl && !!fw && !!fw.restore_backup,',
+            '"restore-backup-dry": !!ctrl && !!fw && !fw.error, "restore-backup": !!ctrl && !!fw && !fw.error,', name="ctrl restore on")
+    t = sub(t, "const dRestore = dongleReady && !!fw.restore_backup,", "const dRestore = dongleReady,", name="dongle restore on")
+    # the dongle's ticks start from what's installed only when that changes: every job reads the dongle again, and a
+    # Check First wiped the person's choice (re-test 2026-12-17), as the controller's matchInstalled already avoids
+    t = sub(t, "  if (isDongleFw && fw !== dongleRead) {   // each read starts from what's installed\n    dongleRead = fw;",
+            "  const dongleKey = isDongleFw ? JSON.stringify([fw.tweaks, fw.names || null]) : \"\";\n"
+            "  if (isDongleFw && dongleKey !== dongleRead) {   // what's installed changed: start from it\n    dongleRead = dongleKey;",
+            name="dongle ticks kept")
+    t = sub(t, '!dBacked ? "Back up the dongle first to restore it." : ""', '!dBacked ? "No backup of this dongle is kept in this browser. Restore your backup asks for the file you downloaded; the original firmware needs a backup made here." : ""', name="dongle why")
+    t = sub(t, '!backed ? "Back up the controller first to restore your backup." : ""', '!backed ? "No backup of this controller is kept in this browser. Restore your backup asks for the file you downloaded; the original firmware needs a backup made here." : ""', name="ctrl why")
+    # Restore: pick which of this device's backups (the toolkit always takes the newest recognised one)
+    # with more than one, the backups window opens listing this device's, each with Restore…
+    t = sub(t, '$("restore-backup-dry").onclick = () => runJob("Checking…", "/api/restore", { source: "backup", backup: fw.restore_backup.name, write: false, device: shownDevice() }, "Check passed");',
+            '''async function pickBackup() {   // the newest recognised backup, or the one picked when there are several; null when closed
+  const list = (fw && fw.restore_choices) || [];
+  if (!fw.restore_backup) {   // none of this unit's in this browser: the file that was downloaded
+    if (!(await window.modkitAskBackupFile())) return null;
+    let f; try { f = await api("GET", "/api/firmware"); } catch (e) { f = {}; }
+    if (!f.restore_backup) { alert(`That file isn't a backup of this ${onDongle() ? "dongle" : "controller"} with firmware this app recognises.`); return null; }
+    fw = f; render();
+    return f.restore_backup;
+  }
+  if (list.length < 2) return fw.restore_backup;
+  const name = await window.modkitPickBackup(list.map((c) => c.name));
+  return name ? list.find((c) => c.name === name) : null;
+}
+$("restore-backup-dry").onclick = async () => {
+  const device = shownDevice(), b = await pickBackup();
+  if (b) runJob("Checking…", "/api/restore", { source: "backup", backup: b.name, write: false, device }, "Check passed");
+};''', name="pick dry")
+    t = sub(t, "  const b = fw.restore_backup, device = shownDevice();\n",
+            "  const device = shownDevice(), b = await pickBackup();\n  if (!b) return;\n", name="pick restore")
+    (WEB / "app.js").write_text(t, encoding="utf-8", newline="")
+
+
+def keep(name):
+    (WEB / name).write_text((UP / name).read_text(encoding="utf-8"), encoding="utf-8", newline="")
+
+
+def settings_js():
+    t = (UP / "settings.js").read_text(encoding="utf-8")
+    # A save writes the controller's flash, which takes a moment: say so at once, never a silent wait (modkit-19)
+    t = sub(t, '  settingsBusy = true; settingsMessage = ""; settingsPaint();',
+            '  settingsBusy = true; settingsMessage = body.save ? "Saving… Keep the cable in." : body.reset ? "Resetting… Keep the cable in." : ""; settingsPaint();',
+            name="saving")
+    # ours (Louis 2026-12-17): the Live View also lights each button's glyph while it's pressed (live.js)
+    t = sub(t, '  place($("live-left"), e.lx, e.ly); place($("live-right"), e.rx, e.ry);\n',
+            '  place($("live-left"), e.lx, e.ly); place($("live-right"), e.rx, e.ry);\n  window.modkitLive(e);\n', name="live buttons")
+    t = sub(t, '  if (b) b.postMessage({ op: "stop" });\n}', '  if (b) b.postMessage({ op: "stop" });\n  window.modkitLive(null);\n}', name="live off")
+    t = sub(t, "Move a stick or press a trigger to see it here.", "Move a stick or press a button to see it here.", name="live note")
+    # the toolkit's note is for its Mac app ("${SYSTEM}" read "This browser" mid-sentence, and the Xbox 360 tweak is the
+    # one that hides the controller from this page); browsers show a gamepad only after it has been used (re-test 2026-12-17)
+    t = sub(t, "If nothing moves, ${SYSTEM} isn't seeing the controller by cable as a game controller, which is what the Xbox 360 tweak is for.",
+            "If nothing moves, press a button once: browsers show a controller only after it has been used.", name="live note why")
+    # SInput sends L4 and R4 as paddles, and L4 + R4 leaves the ring alone there (F3, Louis 2026-12-16)
+    t = sub(t, "Over Bluetooth, games don't see them unless you map them. Pressing L4 and R4 together changes the Home ring's brightness, and games also receive the buttons you mapped to them.",
+            "In Xbox mode over Bluetooth, games don't see them unless you map them; SInput mode also sends them as paddles. Pressing L4 and R4 together changes the Home ring's brightness, except in SInput mode, and games also receive the buttons you mapped to them.",
+            name="l4 r4 text")
+    # main.js loads this script after the page has loaded (the Rust core comes first), so DOMContentLoaded has already
+    # fired and its listeners never ran: Save, Reset and the Home ring buttons did nothing (re-test 2026-12-17)
+    old = 'addEventListener("DOMContentLoaded", () => {'
+    if t.count(old) != 2:
+        raise SystemExit(f"settings.js: expected 2 DOMContentLoaded listeners, found {t.count(old)}")
+    t = t.replace(old, '(document.readyState === "loading" ? (f) => addEventListener("DOMContentLoaded", f) : (f) => f())(() => {')
+    # run now, $ (from app.js, loaded next) doesn't exist yet: the wiring uses document.getElementById itself
+    t = sub(t, '  $("settings-save").onclick = settingsSave;\n  $("settings-reset").onclick = settingsReset;\n'
+               '  $("settings-retry").onclick = () => { settingsData = null; settingsRender(); };\n'
+               '  $("settings-goto").onclick = () => showTab("firmware");\n',
+            '  const byId = (id) => document.getElementById(id);\n'
+            '  byId("settings-save").onclick = settingsSave;\n  byId("settings-reset").onclick = settingsReset;\n'
+            '  byId("settings-retry").onclick = () => { settingsData = null; settingsRender(); };\n'
+            '  byId("settings-goto").onclick = () => showTab("firmware");\n', name="wiring without $")
+    (WEB / "settings.js").write_text(t, encoding="utf-8", newline="")
+
+
+def diagnostics_js():
+    t = (UP / "diagnostics.js").read_text(encoding="utf-8")
+    t = sub(t, 'const SYSTEM = navigator.platform.startsWith("Linux") ? "Linux" : "macOS";', 'const SYSTEM = "This browser";', name="system")
+    t = sub(t, 'const bridge = () => nativeBridge() || (navigator.platform.startsWith("Linux") ? linuxBridge : null);',
+            "const bridge = () => window.gamepadBridge;   // the Gamepad API, in gamepad.js", name="bridge")
+    t = sub(t, 'none: "No controller found. Connect the controller by Bluetooth or cable to test it.",',
+            'none: "No controller found. Connect the controller by Bluetooth, cable or 2.4 GHz, then press a button: browsers show a gamepad only once it has been used.",', name="none")
+    t = sub(t, "background: `The controller test is paused, because ${SYSTEM} only sends controller input to the app in front.`,",
+            'background: "The controller test is paused, because browsers only send controller input to the tab in front.",', name="background")
+    (WEB / "diagnostics.js").write_text(t, encoding="utf-8", newline="")
+
+
+page()
+app_js()
+diagnostics_js()
+settings_js()
+keep("style.css")
+print("web/index.html and web/app.js made from web/upstream/")

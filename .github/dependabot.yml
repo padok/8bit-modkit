@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # the workflows pin actions by commit SHA; this proposes the updates as pull requests
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: wasm-bindgen   # pinned with wasm-bindgen-cli in the workflows; update both together

@@ -1,0 +1,58 @@
+name: Bug
+description: Something on the site or a tweak doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Don't attach backups or firmware files**: they hold 8BitDo's firmware, which can't be
+        shared here. If the controller doesn't start, see [Recovery](https://github.com/padok/8bit-modkit/blob/main/docs/recovery.md) first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what the page said (copy its message).
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - Ultimate 2C Wireless (controller)
+        - 2.4 GHz dongle
+        - both
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware and tweaks
+      description: As the page shows them under Firmware (e.g. "1.09 with 7 tweaks", and which).
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      description: e.g. Chrome 143 on Windows 11, Edge on SteamOS Desktop Mode.
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Where the controller is used
+      description: e.g. Steam Deck over Bluetooth (SInput), Windows by cable, Android TV with the dongle.
+  - type: textarea
+    id: report
+    attributes:
+      label: Problem report
+      description: Diagnostics → Problem Report, pasted here.
+      render: text
+  - type: checkboxes
+    id: hardware
+    attributes:
+      label: Checks
+      options:
+        - label: I used the latest version of the site (the version is shown at the top).
+          required: true
