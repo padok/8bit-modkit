@@ -42,6 +42,8 @@ jobs:
         with:
           node-version: 26
       - run: node --test "tests/web/**/*.test.js"
+      - name: Tools (Python, no network)
+        run: python3 -m unittest discover -s tests/tools -v
       - name: Site (page files only; scanned for 8BitDo bytes when the stock is there)
         run: python3 tools/build_site.py _site
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
