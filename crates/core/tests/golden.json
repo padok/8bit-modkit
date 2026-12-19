@@ -128,7 +128,7 @@
     "battery_table"
    ],
    "names": {},
-   "sha256": "e686d71de82247b459dff3c69e998f7451c7fe0029ecf8e1ddd0610532041453",
+   "sha256": "36fb284e3fb10ea638ec01b9b9d5e72944fd2b992e89964f07b3048528588939",
    "identify": {
     "known": true,
     "recipes": [
@@ -172,7 +172,7 @@
     "home_hold": "6.0 s, restart",
     "bt_sinput": "Steam's 2C"
    },
-   "sha256": "86c9e58f6061d5f9bd0ab48bdc780ff47a9007305669d4b3500f371a6be46ee5",
+   "sha256": "c256f5f8babb2bd3f31d026c3cbb30d118fc5c08f08e89c814f15977c1ad2607",
    "identify": {
     "known": true,
     "recipes": [
@@ -399,7 +399,7 @@
     "bt_sinput": "Jürgen’s 2C (SInput)",
     "cable_360": "Jürgen’s 2C (XUSB)"
    },
-   "sha256": "bf1e55ab902e2ec976357c96377c87a9789f02c28bb91b8fc737c9ef5f77b176",
+   "sha256": "564aef5faf765320201cc276146958848f434986da0538f0b2a1631f90b1b548",
    "identify": {
     "known": true,
     "recipes": [
@@ -501,7 +501,7 @@
     "bt_sinput": "Jürgen’s 2C (SInput)",
     "cable_name": "Jürgen’s 2C"
    },
-   "sha256": "433eeaa40edf7b4cc04ef5b6e38e066922b1fff4f7155a2ddd10f516a852c990",
+   "sha256": "452e9a18511e4f770defcaef0e24f2aa43c55b7b2216f969f5801298f50ecb20",
    "identify": {
     "known": true,
     "recipes": [
@@ -751,7 +751,7 @@
    95052,
    116
   ],
-  "sha256": "a9f60a2e4c434b4d3e718115085c30affba31f1f1855280e56a5f79605a36b22",
+  "sha256": "d9bbadc58e623392faf1c3570b995019abe1fc0b728212b7d618a3fcfb5f79f6",
   "identify": {
    "known": true,
    "recipes": [
