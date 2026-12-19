@@ -84,6 +84,7 @@ def page():
     # ours (audit F1): the page always offers SInput, so the toolkit's "installed by name from the command line" is wrong here
     t = sub(t, "Steam's SInput driver reads the controller over Bluetooth, with rumble. Installed by name from the command line; shown here when installed, so an install from this page keeps it.",
             "Steam's SInput driver reads the controller over Bluetooth, with rumble and the four paddles (R4 P1, star P2, L4 P3, square P4). "
+            "Star and square are only paddles there: holding them doesn't start turbo or change button mappings, as it still does in Xbox mode and by cable. "
             "Needs Steam (or another SDL 3 program): without it, Windows sees a generic gamepad that Xbox-only games don't see.", name="sinput help")
     t = sub(t, "so Home can work as a modifier, as Steam + right stick for the mouse on a Steam Deck. Chosen here and installed with the firmware, so it works in every mode.",
             "so Home can work as a modifier, as Steam + right stick for the mouse on a Steam Deck. Chosen in Settings and installed with the firmware, so it works in every mode. "

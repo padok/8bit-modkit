@@ -12,7 +12,7 @@ const app = readFileSync(join(WEB, "app.js"), "utf8");
 
 test("SInput's help says what it gives and needs, not the toolkit's command-line note (audit F1)", () => {
   assert.doesNotMatch(html, /Installed by name from the command line/);
-  assert.match(html, /value="bt_sinput".*?with rumble and the four paddles \(R4 P1, star P2, L4 P3, square P4\)\. Needs Steam/s);
+  assert.match(html, /value="bt_sinput".*?with rumble and the four paddles \(R4 P1, star P2, L4 P3, square P4\)\. Star and square are only paddles there: holding them doesn't start turbo or change button mappings, as it still does in Xbox mode and by cable\. Needs Steam/s);
 });
 
 test("Battery alerts' help says the ring breathes, unlike the pairing blink (Louis 2026-12-17)", () => {

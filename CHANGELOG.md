@@ -5,6 +5,10 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Changed
+
+- Star and square are only paddles in SInput mode: over Bluetooth they no longer start the controller's turbo or its paddle mapping (Xbox mode and cable unchanged). From arithon's toolkit fork; checked in an emulator, not yet on hardware.
+
 ### Added
 
 - `tools/upstream_watch.py`: what's new in arithon's toolkit, the padok fork, SDL's SInput driver and Pad8Lab since the
