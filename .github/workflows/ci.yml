@@ -1,5 +1,5 @@
 # Tests, formatting and lints on every push to main and every pull request, and the site folder Pages publishes.
-# Pages (pages.yml) deploys only the site of a green run on main; releases (release.yml) call this workflow first.
+# Releases (release.yml, on a tag) call this workflow first and put its site live on Pages; main itself doesn't deploy.
 name: CI
 on:
   push:

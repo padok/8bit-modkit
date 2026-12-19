@@ -1,6 +1,7 @@
-# A tag vX.Y.Z on a green main makes a draft GitHub Release: the CI run (called here), the tag checked against
-# Cargo.toml and CHANGELOG.md, the command-line tool for Windows, Linux (Steam Deck) and macOS once crates/cli exists,
-# the site as a zip, SHA256SUMS, and every shipped file scanned for 8BitDo bytes. A maintainer publishes the draft.
+# A tag vX.Y.Z on a green main is the release: the CI run (called here), the tag checked against Cargo.toml and
+# CHANGELOG.md, the command-line tool for Windows, Linux (Steam Deck) and macOS once crates/cli exists, the site as a
+# zip, SHA256SUMS, and every shipped file scanned for 8BitDo bytes. The GitHub Release is published, and the same site
+# goes live on GitHub Pages: what is live is always a release. Merges to main don't deploy.
 name: Release
 on:
   push:
@@ -52,7 +53,7 @@ jobs:
     needs: [ci, version, cli]
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # the draft release
+      contents: write   # the release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -81,7 +82,25 @@ jobs:
           (cd site && zip -qr "../dist/8bit-modkit-$v-site.zip" .)
           (cd dist && sha256sum -- * > SHA256SUMS)
           awk -v h="## [$v]" 'index($0, "## [") == 1 { on = index($0, h) == 1 } on' CHANGELOG.md > notes.md
-      - name: Draft release
+      - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "8bit-modkit ${GITHUB_REF_NAME#v}" --notes-file notes.md dist/*
+        run: gh release create "$GITHUB_REF_NAME" --latest --verify-tag --title "8bit-modkit ${GITHUB_REF_NAME#v}" --notes-file notes.md dist/*
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: site
+  pages:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

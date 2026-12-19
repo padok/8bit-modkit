@@ -5,6 +5,11 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+### Changed
+
+- The site goes live only with a release: a version tag publishes the GitHub Release and deploys the same site to
+  GitHub Pages. Merges to main no longer deploy, so the live site is always a released version.
+
 ## [0.1.1] - 2026-12-18
 
 Catalog from arithon-f/8bitdo-ultimate-2c-toolkit (fork padok, branch sinput) at 565cf38.
