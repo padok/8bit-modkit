@@ -4,7 +4,7 @@
 browser: nothing to install, on any system with a Chromium browser. Not affiliated with or endorsed by 8BitDo; 8BitDo is
 a trademark of its owner. No warranty: installing modified firmware probably voids the controller's warranty.
 
-**Use it: <https://padok.github.io/8bit-modkit/>** · Version 0.1.0 · [Changelog](CHANGELOG.md)
+**Use it: <https://padok.github.io/8bit-modkit/>** · Version 0.1.1 · [Changelog](CHANGELOG.md)
 
 What it does, for example:
 

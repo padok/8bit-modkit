@@ -5,8 +5,14 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
+Catalog from arithon-f/8bitdo-ultimate-2c-toolkit (fork padok, branch sinput) at 565cf38.
+
 ### Changed
 
+- Dependencies: the GitHub Actions (checkout 7, upload-artifact 7, download-artifact 8, deploy-pages 5), pollster 1.0
+  and sha2 0.11.
 - Star and square are only paddles in SInput mode: over Bluetooth they no longer start the controller's turbo or its paddle mapping (Xbox mode and cable unchanged). From arithon's toolkit fork; checked in an emulator, not yet on hardware.
 
 ### Added
