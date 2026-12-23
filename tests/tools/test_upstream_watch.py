@@ -169,6 +169,19 @@ class ReleaseTest(unittest.TestCase):
         uw.check({"repo": "o/r", "branch": "main", "seen": A}, get)
         self.assertNotIn("/repos/o/r/releases/latest", get.asked)
 
+    def test_the_pinned_fork_never_asks_for_its_own_releases(self):
+        # Its `release` is arithon's release it sits on; the fork itself has none (404 broke fork-sync 2026-12-23).
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "upstream.json"
+            fork = {"repo": "p/r", "branch": "modkit", "seen": B, "release": "v1.3.1", "pin": True}
+            path.write_text(json.dumps({"repos": [dict(self.ENTRY), fork]}))
+            get = Fake({"/repos/o/r/releases/latest": {"tag_name": "v1.3.1"}})
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = uw.main(["--config", str(path), "--release-check"], get)
+        self.assertEqual((code, out.getvalue()), (0, ""))
+        self.assertNotIn("/repos/p/r/releases/latest", get.asked)
+
     def test_release_check_prints_only_new_releases(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "upstream.json"
