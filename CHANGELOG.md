@@ -5,6 +5,10 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-23
+
+Catalog from arithon-f/8bitdo-ultimate-2c-toolkit (fork padok, branch sinput) at c48c032.
+
 ### Changed
 
 - SInput: star and square lose every earlier function over Bluetooth. A turbo set before no longer fires there and a
