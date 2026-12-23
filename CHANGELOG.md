@@ -5,6 +5,27 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+Catalog from padok/8bitdo-ultimate-2c-toolkit, branch modkit, at a963ed0 (arithon v1.3.1 and arithon's main up to 41ab882,
+with our four open pull requests on top).
+
+### Added
+
+- The catalog's source is our toolkit fork's `modkit` branch: arithon's latest release with our open pull requests
+  on top (`tools/rebuild_modkit_branch.sh` rebuilds it). `tools/upstream.json` pins the commit and the release it sits
+  on; `tools/fork_sync.py` reads and moves the pin. The Fork sync workflow (daily and by hand) re-exports the catalog
+  and goldens when the branch moves, runs the whole check and opens a pull request (a draft with the log when the check
+  fails); it never merges. A new arithon release opens an issue. See docs/fork-sync.md.
+- `tools/upstream_watch.py` reports a new arithon release and `--release-check` lists only those; `--mark` records
+  the release too and never moves the catalog's pin.
+- CREDITS.md.
+
+### Changed
+
+- The catalog at a963ed0: the battery alerts' breathing ring as installed before SInput's paddles is recognised
+  (older, updated in place). Checked by the toolkit's tests, not yet on hardware.
+- `tools/make_golden.py` writes identified names sorted, so the golden no longer depends on Python's hash seed.
+
+
 ## [0.1.2] - 2026-12-23
 
 Catalog from arithon-f/8bitdo-ultimate-2c-toolkit (fork padok, branch sinput) at c48c032.

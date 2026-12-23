@@ -3,7 +3,12 @@
 """What's new in the repositories 8bit-modkit takes from, since the commit last looked at (tools/upstream.json).
 
     python3 tools/upstream_watch.py            # per repository: the new commits, newest first, with subject lines
-    python3 tools/upstream_watch.py --mark     # the same, then record each head as looked at
+    python3 tools/upstream_watch.py --mark     # the same, then record each head (and release) as looked at
+    python3 tools/upstream_watch.py --release-check   # only "<repo> <tag>" per new release; CI's weekly check
+
+Where a repository lists `release`, its latest release is checked too: a newer one than recorded is reported, with what
+to do (rebuild the fork's `modkit` branch on it). The entry marked `pin` is the catalog's source (the fork's `modkit`
+branch): --mark never moves it; only tools/fork_sync.py does, with the catalog and goldens remade from it.
 
 Where a repository lists `paths`, only commits touching them count (SDL is busy; only its SInput driver matters here).
 Read-only on GitHub's public API; set GITHUB_TOKEN for a higher rate limit. Nothing is sent but the requests themselves.
@@ -53,6 +58,9 @@ def check(entry, get):
     repo, branch, seen, paths = entry["repo"], entry["branch"], entry["seen"], entry.get("paths", [])
     rep = {"repo": repo, "branch": branch, "seen": seen, "take": entry.get("take", ""), "paths": paths,
            "status": "identical", "commits": [], "more": 0}
+    rep["pin"] = bool(entry.get("pin"))
+    rep["release"] = entry.get("release")
+    rep["new_release"] = new_release(entry, get)
     rep["head"] = head = get(f"/repos/{repo}/commits/{urllib.parse.quote(branch, safe='')}")["sha"]
     if head == seen:
         return rep
@@ -79,13 +87,27 @@ def check(entry, get):
     return rep
 
 
+def new_release(entry, get):
+    """The latest (non-pre-)release's tag when it isn't the recorded `release`; None otherwise or without one."""
+    if not entry.get("release"):
+        return None
+    tag = get(f"/repos/{entry['repo']}/releases/latest")["tag_name"]
+    return tag if tag != entry["release"] else None
+
+
 def render(rep):
     name = f"{rep['repo']} ({rep['branch']})"
+    lines = []
+    if rep.get("new_release"):
+        lines.append(f"{name}: new release {rep['new_release']} (recorded {rep['release']}): rebuild the fork's modkit"
+                     f" branch on it with tools/rebuild_modkit_branch.sh, then tools/fork_sync.py (docs/fork-sync.md)")
     if not rep["commits"] and not rep["more"]:
         where = f", in {', '.join(rep['paths'])}" if rep["paths"] and rep["head"] != rep["seen"] else ""
-        return [f"{name}: nothing new since {rep['seen'][:7]}{where}"]
+        return lines + [f"{name}: nothing new since {rep['seen'][:7]}{where}"]
     n = len(rep["commits"]) + rep["more"]
-    lines = [f"{name}: {n} new since {rep['seen'][:7]}" + (f" (take: {rep['take']})" if rep["take"] else "")]
+    lines.append(f"{name}: {n} new since {rep['seen'][:7]}" + (f" (take: {rep['take']})" if rep["take"] else ""))
+    if rep.get("pin"):
+        lines.append("  the catalog's pin: --mark leaves it; move it with the fork-sync workflow (docs/fork-sync.md)")
     if rep["status"] not in ("ahead", "identical"):
         lines.append(f"  the branch is {rep['status']} from the recorded commit: it was rewritten; look at it by hand")
     if rep["paths"]:
@@ -108,18 +130,40 @@ def run(cfg, get, mark=False):
             continue
         print("\n".join(render(rep)))
         if mark:
-            entry["seen"] = rep["head"]
+            if not entry.get("pin"):
+                entry["seen"] = rep["head"]
+            if rep["new_release"]:
+                entry["release"] = rep["new_release"]
+    return failed
+
+
+def release_check(cfg, get):
+    """Print "<repo> <tag>" for each repository with a release newer than recorded; 1 when one can't be read."""
+    failed = 0
+    for entry in cfg["repos"]:
+        try:
+            tag = new_release(entry, get)
+        except (FetchError, KeyError, TypeError) as e:
+            failed = 1
+            print(f"{entry['repo']}: could not read its latest release: {e}", file=sys.stderr)
+            continue
+        if tag:
+            print(f"{entry['repo']} {tag}")
     return failed
 
 
 def main(argv=None, get=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--mark", action="store_true", help="record each repository's head as looked at")
+    ap.add_argument("--release-check", action="store_true", help="print only the repositories with a new release")
     ap.add_argument("--config", type=Path, default=CONFIG)
     ap.add_argument("--today", default=None, help=argparse.SUPPRESS)   # tests
     args = ap.parse_args(argv)
     cfg = json.loads(args.config.read_text(encoding="utf-8"))
-    code = run(cfg, get or github(os.environ.get("GITHUB_TOKEN")), mark=args.mark)
+    get = get or github(os.environ.get("GITHUB_TOKEN"))
+    if args.release_check:
+        return release_check(cfg, get)
+    code = run(cfg, get, mark=args.mark)
     if args.mark:
         cfg["checked"] = args.today or datetime.date.today().isoformat()
         args.config.write_text(json.dumps(cfg, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -43,7 +43,7 @@ exception: they must stay identical to the toolkit's builds (the golden tests ch
 | `web/` | the site: `main.js` starts it, `backend.js` answers the page's calls, `hid.js` WebHID, `store.js` backups (IndexedDB), `remind.js` save reminders, `live.js` the Live View buttons, `glyphs/` their glyphs (Kenney, CC0), `modkit.css`; `dev/` local-only simulators |
 | `tests/web` | node tests of the page's flows, store, page and HID lock |
 | `tests/tools` | Python tests of the tools (no network) |
-| `tools/` | `build_web.py` (wasm), `adapt_page.py`, `build_site.py` (the Pages folder, scanned), `export_catalog.py`, `make_golden.py`, `make_dongle_golden.py`, `import_glyphs.py`, `serve.py`, `upstream_watch.py` (what's new in the repos we take from, `upstream.json`) |
+| `tools/` | `build_web.py` (wasm), `adapt_page.py`, `build_site.py` (the Pages folder, scanned), `export_catalog.py`, `make_golden.py`, `make_dongle_golden.py`, `import_glyphs.py`, `serve.py`, `upstream_watch.py` (what's new in the repos we take from, `upstream.json`), `fork_sync.py` (the catalog's pin), `rebuild_modkit_branch.sh` (the toolkit fork's `modkit` branch) |
 | `docs/` | owner docs: recovery, controllers, FAQ |
 
 ## Build and test (as CI runs them)
@@ -66,7 +66,9 @@ Work test-first: a failing test before each behaviour change.
 ## Adding a tweak
 
 1. The tweak is a recipe in the toolkit (`u2c_customfw/firmware/recipes.py`): its edits, what it needs and conflicts
-   with, its title and help. Make it there first, with the toolkit's own tests and an emulator check.
+   with, its title and help. Make it there first, with the toolkit's own tests and an emulator check, as a pull
+   request to arithon; then rebuild the fork's `modkit` branch with it (docs/fork-sync.md). The catalog comes only
+   from that branch, at the commit `tools/upstream.json` pins; usually the Fork sync workflow does steps 2 and 3.
 2. Export: `python3 tools/export_catalog.py <toolkit> catalog/ <your stock bank A> <your dongle 1.03 backup>`.
 3. Golden: `python3 tools/make_golden.py <toolkit> <your stock> crates/core/tests/golden.json`; `cargo test` must show
    every build identical to the toolkit's.
@@ -78,6 +80,8 @@ Work test-first: a failing test before each behaviour change.
 
 Every now and then, `python3 tools/upstream_watch.py` lists the new commits in the repositories we take from
 (`tools/upstream.json`: arithon's toolkit, the padok fork, SDL's SInput driver, Pad8Lab), since the commit last looked
-at. Take what fits the clean way, then `--mark` records the heads; commit `tools/upstream.json` with the change.
+at, and a new arithon release. Take what fits the clean way, then `--mark` records the heads; commit
+`tools/upstream.json` with the change. `--mark` never moves the fork's pin: only `tools/fork_sync.py pin` does, together
+with the catalog and goldens remade from that commit (the Fork sync workflow, docs/fork-sync.md).
 
 Every change goes through a pull request with CI green.

@@ -1,18 +1,21 @@
 {
- "about": "The repositories 8bit-modkit takes from, the commit last looked at in each, and what we take. tools/upstream_watch.py lists what's new; --mark records the heads.",
+ "about": "The repositories 8bit-modkit takes from, the commit last looked at in each, and what we take. tools/upstream_watch.py lists what's new (and new releases); --mark records the heads. The entry with \"pin\" is the catalog's source: only the fork-sync workflow (tools/fork_sync.py) moves it.",
  "checked": "2026-12-18",
  "repos": [
   {
    "repo": "arithon-f/8bitdo-ultimate-2c-toolkit",
    "branch": "main",
    "seen": "3db6943097d5dde54fec1670d11e3f38d5cb73ff",
-   "take": "new tweaks, fixes to recipes or firmware; the page's texts (web/upstream/)"
+   "take": "the releases: the fork's modkit branch is rebuilt on each (tools/rebuild_modkit_branch.sh); the page's texts (web/upstream/)",
+   "release": "v1.3.1"
   },
   {
    "repo": "padok/8bitdo-ultimate-2c-toolkit",
-   "branch": "sinput",
-   "seen": "f56e6f01c22e5f00fb4293f1bbacba4588c5746d",
-   "take": "nothing new: the catalog's source until firmware/ moved here; it should not move any more"
+   "branch": "modkit",
+   "seen": "a963ed0fa8cb8d324a3c034ed0008ebdf439e3ee",
+   "take": "the catalog and goldens: arithon's release with our open pull requests on top; fork-sync.yml re-exports when the head moves",
+   "release": "v1.3.1",
+   "pin": true
   },
   {
    "repo": "libsdl-org/SDL",
