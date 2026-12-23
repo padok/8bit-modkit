@@ -148,6 +148,61 @@ class MarkTest(unittest.TestCase):
             self.assertEqual(path.read_text(), text)
 
 
+class ReleaseTest(unittest.TestCase):
+    ENTRY = {"repo": "o/r", "branch": "main", "seen": A, "release": "v1.3.1"}
+
+    def test_a_new_release_is_reported_with_what_to_do(self):
+        get = Fake({"/repos/o/r/commits/main": commit(A, "x"), "/repos/o/r/releases/latest": {"tag_name": "v1.4.0"}})
+        rep = uw.check(dict(self.ENTRY), get)
+        self.assertEqual(rep["new_release"], "v1.4.0")
+        lines = uw.render(rep)
+        self.assertTrue(any("new release v1.4.0" in l and "rebuild_modkit_branch.sh" in l for l in lines), lines)
+
+    def test_the_recorded_release_is_not_news(self):
+        get = Fake({"/repos/o/r/commits/main": commit(A, "x"), "/repos/o/r/releases/latest": {"tag_name": "v1.3.1"}})
+        rep = uw.check(dict(self.ENTRY), get)
+        self.assertIsNone(rep["new_release"])
+        self.assertEqual(uw.render(rep), ["o/r (main): nothing new since aaaaaaa"])
+
+    def test_entries_without_a_release_never_ask_for_one(self):
+        get = Fake({"/repos/o/r/commits/main": commit(A, "x")})
+        uw.check({"repo": "o/r", "branch": "main", "seen": A}, get)
+        self.assertNotIn("/repos/o/r/releases/latest", get.asked)
+
+    def test_release_check_prints_only_new_releases(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "upstream.json"
+            path.write_text(json.dumps({"repos": [dict(self.ENTRY), {"repo": "o/s", "branch": "main", "seen": B}]}))
+            get = Fake({"/repos/o/r/releases/latest": {"tag_name": "v1.4.0"}})
+            out = io.StringIO()
+            with redirect_stdout(out):
+                code = uw.main(["--config", str(path), "--release-check"], get)
+        self.assertEqual((code, out.getvalue()), (0, "o/r v1.4.0\n"))
+
+    def test_mark_records_the_release_too(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "upstream.json"
+            path.write_text(json.dumps({"repos": [dict(self.ENTRY)]}))
+            get = Fake({"/repos/o/r/commits/main": commit(A, "x"), "/repos/o/r/releases/latest": {"tag_name": "v1.4.0"}})
+            with redirect_stdout(io.StringIO()):
+                uw.main(["--config", str(path), "--mark", "--today", "2026-12-23"], get)
+            self.assertEqual(json.loads(path.read_text())["repos"][0]["release"], "v1.4.0")
+
+
+class PinTest(unittest.TestCase):
+    def test_mark_never_moves_the_catalog_pin(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "upstream.json"
+            path.write_text(json.dumps({"repos": [{"repo": "o/r", "branch": "modkit", "seen": A, "pin": True}]}))
+            get = Fake({"/repos/o/r/commits/modkit": commit(C, "head"),
+                        f"/repos/o/r/compare/{A}...{C}": {"status": "ahead", "ahead_by": 1, "commits": [commit(C, "x")]}})
+            out = io.StringIO()
+            with redirect_stdout(out):
+                uw.main(["--config", str(path), "--mark", "--today", "2026-12-23"], get)
+            self.assertEqual(json.loads(path.read_text())["repos"][0]["seen"], A)
+        self.assertIn("fork-sync", out.getvalue())
+
+
 class ConfigTest(unittest.TestCase):
     def test_the_repository_list_is_complete_and_pinned_by_full_commit(self):
         cfg = json.loads((ROOT / "tools" / "upstream.json").read_text())
@@ -157,7 +212,11 @@ class ConfigTest(unittest.TestCase):
         for r in repos.values():
             self.assertRegex(r["seen"], r"^[0-9a-f]{40}$")
             self.assertTrue(r["branch"] and r["take"])
-        self.assertEqual(repos["padok/8bitdo-ultimate-2c-toolkit"]["branch"], "sinput")
+        fork = repos["padok/8bitdo-ultimate-2c-toolkit"]
+        self.assertEqual((fork["branch"], fork.get("pin")), ("modkit", True))
+        self.assertRegex(fork["release"], r"^v\d+\.\d+\.\d+$")
+        self.assertRegex(repos["arithon-f/8bitdo-ultimate-2c-toolkit"]["release"], r"^v\d+\.\d+\.\d+$")
+        self.assertEqual([r["repo"] for r in cfg["repos"] if r.get("pin")], ["padok/8bitdo-ultimate-2c-toolkit"])
         self.assertIn("src/joystick/hidapi/SDL_hidapi_sinput.c", repos["libsdl-org/SDL"]["paths"])
 
 

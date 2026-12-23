@@ -42,7 +42,7 @@ for keys, names in CASES:
     img = recipes.build(stock, full, names=names)
     st = recipes.identify(img)
     out.append({"chosen": keys, "keys": full, "names": names, "sha256": hashlib.sha256(img).hexdigest(),
-                "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": st.names}})
+                "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": dict(sorted(st.names.items()))}})
 errors = []
 for keys, names in ([["ring_normal", "home_hold"], {}], [["bt_xbox", "bt_sinput"], {}], [["ring_1", "ring_5"], {}],
                     [["ring_1", "fixes", "idle_sticks"], {}], [["cable_360"], {"cable_360": " x"}],
@@ -67,7 +67,7 @@ for blob in ("ringtail131.bin", "ringtailblink.bin"):
     st = recipes.identify(bytes(img))
     older.append({"from": blob, "keys": keys, "at": recipes.RING_CODE[0], "accepted": ring_edit.accepts.index(old),
                   "sha256": hashlib.sha256(img).hexdigest(),
-                  "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": st.names}})
+                  "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": dict(sorted(st.names.items()))}})
 # a controller named before the advertised short name followed the name: 8BitDo's advertising data, still named, older
 img = bytearray(recipes.build(stock, ["bt_xbox"], names={"bt_xbox": "Mariah's 2C"}))
 default = recipes.build(stock, ["bt_xbox"])
@@ -76,7 +76,7 @@ for a, n in ((0x17274, 32), (0xA20C, 2)):
 st = recipes.identify(bytes(img))
 older_name = {"keys": ["bt_xbox"], "names": {"bt_xbox": "Mariah's 2C"}, "copy_default": [[0x17274, 32], [0xA20C, 2]],
               "sha256": hashlib.sha256(img).hexdigest(),
-              "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": st.names}}
+              "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": dict(sorted(st.names.items()))}}
 # SInput as the sinput branch installed it before modkit-16 (no Vibration strength, no paddle check): known, older
 keys = with_hidden(["bt_sinput", "ring_normal"])
 img = bytearray(recipes.build(stock, keys))
@@ -88,6 +88,6 @@ img[a - 0x6000:z - 0x6000] = stock[a - 0x6000:z - 0x6000]
 st = recipes.identify(bytes(img))
 older_sinput = {"keys": keys, "accepted_at": [recipes.PACKER_SLOT[0], 0x18274, recipes.RING_CODE[0]], "stock_at": [a, z - a],
                 "sha256": hashlib.sha256(img).hexdigest(),
-                "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": st.names}}
+                "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": dict(sorted(st.names.items()))}}
 Path(sys.argv[3]).write_text(json.dumps({"builds": out, "errors": errors, "older_ring": older, "older_name": older_name, "older_sinput": older_sinput}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 print(len(out), "builds,", len(errors), "error cases")

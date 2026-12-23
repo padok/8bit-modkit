@@ -1,0 +1,181 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The catalog follows our toolkit fork's `modkit` branch (arithon's latest release with our pull requests on it, see
+# docs/fork-sync.md). Daily and by hand:
+#  - release: a new arithon release opens an issue, so the `modkit` branch gets rebuilt on it
+#    (tools/rebuild_modkit_branch.sh, by a person, in the fork).
+#  - sync: when the fork's `modkit` head differs from the pin in tools/upstream.json, re-export the catalog and the
+#    goldens from it with the stock firmware from the CI secrets, run the whole check and open a pull request
+#    "Toolkit <commit> (arithon vX.Y.Z)". It never merges. When anything fails the pull request is a draft with the log.
+# The stock images live only in the runner's temp folder; the catalog and goldens hold hashes, never 8BitDo bytes.
+name: Fork sync
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: fork-sync
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A new arithon release opens an issue (once)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/upstream_watch.py --release-check > "$RUNNER_TEMP/releases.txt"
+          while read -r repo tag; do
+            [ -n "$repo" ] || continue
+            title="Toolkit: $repo released $tag, rebuild the fork's modkit branch"
+            if gh issue list --state open --search "in:title \"$title\"" --json title --jq '.[].title' | grep -Fxq "$title"; then
+              echo "already open: $title"; continue
+            fi
+            gh issue create --title "$title" --body "$(printf '%s\n' \
+              "arithon published [$tag](https://github.com/$repo/releases/tag/$tag)." "" \
+              "1. In the fork: \`tools/rebuild_modkit_branch.sh <fork checkout> --tag $tag <the still open PR branches>\`, the toolkit's tests with real stock, then push \`modkit\`." \
+              "2. The next Fork sync run opens the catalog pull request \"Toolkit <commit> (arithon $tag)\"." \
+              "3. \`python3 tools/upstream_watch.py --mark\` records $tag as seen (in that pull request or its own)." "" \
+              "See docs/fork-sync.md.")"
+          done < "$RUNNER_TEMP/releases.txt"
+
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The pin and the fork's head
+        id: pin
+        run: |
+          python3 tools/fork_sync.py show >> "$GITHUB_OUTPUT"
+          eval "$(python3 tools/fork_sync.py show)"
+          head=$(git ls-remote "https://github.com/$repo.git" "refs/heads/$branch" | cut -f1)
+          [ -n "$head" ] || { echo "::error::$repo has no branch $branch"; exit 1; }
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "pr_branch=fork-sync/${head:0:12}" >> "$GITHUB_OUTPUT"
+          if [ "$head" = "$commit" ]; then echo "the catalog is at $repo $branch ${head:0:7}: nothing to do"; echo "todo=" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code origin "refs/heads/fork-sync/${head:0:12}" >/dev/null; then
+            echo "fork-sync/${head:0:12} exists: its pull request is open (or was closed); nothing to do"; echo "todo=" >> "$GITHUB_OUTPUT"
+          else echo "the fork moved: ${commit:0:7} -> ${head:0:7}"; echo "todo=1" >> "$GITHUB_OUTPUT"; fi
+      - name: The toolkit at that commit, and the arithon release it sits on
+        if: steps.pin.outputs.todo
+        id: toolkit
+        env:
+          REPO: ${{ steps.pin.outputs.repo }}
+          HEAD_SHA: ${{ steps.pin.outputs.head }}
+        run: |
+          git clone -q --no-checkout "https://github.com/$REPO.git" "$RUNNER_TEMP/toolkit" && cd "$RUNNER_TEMP/toolkit"
+          git checkout -q --detach "$HEAD_SHA"
+          git fetch -q --tags https://github.com/arithon-f/8bitdo-ultimate-2c-toolkit.git   # arithon's release tags
+          release=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' --exclude '*-*' HEAD)
+          echo "toolkit $REPO ${HEAD_SHA:0:7} on arithon $release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - name: Rust (the version in rust-toolchain.toml)
+        if: steps.pin.outputs.todo
+        run: rustup toolchain install && rustc --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        if: steps.pin.outputs.todo
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
+        if: steps.pin.outputs.todo
+        with:
+          tool: wasm-bindgen-cli@0.2.130
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.pin.outputs.todo
+        with:
+          node-version: 26
+      # The same stock as ci.yml (controller 1.09 bank A), plus the dongle's 1.03 bank A the catalog export needs (xz,
+      # base64; a second part only if it doesn't fit one secret). Checked by hash, kept in the runner's temp folder.
+      - name: Stock firmware from secrets
+        if: steps.pin.outputs.todo
+        env:
+          P1: ${{ secrets.MODKIT_STOCK_XZ_B64_1 }}
+          P2: ${{ secrets.MODKIT_STOCK_XZ_B64_2 }}
+          D1: ${{ secrets.MODKIT_DONGLE_XZ_B64_1 }}
+          D2: ${{ secrets.MODKIT_DONGLE_XZ_B64_2 }}
+        run: |
+          if [ -z "$P1" ] || [ -z "$P2" ] || [ -z "$D1" ]; then
+            echo "::error::needs the secrets MODKIT_STOCK_XZ_B64_1/_2 and MODKIT_DONGLE_XZ_B64_1 (docs/fork-sync.md)"; exit 1
+          fi
+          printf '%s%s' "$P1" "$P2" | base64 -d | xz -d > "$RUNNER_TEMP/stock.bin"
+          echo "dfd443c77f831008aa453ee2c1c9cb6871c36f8947c548e61d4387fba0a9da70  $RUNNER_TEMP/stock.bin" | sha256sum -c --quiet
+          printf '%s%s' "$D1" "$D2" | base64 -d | xz -d > "$RUNNER_TEMP/dongle.bin"
+          echo "15caaa7c705629c768dc7c22417abf047cb06b499376c5c8b8fe14c0f606028c  $RUNNER_TEMP/dongle.bin" | sha256sum -c --quiet
+          echo "MODKIT_STOCK_PAYLOAD=$RUNNER_TEMP/stock.bin" >> "$GITHUB_ENV"
+      - name: Catalog, goldens and pin from the toolkit, then the whole check (as ci.yml); the log goes into the PR
+        if: steps.pin.outputs.todo
+        id: check
+        env:
+          TK: ${{ runner.temp }}/toolkit
+          HEAD_SHA: ${{ steps.pin.outputs.head }}
+          RELEASE: ${{ steps.toolkit.outputs.release }}
+        run: |
+          log="$RUNNER_TEMP/fork-sync.log"
+          set +e
+          (
+            set -ex
+            python3 tools/export_catalog.py "$TK" catalog/ "$RUNNER_TEMP/stock.bin" "$RUNNER_TEMP/dongle.bin"
+            python3 tools/make_golden.py "$TK" "$RUNNER_TEMP/stock.bin" crates/core/tests/golden.json
+            python3 tools/make_dongle_golden.py "$TK" "$RUNNER_TEMP/dongle.bin" crates/core/tests/dongle_golden.json
+            python3 tools/fork_sync.py pin "$HEAD_SHA" "$RELEASE"
+            cargo fmt --all --check
+            cargo clippy --workspace --all-targets -- -D warnings
+            cargo clippy -p modkit-web --target wasm32-unknown-unknown -- -D warnings
+            cargo test --workspace --exclude modkit-web
+            python3 tools/build_web.py
+            python3 tools/adapt_page.py && git diff --exit-code -- web/index.html web/app.js
+            node --test "tests/web/**/*.test.js"
+            python3 -m unittest discover -s tests/tools
+            python3 tools/build_site.py _site
+          ) > "$log" 2>&1
+          rc=$?
+          tail -n 60 "$log"
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+      - name: Pull request (a draft with the log when the check failed); never merged here
+        if: steps.pin.outputs.todo
+        env:
+          GH_TOKEN: ${{ secrets.MODKIT_SYNC_TOKEN || github.token }}
+          HEAD_SHA: ${{ steps.pin.outputs.head }}
+          REPO: ${{ steps.pin.outputs.repo }}
+          OLD: ${{ steps.pin.outputs.commit }}
+          RELEASE: ${{ steps.toolkit.outputs.release }}
+          RC: ${{ steps.check.outputs.rc }}
+          BRANCH: ${{ steps.pin.outputs.pr_branch }}
+        run: |
+          python3 tools/fork_sync.py pin "$HEAD_SHA" "$RELEASE" >/dev/null   # also when the check stopped before it
+          title=$(python3 tools/fork_sync.py title "$HEAD_SHA" "$RELEASE")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add catalog/ crates/core/tests/golden.json crates/core/tests/dongle_golden.json tools/upstream.json
+          git commit -q -m "$title" -m "Catalog and goldens re-exported from $REPO modkit at $HEAD_SHA (was ${OLD:0:12})."
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+          body="$RUNNER_TEMP/body.md"
+          {
+            echo "The toolkit fork's \`modkit\` branch moved: [${OLD:0:7}...${HEAD_SHA:0:7}](https://github.com/$REPO/compare/$OLD...$HEAD_SHA), on arithon $RELEASE."
+            echo "Catalog and goldens re-exported with the stock from the CI secrets; tools/upstream.json pins the new commit."
+            echo
+            echo "Before merging: read the toolkit's changes above and the catalog diff; tweaks that changed need the CHANGELOG"
+            echo "(and a hardware test by a person for anything that changes what is written to a controller)."
+            echo
+            if [ "$RC" = "0" ]; then echo "The whole check (as ci.yml) passed in the sync run."
+            else
+              echo "**The check failed (exit $RC)**: this is a draft. The end of the log:"
+              echo; echo '```'; tail -n 150 "$RUNNER_TEMP/fork-sync.log" | cut -c1-300; echo '```'
+            fi
+            echo; echo "Opened by .github/workflows/fork-sync.yml run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$body"
+          draft=(); [ "$RC" = "0" ] || draft=(--draft)
+          gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$body" "${draft[@]}"
+          [ "$RC" = "0" ] || { echo "::error::the check failed (exit $RC): draft pull request opened"; exit 1; }

@@ -516,8 +516,8 @@
     "outdated": false,
     "older": false,
     "names": {
-     "cable_name": "Jürgen’s 2C",
-     "bt_sinput": "Jürgen’s 2C (SInput)"
+     "bt_sinput": "Jürgen’s 2C (SInput)",
+     "cable_name": "Jürgen’s 2C"
     }
    }
   },
@@ -751,7 +751,7 @@
    95052,
    116
   ],
-  "sha256": "0f1f9e43ade58f2f32ee3e8efad36dc9f24f9ab9b3a0cfcbe8db26b99e7d4045",
+  "sha256": "f1de08b7af640b4c6fc957acb69881e5aa6e9007c56aeb2c62b7a8b13c1fb35a",
   "identify": {
    "known": true,
    "recipes": [

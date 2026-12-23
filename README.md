@@ -50,8 +50,11 @@ Diagnostics tab makes a problem report to paste. Security problems: see [SECURIT
 ## Credits and license
 
 8bit-modkit is a port of **[arithon-f/8bitdo-ultimate-2c-toolkit](https://github.com/arithon-f/8bitdo-ultimate-2c-toolkit)**
-to Rust and WebAssembly: its page, its texts, every firmware tweak, the safety checks and the write sequence. The page's
-Help → Credits lists everyone else whose work it builds on.
+to Rust and WebAssembly: its page, its texts, every firmware tweak, the safety checks and the write sequence. The
+tweaks come from our fork of it: arithon's latest release with our pull requests on top, so they reach owners before
+arithon merges them; each new release of arithon's is the fork's new base, and if the toolkit stops, the fork simply stays
+where it is ([docs/fork-sync.md](docs/fork-sync.md)). [CREDITS.md](CREDITS.md) and the page's Help → Credits list
+everyone else whose work it builds on.
 
 Button glyphs: Input Prompts by Kenney (www.kenney.nl), CC0 (`web/glyphs/`, its licence in
 `web/glyphs/LICENSE-kenney.txt`).
