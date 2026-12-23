@@ -88,8 +88,9 @@ def check(entry, get):
 
 
 def new_release(entry, get):
-    """The latest (non-pre-)release's tag when it isn't the recorded `release`; None otherwise or without one."""
-    if not entry.get("release"):
+    """The latest (non-pre-)release's tag when it isn't the recorded `release`; None otherwise or without one.
+    The pinned fork's `release` is arithon's release it sits on (moved by fork_sync.py); the fork has no releases."""
+    if not entry.get("release") or entry.get("pin"):
         return None
     tag = get(f"/repos/{entry['repo']}/releases/latest")["tag_name"]
     return tag if tag != entry["release"] else None
