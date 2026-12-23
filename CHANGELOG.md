@@ -7,6 +7,10 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ### Changed
 
+- SInput: star and square lose every earlier function over Bluetooth. A turbo set before no longer fires there and a
+  paddle mapping saved before no longer changes what a button reports, so all four paddles and every button report as
+  pressed; Xbox mode and cable keep their turbo and mappings. From arithon's toolkit fork (c48c032); checked in an
+  emulator, not yet on hardware.
 - The site goes live only with a release: a version tag publishes the GitHub Release and deploys the same site to
   GitHub Pages. Merges to main no longer deploy, so the live site is always a released version.
 
