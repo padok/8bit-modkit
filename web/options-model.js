@@ -71,7 +71,7 @@ export function optionGroups(s) {
   const name = (key) => {
     const x = slot[key] || { text: "", fits: true, short: null };
     const installed = has ? has.name(key) : null;
-    const next = key === "cable_name" && !s.name.trim() && typeof installed === "string" ? installed : x.text;   // kept by the core
+    const next = x.text;   // with the field empty, 8BitDo's: the backend clears a name over cable chosen before too
     return { ...row("name", NAME_LABEL[key], installed, next, (v) => v), fits: x.fits !== false, short: x.short || null };
   };
   const shown = (key) => key === "cable_name"

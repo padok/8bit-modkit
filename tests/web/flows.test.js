@@ -188,6 +188,18 @@ test("one name without the Xbox 360 tweak: the name over cable comes with it, al
   }
 });
 
+test("emptying the one name puts 8BitDo's names back in every mode, the name over cable too (toolkit 22f4c49, modkit-31)", needStock, async () => {
+  const sim = await fresh();
+  await backup();
+  const inst = await runJob(backend, "/api/patch", { tweaks: ["bt_sinput", "ring_normal", "settings"], name: "Louis's 2C", names: {}, base: "backup", write: true });
+  assert.equal(inst.end.type, "done", inst.end.message);
+  const cleared = await runJob(backend, "/api/patch", { tweaks: ["bt_sinput", "ring_normal", "settings"], name: "", names: {}, base: "backup", write: true });
+  assert.equal(cleared.end.type, "done", cleared.end.message);
+  const st = core.identify(sim.flash).state;
+  assert.equal(core.name_held(st.names) ?? null, null, JSON.stringify(st.names));
+  assert.equal(st.names.bt_sinput, "8BitDo Ultimate 2C (SInput)");
+});
+
 test("installed experimental tweaks (SInput, Charge only) are listed and counted, as the toolkit does; not installed they aren't (modkit-31)", needStock, async () => {
   const sim = await fresh();
   await backup();

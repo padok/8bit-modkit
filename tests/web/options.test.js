@@ -71,11 +71,12 @@ test("names: each named slot shows the one name with its mode's ending; by cable
   assert.deepEqual(keysOf(groups({ on: ["bt_sinput"], name: "Pad", slots: slots("Pad") })), ["bt_sinput", "cable_name"]);
   assert.equal(row(groups({ on: ["bt_sinput"], name: "Pad", slots: slots("Pad") }), "cable_name", "name").next, "Pad");
   assert.deepEqual(keysOf(groups({ on: ["bt_sinput"] })), ["bt_sinput"], "without a name, nothing by cable");
-  // a name over cable installed before stays (the core keeps cable_name), also with the field empty
+  // a name over cable installed before: the field emptied puts 8BitDo's back there too (the backend sends "", as the
+  // toolkit, modkit-31), and the review says so
   const kept = groups({ on: ["bt_sinput"], fw: fwWith(["bt_sinput", "cable_name"], { cable_name: "Old" }) });
   assert.deepEqual(keysOf(kept), ["bt_sinput", "cable_name"]);
-  assert.equal(row(kept, "cable_name", "name").next, "Old");
-  assert.equal(row(kept, "cable_name", "name").changed, false);
+  assert.equal(row(kept, "cable_name", "name").next, DEFAULT.cable_name);
+  assert.equal(row(kept, "cable_name", "name").changed, true);
 });
 
 test("installed and new: read from the firmware, compared, and listed for the review", () => {

@@ -258,6 +258,9 @@ async function jobPatch(a) {
   const names = withName(a.name, keys, a.names);
   if ("bt_xbox" in names && keys.includes("bt_sinput")) { names.bt_sinput = names.bt_xbox; delete names.bt_xbox; }   // the Bluetooth name goes with the mode installed
   for (const k of Object.keys(names)) if (!keys.includes(k)) delete names[k];
+  // the name emptied: 8BitDo's goes back by cable too, though the core keeps a name over cable chosen before (as the
+  // toolkit's patch.py, 22f4c49); "" there is 8BitDo's own
+  if (typeof a.name === "string" && !a.name.trim() && keys.length && !keys.includes("cable_360")) names.cable_name = "";
   if (names.home_hold) core.check_home_hold(names.home_hold);
   const stock = await stockFor(a.base);
   await planAndWrite(a, f, async (l, mode) => {
