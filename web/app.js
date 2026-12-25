@@ -124,6 +124,7 @@ function showDetails(open) {
 }
 
 function render() {
+  if (window.modkitOther && window.modkitOther({ st, fw, busy, reading, tab })) return;
   const devs = st ? st.devices : [];
   const ctrl = devs.find((d) => CONTROLLER.includes(d.mode)), boot = !!ctrl && ctrl.mode === "boot";
   const isDongleFw = !!fw && fw.device === "dongle", paired = devs.some((d) => d.mode === "dongle_paired");

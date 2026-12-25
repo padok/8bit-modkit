@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Ultimate 2 Wireless (experimental) through the wasm core against the simulated bootloader of web/dev/u2w-sim.js:
-// which device answers, backups, and that a broken, partial or foreign image is refused with nothing written. The full
-// install and restore flow needs the real bootloader's hash and is covered by crates/core/tests/u2w_sim.rs.
-//   python tools/build_web.py && node --test tests/web/
+// which device answers, backups, and that a broken, partial or foreign image is refused with nothing written. This is the
+// simulator's build (the Ultimate 2 Wireless on); the normal build is u2w-off.test.js, the page's flows u2w-flows.test.js.
+//   python tools/build_web.py --sim && node --test tests/web/
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createU2wSim, APP_START } from "../../web/dev/u2w-sim.js";
-import { loadBackend, WEB } from "./env.js";
+import { loadBackendWith, WEB } from "./env.js";
 
-await loadBackend();   // initialises the wasm
-const core = await import("../../web/pkg/modkit_web.js");
+const { core } = await loadBackendWith("pkg-sim");
 const STOCK = process.env.MODKIT_U2W_STOCK || join(WEB, "dev", "u2w-stock.bin.local");   // your own 8BitDo u2w 1.10 .dat
 const haveStock = !process.env.MODKIT_NO_STOCK && existsSync(STOCK);
 const needStock = { skip: haveStock ? false : "no 8BitDo Ultimate 2 Wireless 1.10 file at web/dev/u2w-stock.bin.local" };
@@ -94,7 +93,8 @@ test("your own 1.10: accepted by hash, read as stock; one byte off anywhere in i
     assert.equal(core.u2w_what(bad).state, "broken", `byte ${at.toString(16)}`);
   }
   assert.equal(core.u2w_what(region.slice(0, REGION - 1)).state, "broken");
-  // stock, but in update mode whose bootloader isn't one the tools were checked with (this sim's is random): no write
+  // stock, but in update mode whose bootloader isn't one the tools were checked with (this sim's is random, not even
+  // the simulator's made-up one): no write
   await assert.rejects(core.u2w_plan_restore(sim.link(), img, quiet), /update mode isn't the one/);
   assert.equal(sim.writes(), 0);
 });

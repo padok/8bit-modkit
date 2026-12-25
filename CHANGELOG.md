@@ -18,8 +18,13 @@ fork's modkit branch has to be rebuilt with these commits (and Fork sync re-expo
   fails); it never merges. A new arithon release opens an issue. See docs/fork-sync.md.
 - `tools/upstream_watch.py` reports a new arithon release and `--release-check` lists only those; `--mark` records
   the release too and never moves the catalog's pin.
-- **8BitDo Ultimate 2 Wireless (experimental), core and simulator only; the page follows.** A model record in the
-  core (the 2C first, unchanged). The Ultimate 2 is handled only in update mode (LB + RB while plugging in, its
+- **8BitDo Ultimate 2 Wireless: groundwork, switched off in this version.** This version doesn't support the
+  Ultimate 2 Wireless: one connected in update mode, through its adapter, over Bluetooth, or the adapter itself, is
+  told so in plain words, and nothing is read from it or written to it. The switch is in the WebAssembly core, not in
+  the page: no address or setting turns it on. It is on only in test builds for hardware tests by hand
+  (`tools/build_web.py --u2w`, `tools/build_site.py <folder> --u2w`); `--sim` is the simulator's build for the node
+  tests, and `build_site.py` refuses it. What follows is in the core and the simulators, for those builds. A model
+  record in the core (the 2C first, unchanged). The Ultimate 2 is handled only in update mode (LB + RB while plugging in, its
   bootloader answers 0x6012) and only on 8BitDo's firmware 1.10: back up (the firmware area 0x5000-0x29000, read
   twice), install, restore. The bootloader below 0x5000 and the co-processor part are never written; the header
   sector is erased first and written last; every sector is read back. Before any write the bootloader's identity and
@@ -31,7 +36,10 @@ fork's modkit branch has to be rebuilt with these commits (and Fork sync re-expo
   with a choice of Xbox, mode memory, Home ring level, no advertising when a switched-off controller is plugged in,
   the Steam fix), from sibwase's 8BitDo-Ultimate2-Patcher (MIT, a fork of ClosetPie107's), rebuilt from source and
   byte-identical to its builds (`tools/export_u2w_catalog.py`, `tools/make_u2w_golden.py`, catalog/u2w-NOTICE.md).
-  The 2C's `apply` now also asks the bootloader's identity before its first erase. **Not tested on hardware.**
+  The 2C's `apply` now also asks the bootloader's identity before its first erase, and every 2C and dongle call
+  in update mode refuses an Ultimate 2 Wireless. In the test builds the page shows the Ultimate 2 Wireless its own
+  list, in the 2C's names and order, a notice before the first install, the bootloader's hash (read only), and the
+  MIT notices in Credits. **Not tested on hardware.**
 - `tools/build_site.py` also scans against `MODKIT_U2W_STOCK` (your own Ultimate 2 Wireless 1.10 .dat).
 - CREDITS.md.
 - **Charge only when plugged in while off** (experimental): a switched-off controller that a cable or charger starts
@@ -41,6 +49,10 @@ fork's modkit branch has to be rebuilt with these commits (and Fork sync re-expo
   only; not yet tried on a controller.
 
 ### Changed
+
+- One feature list for the 2C and the Ultimate 2 Wireless: the 2C's **SInput gamepad over Bluetooth** is now named
+  **Steam over Bluetooth** (experimental), for what it gives; its help still says it is Steam's SInput driver. Nothing
+  else on the 2C's page changes, and its builds are byte for byte the same.
 
 - The catalog at a963ed0: the battery alerts' breathing ring as installed before SInput's paddles is recognised
   (older, updated in place). Checked by the toolkit's tests, not yet on hardware.

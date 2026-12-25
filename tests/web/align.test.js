@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// One feature list for both controllers: what both can do has the same name and comes in the same order on the 2C's
+// page (web/index.html, from tools/adapt_page.py) and on the Ultimate 2 Wireless's (web/u2w-model.js). What a
+// controller can't do is left out. The "(experimental)" after a name says how far that tweak is on that controller.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { WEB } from "./env.js";
+import { ROWS, RING, PRESETS, pickOf, selOf, tick, review } from "../../web/u2w-model.js";
+
+const html = readFileSync(join(WEB, "index.html"), "utf8");
+const SAME = { xbox: "bt_xbox", steam: "bt_sinput", multi: "multi_host", charge: "charge_only" };   // same goal, both controllers
+const bare = (s) => s.replace(/\s*\(experimental\)$/, "");
+const label2c = (key) => {
+  const m = new RegExp(`value="${key}"[^>]*><span class="sw"></span><span>([^<]+)<small>`).exec(html);
+  assert.ok(m, key);
+  return m[1];
+};
+
+test("what both controllers do has the same name on both", () => {
+  for (const r of ROWS) assert.equal(bare(r.title), bare(label2c(SAME[r.key])), r.key);
+  assert.equal(label2c("bt_sinput"), "Steam over Bluetooth (experimental)");
+  assert.equal(label2c("charge_only"), "Charge only when plugged in while off (experimental)");
+});
+
+test("and comes in the same order", () => {
+  const at = ROWS.map((r) => html.indexOf(`value="${SAME[r.key]}"`));
+  assert.ok(at.every((x) => x > 0));
+  assert.deepEqual([...at].sort((a, b) => a - b), at);
+});
+
+test("the help says what it gives first, in the same style: a sentence, no command lines", () => {
+  for (const r of ROWS) {
+    assert.match(r.help, /^[A-Z][^]*\.$/, r.key);
+    assert.doesNotMatch(r.help, /command line|--/, r.key);
+  }
+  assert.match(ROWS.find((r) => r.key === "steam").help, /Steam on Linux and the Steam Deck/);
+  assert.match(html, /value="bt_sinput".*?Steam's SInput driver reads the controller over Bluetooth/s, "the 2C's help still names SInput");
+});
+
+test("the Home ring's steps use the 2C's words where they are the same level", () => {
+  const words = Object.fromEntries(RING);
+  assert.equal(words["100"], "Normal");
+  assert.equal(words["25"], "25 %");
+  assert.equal(words["0"], "Off");
+  for (const w of ["Normal", "25 %", "Off"]) assert.match(html, new RegExp(`data-live="\\d+">${w}<`), w);
+});
+
+test("the Ultimate 2 Wireless's presets: only those that make sense, untested", () => {
+  assert.deepEqual(PRESETS.map((p) => p.name), ["SteamOS", "Windows"]);
+  assert.ok(PRESETS.every((p) => p.state === "untested"));
+});
+
+test("the pack's rows go together and carry the Steam fix; the Steam fix alone is the smallest change", () => {
+  let s = selOf(null);
+  assert.deepEqual(pickOf(s), { tweak: "steam_bt", choices: {} });
+  s = tick(s, "multi", true);
+  assert.ok(s.xbox && s.multi && s.charge && s.steam);
+  assert.deepEqual(pickOf(s), { tweak: "pack", choices: { xbox: "series", ring: "100" } });
+  assert.equal(tick(s, "steam", false).steam, true, "the pack has the Steam fix built in");
+  s = tick(s, "xbox", false);
+  assert.ok(!s.xbox && !s.multi && !s.charge && s.steam);
+  assert.equal(pickOf(tick(s, "steam", false)), null);
+  assert.deepEqual(selOf({ state: "build", tweak: "pack", choices: { xbox: "elite", ring: "25" } }).xboxAs, "elite");
+  assert.deepEqual(review(tick(selOf(null), "xbox", true)).slice(-2), [["Xbox over Bluetooth as", "Xbox Series X|S"], ["Home ring", "Normal"]]);
+});

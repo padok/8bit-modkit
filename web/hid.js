@@ -9,6 +9,13 @@ export const MODES = [   // as the toolkit's ops/devices.py; the running control
   { mode: "dongle", vendorId: 0x2dc8, productId: 0x301c, usagePage: 0xffa0 },
 ];
 
+/** The devices the chooser also lists only so that the page can say why it doesn't use them (the core's refused_usb:
+ *  the Ultimate 2's adapter, the Ultimate 2 Wireless in normal use or over Bluetooth). They are never opened. */
+export function addRefused(ids) {
+  for (const { vendorId, productId } of ids)
+    if (!MODES.some((m) => m.vendorId === vendorId && m.productId === productId)) MODES.push({ mode: "refused", vendorId, productId });
+}
+
 export const supported = () => "hid" in navigator;
 
 export function modeOf(dev) {

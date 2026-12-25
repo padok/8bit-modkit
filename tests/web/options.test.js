@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { HOLD_TIMES, parseHold, holdText, holdShown, RUMBLE, rumbleOf, rumbleKeys, optionGroups, reviewChanges, sentName, typedStays } from "../../web/options-model.js";
 
-const TITLES = { bt_xbox: "Xbox Series X|S controller over Bluetooth", bt_sinput: "SInput gamepad over Bluetooth (experimental)",
+const TITLES = { bt_xbox: "Xbox Series X|S controller over Bluetooth", bt_sinput: "Steam over Bluetooth (experimental)",
   cable_360: "Xbox 360 controller over cable", home_hold: "Home hold time", settings: "Controller settings",
   dongle_360: "Xbox 360 controller over 2.4 GHz", dongle_dinput: "D-input mode with B + Home" };
 const SUFFIX = { bt_xbox: " (X/S)", bt_sinput: " (SInput)", cable_360: " (XUSB)", cable_name: "", dongle_360: " (2.4G)", dongle_dinput: " (D-input)" };

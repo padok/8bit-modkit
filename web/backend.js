@@ -7,11 +7,13 @@ import * as hid from "./hid.js";
 import * as store from "./store.js";
 import * as remind from "./remind.js";
 
-export let VERSION = "", CAT = null, DONGLE = null;
+export let VERSION = "", CAT = null, DONGLE = null, U2W = null;
 export async function ready() {
   await init();
   VERSION = core.version();   // Cargo.toml's, the one source
   CAT = core.catalog(); DONGLE = core.dongle_catalog();
+  U2W = core.u2w_catalog();   // null in the normal build: the Ultimate 2 Wireless is off there, in the core
+  hid.addRefused(core.refused_usb());
 }
 const recipe = (k) => CAT.recipes.find((r) => r.key === k);
 
@@ -58,6 +60,12 @@ async function pick(modes) {
 
 const kindOf = (mode) => (mode === "boot" ? "boot" : "cable");
 
+/** An Ultimate 2 Wireless in update mode, in a build with it. In the normal build this is never true, and the core's
+ *  2C calls refuse it themselves. */
+async function isU2w(f) {
+  return !!U2W && f.mode === "boot" && await hid.withLink(f.dev, (l) => core.boot_identify(l)) === 0x6012;
+}
+
 async function dongleInBoot(f) {
   return f.mode === "boot" && await hid.withLink(f.dev, (l) => core.boot_identify(l)) === 0x301c;
 }
@@ -103,19 +111,28 @@ async function anyStock() {
 // ---- the calls the page makes ----
 
 let accepted = () => localStorage.getItem("8bit-modkit.accepted") === "1";
+const u2wAccepted = () => localStorage.getItem("8bit-modkit.u2w-accepted") === "1";   // the experimental notice, once: it never turns the Ultimate 2 Wireless on
 
 async function state() {
   const devices = (await hid.list()).map((f) => ({ mode: f.mode, vendor: f.dev.vendorId, product: f.dev.productId, name: f.dev.productName }));
-  return { version: VERSION, accepted: accepted(), devices, backups: await store.names("controller"), disclaimer: DISCLAIMER };
+  return { version: VERSION, accepted: accepted(), u2w: !!U2W, u2w_accepted: !!U2W && u2wAccepted(), devices, backups: await store.names("controller"), disclaimer: DISCLAIMER };
 }
 
 async function firmware() {
-  const ours = (await hid.list()).filter((f) => CONTROLLER_MODES.includes(f.mode));
+  const all = await hid.list(), ours = all.filter((f) => CONTROLLER_MODES.includes(f.mode));
   if (ours.length > 1) return { error: "More than one device is connected. Unplug all but one controller." };
+  const refused = all.find((f) => f.mode === "refused");
+  if (!ours.length && refused) return { device: "refused", refused: core.refused_device(refused.dev.vendorId, refused.dev.productId) };   // never opened
   if (!ours.length) return { note: "Connect it by cable and choose it with Connect, or put it in update mode." };
   const f = ours[0];
   try {
-    if (f.mode === "dongle" || await dongleInBoot(f)) return await dongleReport(f, f.mode === "boot");
+    if (f.mode === "boot") {   // who is in update mode: the 2C, its dongle, the Ultimate 2 Wireless (in a build with it), or refused
+      let who;
+      try { who = await hid.withLink(f.dev, (l) => core.boot_device(l)); } catch (e) { return { device: "refused", refused: e.message }; }
+      if (who === "u2c-dongle") return await dongleReport(f, true);
+      if (who === "u2w") return await u2wReport(f);
+    }
+    if (f.mode === "dongle") return await dongleReport(f, false);
     return await hid.withLink(f.dev, async (link) => {
       const p = await core.read_firmware(link, kindOf(f.mode));
       const here = await unitBackups(link, f.mode, false);   // shown only; writes check the bootloader too
@@ -164,6 +181,11 @@ async function dongleReport(f, inBoot) {
 
 async function jobBackup(a) {
   const f = await pick(["cable", "cable_360", "boot", "dongle"]);
+  if (await isU2w(f)) {
+    const data = await hid.withLink(f.dev, (l) => core.u2w_backup(l, a.progress));
+    await keepBackup(a, "u2w", data, null, `The controller has ${u2wDescribe(core.u2w_what(data))}.`);
+    return;
+  }
   if (f.mode === "dongle") {
     const data = await hid.withLink(f.dev, (l) => core.dongle_backup(l, a.progress));
     const an = core.dongle_analyse(data);
@@ -331,11 +353,114 @@ async function dongleChange(a, f, { tweaks = [], chosen = {}, source = null }) {
   a.say(await follow(["dongle"], 10000, null) ? DONGLE_DONE : DONGLE_REPLUG);
 }
 
-const JOBS = { "/api/backup": jobBackup, "/api/patch": jobPatch, "/api/restore": jobRestore };
+// ---- the Ultimate 2 Wireless (experimental; only in a build with it, see crates/web's feature u2w) ----
+// Everything happens in update mode (LB + RB while plugging in); the core checks the device, the bootloader, the
+// backup and 8BitDo's 1.10 before every write, as strictly as on the 2C.
+
+const U2W_OFF = "This version of 8bit-modkit doesn't support the 8BitDo Ultimate 2 Wireless.";
+const U2W_DONE = "Done. The controller restarted with its new firmware. Pair again after changing a slot's mode: remove the controller from your system's Bluetooth devices and pair it again.";
+const U2W_RESTORED = "Restored. The controller restarted with this firmware. Pair again if a host doesn't find it: remove the controller from your system's Bluetooth devices and pair it again.";
+const U2W_BOOT_HELP = "Switch the controller off, then hold LB + RB while you plug it in with its cable: it starts in update mode.";
+const u2wTitle = (key) => (U2W.tweaks.find((t) => t.key === key) || { title: key }).title;
+const u2wOption = (key, choice, option) => {
+  const c = (U2W.tweaks.find((t) => t.key === key) || { choices: [] }).choices.find((c) => c.key === choice);
+  return c ? (c.options.find((o) => o.key === option) || { title: option }).title : option;
+};
+
+/** In plain words, what a region holds (u2w_what / u2w_read). */
+export function u2wDescribe(s) {
+  if (!s) return "something this app can't read";
+  if (s.state === "stock") return "8BitDo's firmware 1.10";
+  if (s.state === "build") return `firmware 1.10 with ${u2wTitle(s.tweak)} (experimental)`;
+  if (s.state === "older") return `8BitDo's firmware ${(s.version / 100).toFixed(2)}`;
+  if (s.state === "other") return `firmware ${(s.version / 100).toFixed(2)}, which this app doesn't know`;
+  return "incomplete or damaged firmware";
+}
+
+const recognisedU2w = (b) => ["stock", "build"].includes((core.u2w_what(b.data) || {}).state);
+
+/** 8BitDo's 1.10 image: from a backup of it, or from 8BitDo's file the person chose (checked by hash in the core). */
+async function u2wStock() {
+  for (const b of await store.list("u2w")) {
+    try { return core.u2w_stock_from_file(b.data.slice(0, U2W.imageSize)); } catch (e) { /* not stock 1.10 */ }
+  }
+  const s = (await store.list("u2w_stock"))[0];
+  if (!s) throw new Exit("None of your backups has 8BitDo's firmware 1.10, and no firmware file from 8BitDo was chosen. Choose it under Original firmware from → 8BitDo's File, then try again. Nothing was written.");
+  return core.u2w_stock_from_file(s.data);
+}
+
+async function u2wReport(f) {
+  return hid.withLink(f.dev, async (l) => {
+    const r = await core.u2w_read(l, () => {});
+    const bl = await core.u2w_bootloader(l);   // read only: its hash, and whether writes are allowed with it
+    const all = await store.list("u2w"), good = all.filter(recognisedU2w);
+    const pick = good[0] || null;
+    const on = (key) => r.state === "build" && (r.tweak === key || (key === "steam_bt" && r.tweak === "pack"));
+    const choices = r.state === "build" ? Object.entries(r.choices || {}).map(([c, o]) => u2wOption(r.tweak, c, o)) : [];
+    const stock = await u2wStock().then(() => true, () => false);
+    return {
+      device: "u2w", boot: true, model: "8BitDo Ultimate 2 Wireless", experimental: true,
+      state: r.state, tweak: r.state === "build" ? r.tweak : null, choices: r.choices || null, version: r.version ?? null, text: r.text || null,
+      describe: u2wDescribe(r), choice_titles: choices,
+      tweaks: U2W.tweaks.map((t) => ({ key: t.key, title: t.title, on: on(t.key) })),
+      bootloader: bl, stock_ok: stock,
+      backed: all.length > 0, unit_backups: all.map((b) => b.name).sort(),
+      current_backup: (all.find((b) => sameBytes(b.data, r.region)) || {}).name || null,
+      restore_backup: pick ? { name: pick.name, taken: store.taken(pick.name), firmware: u2wDescribe(core.u2w_what(pick.data)) } : null,
+      restore_choices: good.map((b) => ({ name: b.name, taken: store.taken(b.name), firmware: u2wDescribe(core.u2w_what(b.data)) })),
+    };
+  });
+}
+
+/** Plan with the controller in update mode, then write when asked; the core restarts it afterwards (command 7). */
+async function u2wPlanAndWrite(a, plan, done) {
+  if (!U2W) throw new Exit(U2W_OFF);
+  const f = await pick(["boot"]).catch(() => { throw new Exit(`The Ultimate 2 Wireless isn't in update mode, so nothing was written. ${U2W_BOOT_HELP}`); });
+  if (!(await isU2w(f))) throw new Exit("The device in update mode isn't the Ultimate 2 Wireless the page showed, so nothing was written. Check again.");
+  await hid.withLink(f.dev, async (l) => {
+    const p = await plan(l);
+    if (!p.sectors) { a.unchanged = true; a.say(UNCHANGED); return; }
+    if (!a.write) { a.say(`${CHECKED} ${p.summary}`); return; }
+    a.say(p.summary);
+    a.writing(true);
+    try { await core.u2w_apply(l, p, a.progress); } finally { a.writing(false); }
+    a.say(done);
+  });
+}
+
+async function u2wBackupNow(l) {   // the backup that is this controller as it is now; the core refuses any other
+  const all = await store.list("u2w");
+  if (!all.length) throw new Exit("There's no backup of this controller. Back it up first, in update mode. Nothing was written.");
+  const now = await core.u2w_read(l, () => {});
+  return (all.find((b) => sameBytes(b.data, now.region)) || all[0]).data;
+}
+
+async function jobU2wPatch(a) {
+  if (!U2W) throw new Exit(U2W_OFF);
+  if (!U2W.tweaks.some((t) => t.key === a.tweak)) throw new Exit("Choose a tweak first. Nothing was written.");
+  const stock = await u2wStock();
+  await u2wPlanAndWrite(a, async (l) => core.u2w_plan_install(l, stock, a.tweak, a.choices || {}, await u2wBackupNow(l), a.progress), U2W_DONE);
+}
+
+async function jobU2wRestore(a) {
+  if (!U2W) throw new Exit(U2W_OFF);
+  let source;
+  if (a.source === "stock") source = await u2wStock();
+  else {
+    const all = (await store.list("u2w")).filter(recognisedU2w);
+    const b = all.find((b) => !a.backup || b.name === a.backup);
+    if (!b) throw new Exit(a.backup ? "The backup to restore isn't the one shown, so nothing was written. Check again." : "None of your backups of this controller has firmware this app recognises, so nothing was written. You can restore 8BitDo's firmware 1.10 instead.");
+    source = b.data;
+  }
+  await u2wPlanAndWrite(a, (l) => core.u2w_plan_restore(l, source, a.progress), U2W_RESTORED);
+}
+
+const JOBS = { "/api/backup": jobBackup, "/api/patch": jobPatch, "/api/restore": jobRestore, "/api/u2w/patch": jobU2wPatch, "/api/u2w/restore": jobU2wRestore };
 
 /** Run a job; onEvent gets {type: "log" | "progress", ...}; resolves with the end event {type: "done" | "error", message}. */
 export async function job(path, body, onEvent, onWriting) {
-  if ((path === "/api/patch" || path === "/api/restore") && !accepted()) return { type: "error", message: "Accept the disclaimer first." };
+  if (["/api/patch", "/api/restore", "/api/u2w/patch", "/api/u2w/restore"].includes(path) && !accepted()) return { type: "error", message: "Accept the disclaimer first." };
+  if (path.startsWith("/api/u2w/") && body && body.write && !u2wAccepted()) return { type: "error", message: "Confirm the notice about the Ultimate 2 Wireless first. Nothing was written." };
   const a = { ...(body || {}), tweaks: (body && body.tweaks) || [], names: (body && body.names) || {}, last: "", unchanged: false };
   a.say = (text) => { a.last = text; onEvent({ type: "log", text }); };
   a.progress = (label, done, total) => onEvent({ type: "progress", label, done, total });
@@ -494,7 +619,7 @@ async function batteryLog() {   // ops/battlog.py: 8-byte records at 0x53000-0x7
 
 async function report(extras) {
   const devs = (await hid.list()).map((f) => `${f.mode} ${f.dev.vendorId.toString(16).padStart(4, "0")}:${f.dev.productId.toString(16).padStart(4, "0")} ${f.dev.productName}`);
-  const lines = [`8bit-modkit ${VERSION} (catalog ${core.source()})`, `Browser: ${navigator.userAgent}`, `WebHID: ${hid.supported() ? "yes" : "no"}`,
+  const lines = [`8bit-modkit ${VERSION} (catalog ${core.source()}${U2W ? ", test build with the Ultimate 2 Wireless" : ""})`, `Browser: ${navigator.userAgent}`, `WebHID: ${hid.supported() ? "yes" : "no"}`,
     "Devices:", ...(devs.length ? devs.map((d) => "  " + d) : ["  none allowed or connected"])];
   for (const [k, v] of Object.entries(extras || {})) if (v !== undefined && v !== null) lines.push(`${k}: ${v}`);
   return { text: lines.join("\n") };
@@ -506,6 +631,7 @@ export async function api(method, path, body) {
     case "/api/state": return state();
     case "/api/firmware": return firmware();
     case "/api/accept": localStorage.setItem("8bit-modkit.accepted", "1"); return { accepted: true };
+    case "/api/u2w/accept": if (!U2W) return { error: U2W_OFF }; localStorage.setItem("8bit-modkit.u2w-accepted", "1"); return { accepted: true };
     case "/api/settings": return method === "GET" ? settingsGet() : settingsPost(body);
     case "/api/ring": return ring(body);
     case "/api/battery": return battery();

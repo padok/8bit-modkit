@@ -9,6 +9,7 @@ import * as core from "./pkg/modkit_web.js";
 import { sentName, typedStays } from "./options-model.js";
 import "./gamepad.js";
 import "./live.js";   // the Live View's buttons (ours)
+import "./u2w.js";   // the Ultimate 2 Wireless (experimental, in a build with it) and refused devices (ours)
 
 if (new URLSearchParams(location.search).has("fakehid") && ["localhost", "127.0.0.1"].includes(location.hostname)) await import("./dev/fakehid.js");   // local testing only
 
@@ -60,6 +61,8 @@ backend.setGrantPrompt((text, modes) => new Promise((resolve) => {
 }));
 
 // ---- backups ----
+const describeBackup = (b) => (b.kind === "dongle" ? window.modkitCore.dongle_analyse(b.data).describe
+  : b.kind === "u2w" ? `Ultimate 2 Wireless: ${backend.u2wDescribe(window.modkitCore.u2w_what(b.data))}` : window.modkitCore.identify(b.data).describe);
 let picking = null;   // while Restore asks which backup: { names, chosen }
 async function showBackups(pick = null) {
   picking = pick ? { names: pick, chosen: null } : null;
@@ -68,14 +71,14 @@ async function showBackups(pick = null) {
   $("backups-import-label").hidden = !!pick;
   const list = $("backups-list");
   list.textContent = "";
-  let all = [...await store.list("controller"), ...await store.list("dongle")];
+  let all = [...await store.list("controller"), ...await store.list("dongle"), ...(backend.U2W ? await store.list("u2w") : [])];
   if (pick) all = all.filter((b) => pick.includes(b.name));
   if (!all.length) list.innerHTML = '<tr><td class="src">No backups yet.</td></tr>';
   for (const b of all) {
     if (pick) {
       const tr = document.createElement("tr"), name = document.createElement("td"), what = document.createElement("td"), act = document.createElement("td");
       name.textContent = b.name; what.className = "src";
-      what.textContent = `${store.taken(b.name)}: ${b.kind === "dongle" ? window.modkitCore.dongle_analyse(b.data).describe : window.modkitCore.identify(b.data).describe}`;
+      what.textContent = `${store.taken(b.name)}: ${describeBackup(b)}`;
       const go = document.createElement("button"); go.className = "small"; go.textContent = "Restore…";
       go.onclick = () => { picking.chosen = b.name; $("backups").close(); };
       act.append(go); tr.append(name, what, act); list.append(tr);
@@ -84,7 +87,7 @@ async function showBackups(pick = null) {
     const tr = document.createElement("tr"), name = document.createElement("td"), what = document.createElement("td"), act = document.createElement("td");
     name.textContent = b.name;
     what.className = "src";
-    what.textContent = b.kind === "dongle" ? window.modkitCore.dongle_analyse(b.data).describe : window.modkitCore.identify(b.data).describe;
+    what.textContent = describeBackup(b);
     const dl = document.createElement("button"); dl.className = "sec small"; dl.textContent = "Save to Disk";
     dl.onclick = async () => { await remind.save(b.name); showReminders(); };
     const del = document.createElement("button"); del.className = "sec small"; del.textContent = "Delete…";
@@ -104,10 +107,12 @@ window.modkitPickBackup = (names) => new Promise(async (resolve) => {
   $("backups").addEventListener("close", () => { const c = picking && picking.chosen; picking = null; resolve(c); }, { once: true });
   $("backups").showModal();
 });
-/** Keep a chosen file as a backup (by its size: controller or dongle); false, with a message, when it can't be one. */
+/** Keep a chosen file as a backup (by its size: controller, dongle or, in a build with it, the Ultimate 2 Wireless's
+ *  region); false, with a message, when it can't be one. */
 async function importBackup(f) {
   const data = new Uint8Array(await f.arrayBuffer());
-  const kind = data.length === store.SIZES.controller ? "controller" : data.length === store.SIZES.dongle ? "dongle" : null;
+  const kind = data.length === store.SIZES.controller ? "controller" : data.length === store.SIZES.dongle ? "dongle"
+    : backend.U2W && data.length === backend.U2W.regionSize ? "u2w" : null;
   if (!kind) { alert(`${f.name} isn't a full backup of the controller or the dongle (${data.length} bytes).`); return false; }
   // keep the file's own name (made safe, with the kind in front) and its date: from the name, else the file's own time
   let stem = f.name.replace(/\.bin$/i, "").replace(/[^A-Za-z0-9_+.-]+/g, "_");

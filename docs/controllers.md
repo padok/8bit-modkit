@@ -6,6 +6,9 @@
 | Its 2.4 GHz dongle | 1.03 only | supported |
 | 8BitDo Ultimate 2C Wired, Ultimate 2 Wireless, other 8BitDo controllers | — | not supported |
 
+This version tells a connected Ultimate 2 Wireless, or its 2.4 GHz adapter, that it isn't supported, and reads and
+writes nothing (see [Ultimate 2 Wireless: test builds only](#ultimate-2-wireless-test-builds-only)).
+
 Other firmware versions are refused before anything is written. Update with 8BitDo's own updater to 1.09 (controller)
 or 1.03 (dongle) first; Restore can also install 1.09 over an unknown version, at your own risk.
 
@@ -13,7 +16,7 @@ or 1.03 (dongle) first; Restore can also install 1.09 over an unknown version, a
 
 | Mode | For | Rumble | Status |
 |---|---|---|---|
-| **SInput** (experimental) | Steam: SteamOS / Steam Deck, Steam on Windows and Linux, other SDL 3 programs | built in, with the Vibration strength | tested on a Steam Deck from this page |
+| **SInput** (experimental; the tweak *Steam over Bluetooth*) | Steam: SteamOS / Steam Deck, Steam on Windows and Linux, other SDL 3 programs | built in, with the Vibration strength | tested on a Steam Deck from this page |
 | **Xbox Series X\|S** | Windows, macOS, Android, Linux and their games | with *Rumble over Bluetooth*; *Long rumble* for Android and Linux | tested on macOS and an Android TV by the toolkit's author; Windows expected |
 | 8BitDo's own (no tweak) | as stock | off over Bluetooth, as stock | stock |
 
@@ -58,3 +61,31 @@ toolkit 1.3.1 does that) stay when you update, until you type a name.
 | Android | expected | its parts tried on an Android TV by the toolkit's author, the set as a whole not |
 
 "Sticks keep it awake" joins the SteamOS preset once it has been tested there (a sticks-only game over 15 minutes).
+
+## Ultimate 2 Wireless: test builds only
+
+Support for the 8BitDo Ultimate 2 Wireless is experimental and switched off on the site. Only test builds made for
+hardware tests turn it on (`python tools/build_web.py --u2w`, then `python tools/build_site.py <folder> --u2w`).
+Nobody of this project has tried it on a controller yet: it is checked against simulated controllers, and its tweaks
+are byte for byte the published builds they come from (sibwase's 8BitDo-Ultimate2-Patcher, a version of ClosetPie107's
+custom firmware, both MIT).
+
+In a test build, only in update mode (switch it off, hold LB + RB while plugging in the cable), only on 8BitDo's
+firmware 1.10; the 2.4 GHz adapter is never changed. The page shows the controller's own list, in the 2C's names and
+order; what a controller can't do is left out:
+
+| Goal | 2C | Ultimate 2 Wireless (test builds) |
+|---|---|---|
+| Xbox over Bluetooth, with rumble | *Xbox Series X\|S controller over Bluetooth* | the same, in the Bluetooth pack; as an Xbox Series X\|S or an Xbox Elite Series 2 (paddles as separate buttons) |
+| Steam over Bluetooth | *Steam over Bluetooth*: Steam's SInput driver, gyro, paddles (experimental) | *Steam over Bluetooth*: 8BitDo's own mode with a one-byte fix, so Steam on Linux and the Steam Deck see it with gyro and the four extra buttons; alone or in the pack |
+| Several Bluetooth devices, Home + D-pad | one mode for all | four, each with its own mode (8BitDo's, Xbox, Switch 2), in the pack; pair again after changing a slot's mode |
+| Charge only when plugged in while off | experimental: charges without calling the paired device | in the pack: no Bluetooth advertising while it charges switched off, so it doesn't wake a console; untested |
+| Home ring level | Normal, 25 %, 5 %, 1 %, 0.1 %, Off | in the pack: Normal, 50 %, 25 %, 10 %, Off, or 8BitDo's own ring |
+| Presets | SteamOS, Windows, macOS, Android | SteamOS, Windows (both untested) |
+| Names, Home hold, battery alerts, finer sticks, faster reconnect | yes | not yet |
+| Sticks, triggers, mapping | Tuning tab | 8BitDo's Ultimate Software |
+
+Before every write the core checks the device (the bootloader's identity), the bootloader's hash, a backup of what
+the controller holds now, 8BitDo's 1.10 by its hash, and the co-processor's part; the update-mode code below 0x5000 is
+never written, so 8BitDo's own updater keeps working.
+

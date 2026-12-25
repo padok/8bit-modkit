@@ -81,6 +81,8 @@ def page():
             "Windows may keep showing the old name until the controller is removed in Device Manager. " + cable_360_note() + " No preset turns it on.</li>", name="360 help")
     # SInput is offered here
     t = sub(t, '<label class="tw" id="sinput-tw" hidden>', '<label class="tw" id="sinput-tw">', name="sinput")
+    # ours (one feature list, Louis 2026-12-25): named for what it gives, as on the Ultimate 2 Wireless; the help names SInput
+    t = sub(t, '<span>SInput gamepad over Bluetooth (experimental)<small>', '<span>Steam over Bluetooth (experimental)<small>', name="sinput title")
     # ours (audit F1): the page always offers SInput, so the toolkit's "installed by name from the command line" is wrong here
     t = sub(t, "Steam's SInput driver reads the controller over Bluetooth, with rumble. Installed by name from the command line; shown here when installed, so an install from this page keeps it.",
             "Steam's SInput driver reads the controller over Bluetooth, with rumble and the four paddles (R4 P1, star P2, L4 P3, square P4). "
@@ -306,6 +308,9 @@ def app_js():
     t = t.replace("taken from one of your backups or, if none has it, downloaded from 8BitDo.", "taken from one of your backups or from 8BitDo's file you chose.")
     t = t.replace("`Saved ${r.summary}, as “${r.name}” in the app's folder.`", "`Saved ${r.summary}, as “${r.name}” in your downloads.`")
     t = sub(t, "render(); refresh();\n", "window.modkitStart = () => { render(); refresh(); };\n", name="start")
+    # ours: a device the page doesn't treat as the 2C or its dongle (u2w.js): the Ultimate 2 Wireless in a build with it,
+    # or a device the core refuses; the 2C's cards are hidden then and nothing of the 2C's runs for it
+    t = sub(t, "function render() {\n", "function render() {\n  if (window.modkitOther && window.modkitOther({ st, fw, busy, reading, tab })) return;\n", name="other device")
     # ours (modkit-13): the Settings card (options.js) and the review follow every render
     t = sub(t, "  settingsRender();\n", "  settingsRender();\n  window.modkitOptions({ fw, busy: off, dongle: dongleOnly });\n", name="options render")
     # one name for every mode (ours, main.js): sent with each install; the field shows the name the firmware holds

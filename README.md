@@ -8,7 +8,7 @@ a trademark of its owner. No warranty: installing modified firmware probably voi
 
 What it does, for example:
 
-- **SInput over Bluetooth** for Steam (SteamOS on a Steam Deck, Steam on Windows): Steam's own SInput driver, with
+- **Steam over Bluetooth** (SteamOS on a Steam Deck, Steam on Windows): Steam's own SInput driver, with
   rumble, gyro and the four paddles (R4 P1, star P2, L4 P3, square P4).
 - An **Xbox Series X|S controller over Bluetooth** (Windows, macOS, Android, Linux) with rumble, an **Xbox 360 controller
   by cable** (off unless you tick it: with it the Tuning tab can't reach the controller by cable), one **name** of your own for every mode, finer sticks, longer battery, Home held longer to turn off, and more.
