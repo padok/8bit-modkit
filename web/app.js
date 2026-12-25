@@ -45,7 +45,7 @@ const chosenNames = (boxes, on) => Object.fromEntries(boxes.filter((b) => on.inc
 const dongleNames = () => chosenNames(dongleNameBoxes(), dongleTweaks());
 const RING_NAMES = { ring_normal: "normal", ring_25: "25 %", ring_5: "5 %", ring_1: "1 %", ring_0_1: "0.1 %", ring_off: "off" };
 let ringKept = "", dongleRead = null;  // the Home ring level installed, kept by the next install; a level saved from Settings overrides it at power-on
-const RING_CODE_USERS = ["battery_alerts", "settings", "idle_sticks", "idle_reconnect", "stick_precision", "cpu_rest", "home_hold"];
+const RING_CODE_USERS = ["battery_alerts", "settings", "idle_sticks", "idle_reconnect", "stick_precision", "cpu_rest", "home_hold", "charge_only"];
 const bothFixes = (t) => t.includes("idle_sticks") && t.includes("idle_reconnect") ? t.filter((k) => k !== "idle_reconnect").map((k) => k === "idle_sticks" ? "fixes" : k) : t;  // both parts are the recipe Fixes
 const needsRingCode = () => tweakBoxes().some((x) => RING_CODE_USERS.includes(x.value) && x.checked);
 const tweaks = () => { const t = bothFixes([...tweakBoxes().filter((x) => x.checked).map((x) => x.value), ...(ringKept ? [ringKept] : needsRingCode() ? ["ring_normal"] : [])]); return t.length ? [...t, "ble_interval", "battery_table", ...(t.some((k) => k.startsWith("ring")) ? ["ota_block"] : []), ...(t.includes("bt_xbox") ? ["bt_plain_icon"] : []), ...(t.includes("cpu_rest") ? ["battery_log"] : [])] : t; };  // every install asks for 12.5 ms and has the measured battery level; with Processor rest, it keeps the battery log

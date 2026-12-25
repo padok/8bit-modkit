@@ -121,6 +121,25 @@ test("no preset and not the fresh page ticks the Xbox 360 cable mode; a name by 
   assert.match(html, /<input type="checkbox" class="tweak" value="cable_360">/, "off on a fresh page");
 });
 
+// ---- modkit-31 (Louis 2026-12-24): Charge only in the test version, untested on hardware ----
+test("Charge only: a switch off on a fresh page, in no preset, marked experimental, with help that says it's untested", () => {
+  const tweaks = section("tweaks-card");
+  assert.match(tweaks, /<label class="tw"><input type="checkbox" class="tweak" value="charge_only"><span class="sw"><\/span><span>Charge only when plugged in while off \(experimental\)<small>[^<]+<\/small><\/span><\/label>/);
+  const presets = readFileSync(join(WEB, "main.js"), "utf8").match(/const PRESETS = \[.*?\n\];/s)[0];
+  assert.doesNotMatch(presets, /charge_only/);
+  const li = html.match(/<li><b>Charge only when plugged in while off \(experimental\)\.<\/b>[^<]*<\/li>/);
+  assert.ok(li, "Charge only's help item");
+  assert.match(li[0], /only charges/);
+  assert.match(li[0], /Press Home/);
+  assert.match(li[0], /pair button/);
+  assert.match(li[0], /Steam Deck or its dock/);
+  assert.match(li[0], /hasn't been tried on a controller yet/);
+});
+
+test("Charge only brings the Home ring's code, as it needs (requires_group ring)", () => {
+  assert.match(app, /const RING_CODE_USERS = \[[^\]]*"charge_only"[^\]]*\];/);
+});
+
 test("the Xbox 360 cable switch carries its warning, and Help says the same", async () => {
   const { CABLE_360_NOTE } = await import("../../web/options-model.js");
   assert.match(CABLE_360_NOTE, /Xbox 360 pad.*Tuning tab can't reach the controller by cable.*install again without this tweak/s);

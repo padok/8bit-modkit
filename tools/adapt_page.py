@@ -89,6 +89,15 @@ def page():
     t = sub(t, "so Home can work as a modifier, as Steam + right stick for the mouse on a Steam Deck. Chosen here and installed with the firmware, so it works in every mode.",
             "so Home can work as a modifier, as Steam + right stick for the mouse on a Steam Deck. Chosen in Settings and installed with the firmware, so it works in every mode. "
             "Needs Controller settings. The controller still turns off after about 10 seconds of Home, whatever is chosen.", name="hold help")
+    # ours (Louis 2026-12-24, modkit-31): Charge only, experimental in the toolkit and not on its page, is a switch here,
+    # off and in no preset until it has been tried on a controller. Its help follows the toolkit's docs/tweaks.md
+    multi = '<label class="tw"><input type="checkbox" class="tweak" value="multi_host">'
+    t, found = re.subn("(" + re.escape(multi) + r".*?</label>)", lambda m: m.group(1) + "\n        " + CHARGE_ROW, t, count=1, flags=re.S)
+    if found != 1:
+        sys.exit("multi_host switch not found")
+    t, found = re.subn(r"(    <li><b>Several Bluetooth devices\.</b>[^\n]*</li>\n)", lambda m: m.group(1) + CHARGE_HELP, t, count=1)
+    if found != 1:
+        sys.exit("Several Bluetooth devices' help not found")
     # OS-neutral wording
     for old, new in [
         ("macOS and its games recognise the controller over Bluetooth.", "Windows, macOS, Android and their games recognise the controller over Bluetooth."),
@@ -125,6 +134,17 @@ def page():
     t = sub(t, "</main>", "</main>\n" + FOOTER + '\n<div class="reminders" id="reminders" aria-live="polite"></div>', name="footer")
     (WEB / "index.html").write_text(t, encoding="utf-8", newline="")
 
+
+CHARGE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="charge_only"><span class="sw"></span><span>Charge only when plugged in while off (experimental)'
+              "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. Not tried on a controller yet.</small></span></label>")
+
+CHARGE_HELP = ("    <li><b>Charge only when plugged in while off (experimental).</b> A switched-off controller turns itself on when a cable or charger is plugged in, "
+               "and in the Bluetooth position it then calls the last device it was paired with, which can wake a sleeping Steam Deck or computer. "
+               "With this tweak such a start only charges: no Bluetooth and no vibration, while the LEDs and the Home ring show charging as before, and a cable to a computer still gives the wired controller. "
+               "Press Home briefly to start it normally with Bluetooth; unplug it and it turns off again. Plugging in a controller that is on changes nothing, and holding Home while plugging in starts it normally. "
+               "Holding the pair button while it only charges starts it with Bluetooth, ready to pair. The 2.4 GHz position is unchanged. "
+               "Plugged into a Steam Deck or its dock, the cable itself can still wake it. "
+               "It hasn't been tried on a controller yet, so it's off and no preset turns it on.</li>\n")
 
 NAME_FIELD = '''<div class="gname" id="gname-box">
         <label for="gname">Controller name</label>
@@ -280,6 +300,8 @@ def app_js():
             '  const sett = tweakBoxes().find((x) => x.value === "settings"), hold = tweakBoxes().find((x) => x.value === "home_hold");\n'
             '  if (!sett.checked) hold.checked = false;\n', name="hold needs settings")
     t = sub(t, '(x === long && !rumble.checked);', '(x === long && !rumble.checked) || (x === hold && !sett.checked);', name="hold off")
+    # ours (modkit-31): Charge only needs the Home ring's code (requires_group ring), as the toolkit's recipe says
+    t = sub(t, '"cpu_rest", "home_hold"];', '"cpu_rest", "home_hold", "charge_only"];', name="charge ring code")
     t = sub(t, '"or quit the app until this finishes.`', '"or close this page until this finishes.`', name="quit") if '"or quit the app until this finishes.`' in t else t.replace("or quit the app until this finishes.", "or close this page until this finishes.")
     t = t.replace("taken from one of your backups or, if none has it, downloaded from 8BitDo.", "taken from one of your backups or from 8BitDo's file you chose.")
     t = t.replace("`Saved ${r.summary}, as “${r.name}” in the app's folder.`", "`Saved ${r.summary}, as “${r.name}” in your downloads.`")
