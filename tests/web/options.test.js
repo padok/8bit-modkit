@@ -3,7 +3,7 @@
 // tweaks, each with what is installed and what the install will write. Pure functions, no controller needed.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HOLD_TIMES, parseHold, holdText, holdShown, RUMBLE, rumbleOf, rumbleKeys, optionGroups, reviewChanges, sentName } from "../../web/options-model.js";
+import { HOLD_TIMES, parseHold, holdText, holdShown, RUMBLE, rumbleOf, rumbleKeys, optionGroups, reviewChanges, sentName, typedStays } from "../../web/options-model.js";
 
 const TITLES = { bt_xbox: "Xbox Series X|S controller over Bluetooth", bt_sinput: "SInput gamepad over Bluetooth (experimental)",
   cable_360: "Xbox 360 controller over cable", home_hold: "Home hold time", settings: "Controller settings",
@@ -137,4 +137,11 @@ test("names chosen per mode (1.3.1, or one mode before one name) stay until a na
   assert.equal(sentName({ value: "", typed: true, perMode: true }), "", "emptied by hand: 8BitDo's names");
   assert.equal(sentName({ value: " Pad ", typed: true, perMode: true }), "Pad");
   assert.equal(sentName({ value: "Pad", typed: false, perMode: false }), "Pad");
+});
+
+test("a name typed for the controller doesn't go to the dongle, nor the dongle's to the controller (toolkit 22f4c49)", () => {
+  assert.equal(typedStays(true, "controller", { device: "controller" }), true);
+  assert.equal(typedStays(true, "controller", { device: "dongle" }), false, "another device: its own name fills the field");
+  assert.equal(typedStays(true, "dongle", { device: "controller" }), false);
+  assert.equal(typedStays(false, "controller", { device: "controller" }), false);
 });

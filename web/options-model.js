@@ -103,6 +103,12 @@ export function sentName({ value, typed, perMode }) {
   return perMode && !typed ? undefined : value.trim();
 }
 
+/** Whether a name typed in the field stays when firmware is read: only for the same kind of device it was typed for, so
+ *  the controller's name never goes to the dongle nor the dongle's to the controller (as the toolkit's 22f4c49). */
+export function typedStays(typed, kind, fw) {
+  return typed && kind === (fw && fw.device === "dongle" ? "dongle" : "controller");
+}
+
 export function reviewChanges(groups) {
   const q = (r, text, v) => (r.kind === "name" && typeof v === "string" ? `“${text}”` : text);
   return groups.flatMap((g) => g.rows.filter((r) => r.kind !== "info" && r.changed)

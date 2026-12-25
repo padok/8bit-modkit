@@ -6,7 +6,7 @@ import * as hid from "./hid.js";
 import * as store from "./store.js";
 import * as remind from "./remind.js";
 import * as core from "./pkg/modkit_web.js";
-import { sentName } from "./options-model.js";
+import { sentName, typedStays } from "./options-model.js";
 import "./gamepad.js";
 import "./live.js";   // the Live View's buttons (ours)
 
@@ -203,6 +203,7 @@ for (const p of PRESETS) {
 // ---- one name for every mode (ours): each slot gets it with its mode's ending; empty is 8BitDo's own ----
 const gname = $("gname");
 let gnameTyped = false;   // once someone types, a firmware read no longer fills the field
+let nameKind = "controller";   // the device the field's name is for
 let namesPerMode = false;   // the firmware holds names chosen per mode (1.3.1's, or one mode's before one name): kept until typed
 const NAME_NOTE = $("gname-note").textContent, NAME_PLACEHOLDER = gname.placeholder;
 window.modkitName = () => sentName({ value: gname.value, typed: gnameTyped, perMode: namesPerMode });
@@ -216,7 +217,10 @@ const showName = () => {   // each ticked mode's name shows in Settings (options
 gname.addEventListener("input", () => { gnameTyped = true; showName(); });
 gname.addEventListener("click", (e) => e.stopPropagation());
 window.modkitNameHeld = (fw) => {   // the name the firmware holds, from a name typed here or one chosen per mode before
-  if (gnameTyped || !fw || !fw.names) return;
+  if (!fw || !fw.names) return;
+  gnameTyped = typedStays(gnameTyped, nameKind, fw);
+  nameKind = fw.device === "dongle" ? "dongle" : "controller";
+  if (gnameTyped) return;
   const held = Object.fromEntries(Object.entries(fw.names).map(([k, n]) => [k, n.held ?? null]));
   namesPerMode = core.names_per_mode(held);
   gname.value = namesPerMode ? "" : core.name_held(held) ?? "";
