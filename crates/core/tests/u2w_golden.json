@@ -1,0 +1,154 @@
+{
+ "stock_image_sha256": "43d8cd222586f8a118d867cb60b0711dee504aed1354d548958d0e985dac30e7",
+ "builds": [
+  {
+   "tweak": "steam_bt",
+   "choices": {},
+   "region_sha256": "4993b8206028a2d1bc639246788329a1b03c7ba15742d4e64fde331776feb9e7"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "100",
+    "xbox": "series"
+   },
+   "region_sha256": "bad4d635b230106726464397039b294994999904f09ebffe08a0ec7b7344f231"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "50",
+    "xbox": "series"
+   },
+   "region_sha256": "07a0a7df8657e56247f17864239156ac887d16e1c5dfe60e4379555e2083a7d5"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "25",
+    "xbox": "series"
+   },
+   "region_sha256": "262425e2c398d9d6f6ae0e539a0fc831462dfea4a7f4457730e4a6161aa48475"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "10",
+    "xbox": "series"
+   },
+   "region_sha256": "b4bd8d7d17c1c1db5270c7ff01031add5aa274a3c538e4e7b3d1cd2cec75dc4e"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "0",
+    "xbox": "series"
+   },
+   "region_sha256": "2d1b6a9e7e130117c36518abc12dd60b79715eebf3dd2903a5ca38847e5ede25"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "stock",
+    "xbox": "series"
+   },
+   "region_sha256": "60daa3f2a31dac69705b189a006340c07de1956e77ffef38865371842a301c8f"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "100",
+    "xbox": "elite"
+   },
+   "region_sha256": "59b428880518ddbd901179ccf9711ff8b0f4b634789c0f3adf7ec672e592889f"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "50",
+    "xbox": "elite"
+   },
+   "region_sha256": "2ca96581e69905d946e88db462436f32c7a43c6939528c6afc405dfc82abf317"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "25",
+    "xbox": "elite"
+   },
+   "region_sha256": "9fd4cd74576c84ee9945e99f78b8c4ff533eb3ab988238f56e8d34eabf3b6209"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "10",
+    "xbox": "elite"
+   },
+   "region_sha256": "09e042cba45b7d1c8348f9b5b2dbe0dac65a0347edcd1ed455f2dc41dc1e03fb"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "0",
+    "xbox": "elite"
+   },
+   "region_sha256": "81d0a2d3ba969c41909447c3c0fab4949eb809c1b9d5ca1783668990dd1a275a"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "stock",
+    "xbox": "elite"
+   },
+   "region_sha256": "ca648565bebb5a5a020e5fd808ccadbd918949481f14950e3daade608dc71f14"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "100",
+    "xbox": "elite-legacy"
+   },
+   "region_sha256": "974b3818385cfd8ea612c428e5bf927b3576f9f7a980f3077be99ae97f5fff14"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "50",
+    "xbox": "elite-legacy"
+   },
+   "region_sha256": "b5ad60e2faac83bb7bed8e08f8e5ea4bdfefd172290c2124145b58789355b492"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "25",
+    "xbox": "elite-legacy"
+   },
+   "region_sha256": "05a6b295b7492fda9d5294f8a651e05f93a6f5756098331679820dd874a7facb"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "10",
+    "xbox": "elite-legacy"
+   },
+   "region_sha256": "ff17a23fe8779542393a382012d434622c7e14ff050044de1da7e40a95d69d15"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "0",
+    "xbox": "elite-legacy"
+   },
+   "region_sha256": "15eb90879e6ea818bd45b1da36a63ca9eab04ffa4155ef00c09ddd3a68d4e136"
+  },
+  {
+   "tweak": "pack",
+   "choices": {
+    "ring": "stock",
+    "xbox": "elite-legacy"
+   },
+   "region_sha256": "bdb664d29cc31818f4551fa9e770cdf4e90714ae704ed4297104fedf5b1cd05c"
+  }
+ ]
+}

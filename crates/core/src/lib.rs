@@ -8,10 +8,13 @@
 pub mod catalog;
 pub mod dongle;
 pub mod firmware;
+pub mod model;
 pub mod names;
 pub mod ops;
 pub mod plan;
 pub mod proto;
+pub mod u2w;
+pub mod u2w_ops;
 
 pub use catalog::{Catalog, Recipe};
 pub use firmware::{Firmware, RecipeError, State};

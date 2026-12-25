@@ -452,6 +452,10 @@ pub async fn apply<L: Link>(
     wrote: &mut bool,
 ) -> Result<(), OpError> {
     check_ranges(lay, plan)?;
+    // The plan may have been made by cable, and the page reconnects to whatever is in update mode: the 2C's dongle and
+    // the Ultimate 2 Wireless show up there with the same 2dc8:3208. Ask before the first erase.
+    let who = boot::identify(l).await;
+    check_device(l, Mode::Boot, who).await?;
     let mut sectors = plan.other_sectors.clone();
     sectors.sort_unstable();
     sectors.dedup();
