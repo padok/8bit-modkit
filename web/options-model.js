@@ -71,7 +71,9 @@ export function optionGroups(s) {
   const name = (key) => {
     const x = slot[key] || { text: "", fits: true, short: null };
     const installed = has ? has.name(key) : null;
-    const next = x.text;   // with the field empty, 8BitDo's: the backend clears a name over cable chosen before too
+    // with the field empty, 8BitDo's (the backend clears a name over cable chosen before too); names chosen per mode
+    // stay until a name is typed (s.keepNames)
+    const next = s.keepNames && typeof installed === "string" ? installed : x.text;
     return { ...row("name", NAME_LABEL[key], installed, next, (v) => v), fits: x.fits !== false, short: x.short || null };
   };
   const shown = (key) => key === "cable_name"
@@ -95,6 +97,12 @@ export function optionGroups(s) {
 optionGroups.empty = "No settings for the chosen tweaks.";
 
 /** The values the install changes, for the review: [{what, from, to}], names in quotes; from is null when nothing was read. */
+/** The one name an install sends: undefined (each mode keeps its name) while names chosen per mode are held and nothing
+ *  was typed; otherwise the field, "" being 8BitDo's names. */
+export function sentName({ value, typed, perMode }) {
+  return perMode && !typed ? undefined : value.trim();
+}
+
 export function reviewChanges(groups) {
   const q = (r, text, v) => (r.kind === "name" && typeof v === "string" ? `“${text}”` : text);
   return groups.flatMap((g) => g.rows.filter((r) => r.kind !== "info" && r.changed)

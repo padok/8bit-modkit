@@ -18,6 +18,7 @@ let shown = { fw: null, busy: false, dongle: false };
 function state() {
   const all = boxes(shown.dongle), name = $("gname").value;
   return { dongle: shown.dongle, fw: shown.fw, name, slots: core.name_preview(name).slots, hold: holdBox().value,
+    keepNames: !!(window.modkitKeepNames && window.modkitKeepNames()),
     on: all.filter((x) => x.checked).map((x) => x.value), titles: Object.fromEntries(all.map((x) => [x.value, titleOf(x)])) };
 }
 

@@ -3,7 +3,7 @@
 // tweaks, each with what is installed and what the install will write. Pure functions, no controller needed.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HOLD_TIMES, parseHold, holdText, holdShown, RUMBLE, rumbleOf, rumbleKeys, optionGroups, reviewChanges } from "../../web/options-model.js";
+import { HOLD_TIMES, parseHold, holdText, holdShown, RUMBLE, rumbleOf, rumbleKeys, optionGroups, reviewChanges, sentName } from "../../web/options-model.js";
 
 const TITLES = { bt_xbox: "Xbox Series X|S controller over Bluetooth", bt_sinput: "SInput gamepad over Bluetooth (experimental)",
   cable_360: "Xbox 360 controller over cable", home_hold: "Home hold time", settings: "Controller settings",
@@ -125,4 +125,16 @@ test("ticking the Xbox 360 cable mode brings its note; the dongle and other twea
   assert.deepEqual(tweakNotes({ dongle: false, on: ["bt_xbox", "cable_360"] }), [{ key: "cable_360", text: CABLE_360_NOTE }]);
   assert.deepEqual(tweakNotes({ dongle: false, on: ["bt_xbox", "settings"] }), []);
   assert.deepEqual(tweakNotes({ dongle: true, on: ["dongle_360"] }), []);
+});
+
+test("names chosen per mode (1.3.1, or one mode before one name) stay until a name is typed (toolkit 22f4c49, modkit-31)", () => {
+  const fw = fwWith(["bt_xbox", "cable_360", "ring_normal"], { bt_xbox: "Couch", cable_360: "Desk (XUSB)" });
+  const kept = groups({ on: ["bt_xbox", "cable_360"], fw, keepNames: true });
+  assert.equal(row(kept, "bt_xbox", "name").next, "Couch");
+  assert.equal(row(kept, "cable_360", "name").next, "Desk (XUSB)");
+  assert.deepEqual(reviewChanges(kept), [], "nothing renamed");
+  assert.equal(sentName({ value: "", typed: false, perMode: true }), undefined, "no one name sent: the core keeps each");
+  assert.equal(sentName({ value: "", typed: true, perMode: true }), "", "emptied by hand: 8BitDo's names");
+  assert.equal(sentName({ value: " Pad ", typed: true, perMode: true }), "Pad");
+  assert.equal(sentName({ value: "Pad", typed: false, perMode: false }), "Pad");
 });

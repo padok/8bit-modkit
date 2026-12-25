@@ -168,6 +168,25 @@ pub fn name_held(held: &BTreeMap<String, Option<String>>) -> Option<String> {
     })
 }
 
+/// Whether the names chosen in the firmware aren't one name with each mode's ending: chosen per mode, as the toolkit's
+/// 1.3.1 or a name for one mode before there was one name left them. The page then keeps them on an update, until a
+/// name is typed (as the toolkit's review fix 22f4c49 keeps 1.3.1's per mode).
+pub fn names_per_mode(held: &BTreeMap<String, Option<String>>) -> bool {
+    let defaults = preview("");
+    let chosen: Vec<(&str, &str)> = SLOTS
+        .iter()
+        .zip(defaults)
+        .filter_map(|((key, _), d)| {
+            let text = held.get(*key)?.as_deref()?;
+            let dongle_stock = crate::u2c_dongle().names.get(*key).map(|n| n.stock.as_str());
+            (text != d.text && Some(text) != dongle_stock).then_some((*key, text))
+        })
+        .collect();
+    let Some(&(k0, t0)) = chosen.first() else { return false };
+    let one = name_from_slot(t0, k0);
+    chosen.iter().any(|&(k, t)| name_for_slot(one, k).as_deref() != Some(t))
+}
+
 fn pad(mut v: Vec<u8>, n: usize) -> Vec<u8> {
     if v.len() < n {
         v.resize(n, 0);
@@ -396,6 +415,26 @@ mod tests {
         let e = check("pad \u{1f3ae}").unwrap_err();
         assert!(e.contains("\u{1f3ae}"), "{e}");
         assert!(check("tab\there").is_err());
+    }
+
+    #[test]
+    fn names_chosen_per_mode_are_not_one_name() {
+        // as 1.3.1 (or a name chosen for one mode before there was one name) left them: an update keeps them
+        let held = |pairs: &[(&str, &str)]| {
+            pairs.iter().map(|(k, v)| (k.to_string(), Some(v.to_string()))).collect::<BTreeMap<_, _>>()
+        };
+        assert!(names_per_mode(&held(&[("bt_xbox", "Couch"), ("cable_360", "Desk (XUSB)")])));
+        assert!(names_per_mode(&held(&[("bt_xbox", "Mariah's 2C")])), "no ending: chosen for that mode");
+        assert!(names_per_mode(&held(&[("bt_sinput", "A (SInput)"), ("cable_name", "B")])));
+        // one name with each mode's ending, or none chosen: not per mode
+        assert!(!names_per_mode(&held(&[("bt_sinput", "Louis's 2C (SInput)"), ("cable_name", "Louis's 2C")])));
+        assert!(!names_per_mode(&held(&[
+            ("bt_sinput", "8BitDo Ultimate 2C (SInput)"),
+            ("cable_360", "Louis's 2C (XUSB)")
+        ])));
+        assert!(!names_per_mode(&held(&[("cable_name", "Desk pad")])));
+        assert!(!names_per_mode(&held(&[("bt_xbox", "8BitDo Ultimate 2C (X/S)"), ("home_hold", "6.0 s")])));
+        assert!(!names_per_mode(&BTreeMap::new()));
     }
 
     #[test]

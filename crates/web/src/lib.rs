@@ -166,6 +166,17 @@ pub fn name_held(held: JsValue) -> Result<Option<String>, JsValue> {
     Ok(modkit_core::names::name_held(&held))
 }
 
+/// Whether the firmware holds names chosen per mode (not one name with each mode's ending): the page keeps them then.
+#[wasm_bindgen]
+pub fn names_per_mode(held: JsValue) -> Result<bool, JsValue> {
+    let held: BTreeMap<String, Option<String>> = if held.is_null() || held.is_undefined() {
+        BTreeMap::new()
+    } else {
+        serde_wasm_bindgen::from_value(held).map_err(|e| err(e.to_string()))?
+    };
+    Ok(modkit_core::names::names_per_mode(&held))
+}
+
 /// 8BitDo's 1.09 bank A out of the user's own firmware file (the .dat 8BitDo's updater downloads) or a bare bank A,
 /// checked by hash. Nothing of 8BitDo's is ever fetched or kept by the page.
 #[wasm_bindgen]

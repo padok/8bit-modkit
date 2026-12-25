@@ -6,6 +6,7 @@ import * as hid from "./hid.js";
 import * as store from "./store.js";
 import * as remind from "./remind.js";
 import * as core from "./pkg/modkit_web.js";
+import { sentName } from "./options-model.js";
 import "./gamepad.js";
 import "./live.js";   // the Live View's buttons (ours)
 
@@ -202,7 +203,10 @@ for (const p of PRESETS) {
 // ---- one name for every mode (ours): each slot gets it with its mode's ending; empty is 8BitDo's own ----
 const gname = $("gname");
 let gnameTyped = false;   // once someone types, a firmware read no longer fills the field
-window.modkitName = () => gname.value.trim();
+let namesPerMode = false;   // the firmware holds names chosen per mode (1.3.1's, or one mode's before one name): kept until typed
+const NAME_NOTE = $("gname-note").textContent, NAME_PLACEHOLDER = gname.placeholder;
+window.modkitName = () => sentName({ value: gname.value, typed: gnameTyped, perMode: namesPerMode });
+window.modkitKeepNames = () => namesPerMode && !gnameTyped;
 const showName = () => {   // each ticked mode's name shows in Settings (options.js); here only whether the name fits
   const p = core.name_preview(gname.value);
   $("gname-error").hidden = !p.error;
@@ -213,7 +217,11 @@ gname.addEventListener("input", () => { gnameTyped = true; showName(); });
 gname.addEventListener("click", (e) => e.stopPropagation());
 window.modkitNameHeld = (fw) => {   // the name the firmware holds, from a name typed here or one chosen per mode before
   if (gnameTyped || !fw || !fw.names) return;
-  gname.value = core.name_held(Object.fromEntries(Object.entries(fw.names).map(([k, n]) => [k, n.held ?? null]))) ?? "";
+  const held = Object.fromEntries(Object.entries(fw.names).map(([k, n]) => [k, n.held ?? null]));
+  namesPerMode = core.names_per_mode(held);
+  gname.value = namesPerMode ? "" : core.name_held(held) ?? "";
+  gname.placeholder = namesPerMode ? "Each mode keeps its own name" : NAME_PLACEHOLDER;
+  $("gname-note").textContent = namesPerMode ? "Each mode has a name chosen for it before, and keeps it. Type a name to give every mode this one, with its ending." : NAME_NOTE;
   showName();
 };
 window.modkitNameBusy = (busy) => { gname.disabled = busy; };

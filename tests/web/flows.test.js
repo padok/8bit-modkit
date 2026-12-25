@@ -200,6 +200,20 @@ test("emptying the one name puts 8BitDo's names back in every mode, the name ove
   assert.equal(st.names.bt_sinput, "8BitDo Ultimate 2C (SInput)");
 });
 
+test("names chosen per mode (as 1.3.1 left them) stay on an update that sends no one name (modkit-31)", needStock, async () => {
+  const sim = await fresh();
+  await backup();
+  const tweaks = ["bt_xbox", "cable_360", "ring_normal"];
+  const inst = await runJob(backend, "/api/patch", { tweaks, names: { bt_xbox: "Couch", cable_360: "Desk (XUSB)" }, base: "backup", write: true });
+  assert.equal(inst.end.type, "done", inst.end.message);
+  let st = core.identify(sim.flash).state;
+  assert.equal(core.names_per_mode(st.names), true);
+  const again = await runJob(backend, "/api/patch", { tweaks: [...tweaks, "settings"], names: {}, base: "backup", write: true });
+  assert.equal(again.end.type, "done", again.end.message);
+  st = core.identify(sim.flash).state;
+  assert.deepEqual([st.names.bt_xbox, st.names.cable_360], ["Couch", "Desk (XUSB)"]);
+});
+
 test("installed experimental tweaks (SInput, Charge only) are listed and counted, as the toolkit does; not installed they aren't (modkit-31)", needStock, async () => {
   const sim = await fresh();
   await backup();
