@@ -188,6 +188,19 @@ test("one name without the Xbox 360 tweak: the name over cable comes with it, al
   }
 });
 
+test("installed experimental tweaks (SInput, Charge only) are listed and counted, as the toolkit does; not installed they aren't (modkit-31)", needStock, async () => {
+  const sim = await fresh();
+  await backup();
+  let tw = (await backend.api("GET", "/api/firmware")).tweaks.map((t) => t.key);
+  assert.ok(!tw.includes("bt_sinput") && !tw.includes("charge_only"), tw.join());
+  const steam = ["bt_sinput", "stick_precision", "ring_normal", "settings", "home_hold", "idle_reconnect", "battery_alerts", "charge_only"];
+  const inst = await runJob(backend, "/api/patch", { tweaks: steam, names: { home_hold: "6.0 s, restart" }, base: "backup", write: true });
+  assert.equal(inst.end.type, "done", inst.end.message);
+  assert.ok(core.identify(sim.flash).state.recipes.includes("charge_only"));
+  const on = (await backend.api("GET", "/api/firmware")).tweaks.filter((t) => t.on).map((t) => t.key);
+  for (const k of ["bt_sinput", "charge_only", "settings", "home_hold", "idle_reconnect", "ring"]) assert.ok(on.includes(k), `${k} in ${on.join()}`);
+});
+
 test("install on a stock file as the base", needStock, async () => {
   const sim = await fresh();
   await backup();

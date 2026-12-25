@@ -131,7 +131,7 @@ async function firmware() {
         unit_backups: here.map((b) => b.name).sort(),
         titles: keys.map((k) => recipe(k).title),
         names: Object.fromEntries(CAT.recipes.filter((r) => r.name).map((r) => [r.key, { label: r.name.label, default: r.name.default, max: r.name.max_len, held: st.names[r.key] }])),
-        tweaks: [...CAT.recipes.filter((r) => core.shown([r.key]).length && r.group !== "ring" && r.key !== "fixes" && !r.experimental)
+        tweaks: [...CAT.recipes.filter((r) => core.shown([r.key]).length && r.group !== "ring" && r.key !== "fixes" && (!r.experimental || keys.includes(r.key)))   // experimental ones when installed, as the toolkit's server
           .map((r) => ({ key: r.key, title: r.title, on: keys.includes(r.key) || (r.group === "idle" && keys.includes("fixes")) })),
           { key: "ring", title: ring[0] || "Home ring: normal", on: ring.length > 0 }],
       };
