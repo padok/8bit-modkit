@@ -27,7 +27,7 @@ fork's modkit branch has to be rebuilt with these commits (and Fork sync re-expo
   adapter (0x6013, also 2dc8:6012 in normal use), the Ultimate 2 Bluetooth (0x600f, 0x6011) and unknown devices are
   refused with a plain text, and no write path exists for the adapter. Older firmware gets "install 1.10 with 8BitDo's
   updater". Two tweaks: **Steam over Bluetooth** (one byte, PnP vendor source 0x12 to 0x02: gyro and the four extra
-  buttons in Steam on Linux) and the **Ultimate 2 pack** (four Bluetooth devices with a mode each, Xbox over Bluetooth
+  buttons in Steam on Linux) and the **Bluetooth pack** (four Bluetooth devices with a mode each, Xbox over Bluetooth
   with a choice of Xbox, mode memory, Home ring level, no advertising when a switched-off controller is plugged in,
   the Steam fix), from sibwase's 8BitDo-Ultimate2-Patcher (MIT, a fork of ClosetPie107's), rebuilt from source and
   byte-identical to its builds (`tools/export_u2w_catalog.py`, `tools/make_u2w_golden.py`, catalog/u2w-NOTICE.md).
