@@ -5,8 +5,9 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-Catalog from padok/8bitdo-ultimate-2c-toolkit, branch modkit, at a963ed0 (arithon v1.3.1 and arithon's main up to 41ab882,
-with our four open pull requests on top).
+Catalog from padok/8bitdo-ultimate-2c-toolkit, local branch pr/charge-only at c18a8c5 (the modkit branch's a963ed0 with
+arithon's review fixes and Charge only on top). Not on the fork yet: `tools/upstream.json` still pins a963ed0, and the
+fork's modkit branch has to be rebuilt with these commits (and Fork sync re-export from it) before this is merged.
 
 ### Added
 
@@ -18,12 +19,28 @@ with our four open pull requests on top).
 - `tools/upstream_watch.py` reports a new arithon release and `--release-check` lists only those; `--mark` records
   the release too and never moves the catalog's pin.
 - CREDITS.md.
+- **Charge only when plugged in while off** (experimental): a switched-off controller that a cable or charger starts
+  only charges, without calling the last host (which wakes a sleeping Steam Deck or computer). Home starts it with
+  Bluetooth, the pair button starts it ready to pair, unplugging turns it off again. A switch under Several Bluetooth
+  devices, off, in no preset. A cable into the Deck or its dock can still wake it. Checked in the toolkit's emulator
+  only; not yet tried on a controller.
 
 ### Changed
 
 - The catalog at a963ed0: the battery alerts' breathing ring as installed before SInput's paddles is recognised
   (older, updated in place). Checked by the toolkit's tests, not yet on hardware.
 - `tools/make_golden.py` writes identified names sorted, so the golden no longer depends on Python's hash seed.
+- arithon's review fixes (toolkit 365a96a, ddb87f6): SInput sends its features reply only once the Bluetooth MTU fits
+  it; with Home hold and restart, star and square count as other input. Installs from 0.1.0 to 0.1.2 with SInput or
+  Home hold are offered an update. Checked by the toolkit's tests and emulator, not yet on hardware.
+- Names (as the toolkit's 22f4c49): names chosen per mode, as 1.3.1 left them, stay on an update until a name is
+  typed; emptying the name puts 8BitDo's back by cable too; a name typed for the controller no longer goes to a dongle
+  plugged in next. Tested against the simulators.
+
+### Fixed
+
+- After an install with SInput (the SteamOS preset), the firmware summary left SInput out of its count and of Show
+  Details. An installed experimental tweak is listed now, as the toolkit's server does.
 
 
 ## [0.1.2] - 2026-12-23

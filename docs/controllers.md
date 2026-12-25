@@ -29,6 +29,12 @@ It is off unless you tick it, and no preset turns it on: an Xbox 360 pad isn't a
 it the Tuning tab can't reach the controller by cable. To tune it later, install again without this tweak. Without it
 the controller keeps 8BitDo's cable mode, and a name you choose still applies there.
 
+**Charge only when plugged in while off** (experimental, not yet tried on a controller): a switched-off controller turns
+itself on when a cable or charger is plugged in, and in the Bluetooth position it then calls the last host, which wakes
+a sleeping Steam Deck or computer. With this tweak such a start only charges. Press Home to start it with Bluetooth;
+hold the pair button to start it ready to pair; unplug it and it turns off again. A cable into the Steam Deck or its
+dock can still wake the Deck (USB wake), which this doesn't change. Off by default and in no preset.
+
 ## The dongle (2.4 GHz)
 
 - **Xbox 360 controller over 2.4 GHz**: the dongle appears as an Xbox 360 pad, with your name.
@@ -39,7 +45,8 @@ the controller keeps 8BitDo's cable mode, and a name you choose still applies th
 
 One name of your own goes into every mode, with the mode's ending: "(SInput)", "(X/S)" over Bluetooth, "(XUSB)" by
 cable, "(2.4G)" and "(D-input)" on the dongle. Over Bluetooth the room is the tightest: up to 18 bytes (letters
-outside ASCII take two or more). Empty means 8BitDo's names.
+outside ASCII take two or more). Empty means 8BitDo's names. Names chosen for each mode on their own before (the
+toolkit 1.3.1 does that) stay when you update, until you type a name.
 
 ## Presets
 
