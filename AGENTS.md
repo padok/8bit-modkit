@@ -36,14 +36,14 @@ exception: they must stay identical to the toolkit's builds (the golden tests ch
 
 | Path | What |
 |---|---|
-| `crates/core` | modkit-core: catalog, building and identifying firmware (`firmware.rs`), planning (`plan.rs`), names, the controller and dongle protocols over any HID link (`proto.rs`, `ops.rs`, `dongle.rs`). No I/O of its own. |
+| `crates/core` | modkit-core: catalog, building and identifying firmware (`firmware.rs`), planning (`plan.rs`), names, the controller and dongle protocols over any HID link (`proto.rs`, `ops.rs`, `dongle.rs`), the models and which device answers in update mode (`model.rs`), the Ultimate 2 Wireless, experimental (`u2w.rs`, `u2w_ops.rs`). No I/O of its own. |
 | `crates/core/tests` | golden (against the toolkit, needs stock), sim (simulated devices), synthetic, catalog_clean (no stock bytes) |
 | `crates/web` | modkit-web: WebAssembly bindings for the page |
-| `catalog/` | `u2c.json`, `u2c-dongle.json`: the recipes, exported from the toolkit |
+| `catalog/` | `u2c.json`, `u2c-dongle.json`: the recipes, exported from the toolkit; `u2w.json` (+ `u2w-NOTICE.md`): the Ultimate 2 Wireless's, from sibwase's patcher via `tools/export_u2w_catalog.py` (never by hand) |
 | `web/` | the site: `main.js` starts it, `backend.js` answers the page's calls, `hid.js` WebHID, `store.js` backups (IndexedDB), `remind.js` save reminders, `live.js` the Live View buttons, `glyphs/` their glyphs (Kenney, CC0), `modkit.css`; `dev/` local-only simulators |
 | `tests/web` | node tests of the page's flows, store, page and HID lock |
 | `tests/tools` | Python tests of the tools (no network) |
-| `tools/` | `build_web.py` (wasm), `adapt_page.py`, `build_site.py` (the Pages folder, scanned), `export_catalog.py`, `make_golden.py`, `make_dongle_golden.py`, `import_glyphs.py`, `serve.py`, `upstream_watch.py` (what's new in the repos we take from, `upstream.json`), `fork_sync.py` (the catalog's pin), `rebuild_modkit_branch.sh` (the toolkit fork's `modkit` branch) |
+| `tools/` | `build_web.py` (wasm), `adapt_page.py`, `build_site.py` (the Pages folder, scanned), `export_catalog.py`, `make_golden.py`, `make_dongle_golden.py`, `export_u2w_catalog.py` + `make_u2w_golden.py` (Ultimate 2 Wireless, with `u2w_ref.py`), `import_glyphs.py`, `serve.py`, `upstream_watch.py` (what's new in the repos we take from, `upstream.json`), `fork_sync.py` (the catalog's pin), `rebuild_modkit_branch.sh` (the toolkit fork's `modkit` branch) |
 | `docs/` | owner docs: recovery, controllers, FAQ |
 
 ## Build and test (as CI runs them)

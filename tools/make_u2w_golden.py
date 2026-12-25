@@ -19,5 +19,5 @@ gold = {
     "stock_image_sha256": ref.sha(stock),
     "builds": [{"tweak": b["tweak"], "choices": b["choices"], "region_sha256": ref.sha(b["region"])} for b in ref.builds(sys.argv[1], stock)],
 }
-Path(sys.argv[3]).write_text(json.dumps(gold, indent=1) + "\n")
+Path(sys.argv[3]).write_text(json.dumps(gold, indent=1) + "\n", newline="\n")
 print(f"wrote {sys.argv[3]}: {len(gold['builds'])} builds")

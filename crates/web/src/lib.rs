@@ -511,3 +511,178 @@ pub async fn app_battery(link: JsValue) -> JsValue {
         &json!({"percent": r[2], "mv": r[3] as u16 | (r[4] as u16) << 8, "full": full, "external": external, "charging": external && !full}),
     )
 }
+
+// ---- the models, and the Ultimate 2 Wireless (experimental) ----
+
+/// The controllers this app knows: id, name, experimental, and their USB modes (for the WebHID filters).
+#[wasm_bindgen]
+pub fn models() -> JsValue {
+    let v: Vec<Value> = modkit_core::model::models()
+        .iter()
+        .map(|m| {
+            let usb: Vec<Value> = m
+                .usb
+                .iter()
+                .map(|u| json!({"mode": u.mode, "vendorId": u.vendor_id, "productId": u.product_id, "usagePage": u.usage_page}))
+                .collect();
+            json!({"id": m.id, "name": m.name, "experimental": m.experimental, "bootIdentity": m.boot_identity, "usb": usb})
+        })
+        .collect();
+    to_js(&v)
+}
+
+/// The plain text for a device this app refuses in normal mode (the Ultimate 2's adapter, an Ultimate 2 Bluetooth), or
+/// null.
+#[wasm_bindgen]
+pub fn refused_device(vendor_id: u16, product_id: u16) -> Option<String> {
+    modkit_core::model::refused_normal(vendor_id, product_id).map(String::from)
+}
+
+/// What answers in update mode: "u2c", "u2c-dongle" or "u2w"; anything else throws the text to show.
+#[wasm_bindgen]
+pub async fn boot_device(link: JsValue) -> Result<String, JsValue> {
+    use modkit_core::model::BootDevice;
+    match modkit_core::model::boot_device(proto::boot::identify(&mut JsLink(link)).await).map_err(err)? {
+        BootDevice::U2c => Ok("u2c".into()),
+        BootDevice::U2cDongle => Ok("u2c-dongle".into()),
+        BootDevice::U2w => Ok("u2w".into()),
+    }
+}
+
+/// The Ultimate 2 Wireless's tweaks for the page: key, title, help, what each includes, who made it, and its choices.
+#[wasm_bindgen]
+pub fn u2w_catalog() -> JsValue {
+    let c = modkit_core::u2w::catalog();
+    let tweaks: Vec<Value> = c
+        .tweaks
+        .iter()
+        .map(|t| {
+            let choices: Vec<Value> = t
+                .choices
+                .iter()
+                .map(|ch| {
+                    let options: Vec<Value> = ch.options.iter().map(|o| json!({"key": o.key, "title": o.title})).collect();
+                    json!({"key": ch.key, "title": ch.title, "help": ch.help, "default": ch.default, "options": options})
+                })
+                .collect();
+            json!({"key": t.key, "title": t.title, "help": t.help, "includes": t.includes, "source": t.source, "choices": choices})
+        })
+        .collect();
+    to_js(&json!({"version": c.stock.version, "tweaks": tweaks, "sources": c.sources}))
+}
+
+/// 8BitDo's 1.10 image out of the user's own file (the .dat, or a bare image), checked by hash.
+#[wasm_bindgen]
+pub fn u2w_stock_from_file(data: &[u8]) -> Result<Uint8Array, JsValue> {
+    let c = modkit_core::u2w::catalog();
+    let img =
+        if data.len() == modkit_core::u2w::IMAGE_SIZE { data.to_vec() } else { c.stock_from_dat(data).map_err(err)? };
+    if !c.is_stock(&img) {
+        return Err(err(
+            "This file isn't 8BitDo's firmware 1.10 for the Ultimate 2 Wireless: its checksum is different.",
+        ));
+    }
+    Ok(Uint8Array::from(img.as_slice()))
+}
+
+fn u2w_state_json(s: &modkit_core::u2w::State) -> Value {
+    use modkit_core::u2w::State;
+    match s {
+        State::Stock => json!({"state": "stock"}),
+        State::Build(p) => json!({"state": "build", "tweak": p.tweak, "choices": p.choices}),
+        State::Older(v) => json!({"state": "older", "version": v, "text": modkit_core::u2w::older_text(*v)}),
+        State::Other(v) => json!({"state": "other", "version": v}),
+        State::Broken(t) => json!({"state": "broken", "text": t}),
+    }
+}
+
+/// What a region (a backup, or one just read) holds.
+#[wasm_bindgen]
+pub fn u2w_what(region: &[u8]) -> JsValue {
+    to_js(&u2w_state_json(&modkit_core::u2w::catalog().what(region)))
+}
+
+/// In update mode: what the controller has ({state, ...}) and its region.
+#[wasm_bindgen]
+pub async fn u2w_read(link: JsValue, progress: JsValue) -> Result<JsValue, JsValue> {
+    let mut pf = progress_fn(&progress);
+    let (s, r) = modkit_core::u2w_ops::read_firmware(&mut JsLink(link), modkit_core::u2w::catalog(), &mut pf)
+        .await
+        .map_err(|e| err(e.0))?;
+    let v = to_js(&u2w_state_json(&s));
+    let _ = Reflect::set(&v, &"region".into(), &Uint8Array::from(r.as_slice()));
+    Ok(v)
+}
+
+/// In update mode: the backup (the region, read twice).
+#[wasm_bindgen]
+pub async fn u2w_backup(link: JsValue, progress: JsValue) -> Result<Uint8Array, JsValue> {
+    let mut pf = progress_fn(&progress);
+    let b = modkit_core::u2w_ops::backup(&mut JsLink(link), &mut pf).await.map_err(|e| err(e.0))?;
+    Ok(Uint8Array::from(b.as_slice()))
+}
+
+#[wasm_bindgen]
+pub struct U2wPlan(modkit_core::u2w_ops::Plan);
+
+#[wasm_bindgen]
+impl U2wPlan {
+    #[wasm_bindgen(getter)]
+    pub fn summary(&self) -> String {
+        self.0.summary.clone()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn sectors(&self) -> usize {
+        self.0.sectors.len()
+    }
+}
+
+/// Plan an install: stock is the user's own 1.10 image, backup this controller's backup as it is now, choices an object
+/// of choice key to option key (missing ones take the default).
+#[wasm_bindgen]
+pub async fn u2w_plan_install(
+    link: JsValue,
+    stock: Vec<u8>,
+    tweak: String,
+    choices: JsValue,
+    backup: Vec<u8>,
+    progress: JsValue,
+) -> Result<U2wPlan, JsValue> {
+    let pick = modkit_core::u2w::Pick { tweak, choices: names(choices)? };
+    let mut pf = progress_fn(&progress);
+    let p = modkit_core::u2w_ops::plan_install(
+        &mut JsLink(link),
+        modkit_core::u2w::catalog(),
+        &stock,
+        &pick,
+        &backup,
+        &mut pf,
+    )
+    .await
+    .map_err(|e| err(e.0))?;
+    Ok(U2wPlan(p))
+}
+
+/// Plan a restore from a backup (a region) or 8BitDo's 1.10 (its image).
+#[wasm_bindgen]
+pub async fn u2w_plan_restore(link: JsValue, source: Vec<u8>, progress: JsValue) -> Result<U2wPlan, JsValue> {
+    let mut pf = progress_fn(&progress);
+    let p = modkit_core::u2w_ops::plan_restore(&mut JsLink(link), modkit_core::u2w::catalog(), &source, &mut pf)
+        .await
+        .map_err(|e| err(e.0))?;
+    Ok(U2wPlan(p))
+}
+
+/// Write a plan. A failure throws an Error whose `wrote` says whether anything was erased.
+#[wasm_bindgen]
+pub async fn u2w_apply(link: JsValue, plan: &U2wPlan, progress: JsValue) -> Result<(), JsValue> {
+    let mut wrote = false;
+    let mut pf = progress_fn(&progress);
+    let r =
+        modkit_core::u2w_ops::apply(&mut JsLink(link), modkit_core::u2w::catalog(), &plan.0, &mut pf, &mut wrote).await;
+    r.map_err(|e| {
+        let e2 = err(e.0);
+        let _ = Reflect::set(&e2, &"wrote".into(), &wrote.into());
+        e2
+    })
+}

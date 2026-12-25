@@ -215,7 +215,7 @@ def main() -> None:
         "builds": builds,
         "sources": srcs,
     }
-    out.write_text(json.dumps(cat, indent=1) + "\n")
+    out.write_text(json.dumps(cat, indent=1) + "\n", newline="\n")
     notice = ["# Third-party notices for catalog/u2w.json", "",
               "The Ultimate 2 Wireless's Bluetooth pack is ClosetPie107's custom firmware in sibwase's version, compiled from",
               "their sources (the catalog holds the compiled bytes, minus every run that is 8BitDo's, which comes from your own",
@@ -223,7 +223,7 @@ def main() -> None:
     for name, repo in (("sibwase/8BitDo-Ultimate2-Patcher", patcher), ("ClosetPie107/8bitdo-u2w-custom-firmware", None)):
         lic = (repo / "LICENSE").read_text() if repo else (patcher.parent / "closetpie" / "LICENSE").read_text()
         notice += [f"## {name}", "", "```", lic.strip(), "```", ""]
-    (out.parent / "u2w-NOTICE.md").write_text("\n".join(notice))
+    (out.parent / "u2w-NOTICE.md").write_text("\n".join(notice), newline="\n")
     n_hex = sum(len(p) // 2 for t in (steam, pack) for e in t["edits"] for p in e["bytes"] if isinstance(p, str))
     n_copy = sum(p["len"] for t in (steam, pack) for e in t["edits"] for p in e["bytes"] if not isinstance(p, str))
     print(f"wrote {out}: {len(builds)} builds, base edits {len(pack['edits'])}, hex {n_hex} B, copy steps {n_copy} B")

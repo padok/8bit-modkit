@@ -18,6 +18,21 @@ fork's modkit branch has to be rebuilt with these commits (and Fork sync re-expo
   fails); it never merges. A new arithon release opens an issue. See docs/fork-sync.md.
 - `tools/upstream_watch.py` reports a new arithon release and `--release-check` lists only those; `--mark` records
   the release too and never moves the catalog's pin.
+- **8BitDo Ultimate 2 Wireless (experimental), core and simulator only; the page follows.** A model record in the
+  core (the 2C first, unchanged). The Ultimate 2 is handled only in update mode (LB + RB while plugging in, its
+  bootloader answers 0x6012) and only on 8BitDo's firmware 1.10: back up (the firmware area 0x5000-0x29000, read
+  twice), install, restore. The bootloader below 0x5000 and the co-processor part are never written; the header
+  sector is erased first and written last; every sector is read back. Before any write the bootloader's identity and
+  hash are asked: a 2C build or backup never reaches an Ultimate 2 and the reverse; the 2C's dongle, the Ultimate 2's
+  adapter (0x6013, also 2dc8:6012 in normal use), the Ultimate 2 Bluetooth (0x600f, 0x6011) and unknown devices are
+  refused with a plain text, and no write path exists for the adapter. Older firmware gets "install 1.10 with 8BitDo's
+  updater". Two tweaks: **Steam over Bluetooth** (one byte, PnP vendor source 0x12 to 0x02: gyro and the four extra
+  buttons in Steam on Linux) and the **Ultimate 2 pack** (four Bluetooth devices with a mode each, Xbox over Bluetooth
+  with a choice of Xbox, mode memory, Home ring level, no advertising when a switched-off controller is plugged in,
+  the Steam fix), from sibwase's 8BitDo-Ultimate2-Patcher (MIT, a fork of ClosetPie107's), rebuilt from source and
+  byte-identical to its builds (`tools/export_u2w_catalog.py`, `tools/make_u2w_golden.py`, catalog/u2w-NOTICE.md).
+  The 2C's `apply` now also asks the bootloader's identity before its first erase. **Not tested on hardware.**
+- `tools/build_site.py` also scans against `MODKIT_U2W_STOCK` (your own Ultimate 2 Wireless 1.10 .dat).
 - CREDITS.md.
 - **Charge only when plugged in while off** (experimental): a switched-off controller that a cable or charger starts
   only charges, without calling the last host (which wakes a sleeping Steam Deck or computer). Home starts it with

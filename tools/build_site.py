@@ -7,7 +7,8 @@
 
 Only the page's own files are copied (an allowlist: HTML, JS, CSS, the WebAssembly); never web/dev/ (the simulator,
 your local stock), web/upstream/ (the toolkit's page this one is made from), *.local, firmware or backups. With your own
-stock in MODKIT_STOCK_PAYLOAD (controller 1.09 bank A) or MODKIT_DONGLE_STOCK (dongle backup), every file is also
+stock in MODKIT_STOCK_PAYLOAD (controller 1.09 bank A), MODKIT_DONGLE_STOCK (dongle backup) or MODKIT_U2W_STOCK
+(8BitDo's Ultimate 2 Wireless 1.10 .dat), every file is also
 scanned for any 64 bytes in a row of it, raw or as hex; a hit fails the build. CI runs the same script.
 """
 import binascii
@@ -40,6 +41,8 @@ def windows(path):
         data = data[0x1C:]
     if len(data) == 0x20000:   # a dongle backup: its bank A
         data = data[0x6000:0x10000]
+    if len(data) == 0x23800 + 0x1C:   # the Ultimate 2 Wireless's .dat: its image follows the same header
+        data = data[0x1C:]
     return {data[i:i + WINDOW] for i in range(len(data) - WINDOW + 1) if len(set(data[i:i + WINDOW])) > 2}
 
 
@@ -55,7 +58,8 @@ def hits(data, stock):
 
 
 def stocks():
-    return [(k, windows(os.environ[k])) for k in ("MODKIT_STOCK_PAYLOAD", "MODKIT_DONGLE_STOCK") if os.environ.get(k)]
+    keys = ("MODKIT_STOCK_PAYLOAD", "MODKIT_DONGLE_STOCK", "MODKIT_U2W_STOCK")
+    return [(k, windows(os.environ[k])) for k in keys if os.environ.get(k)]
 
 
 def scan(paths):
