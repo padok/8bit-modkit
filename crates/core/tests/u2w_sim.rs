@@ -281,6 +281,24 @@ fn a_pending_or_damaged_update_record_stops_every_write() {
 }
 
 #[test]
+fn the_bootloader_check_reads_only_and_names_its_hash() {
+    let (cat, img, boot) = u2w_synthetic(17);
+    let mut d = u2w(&boot, &img);
+    let (sha, known) = run(u2w_ops::bootloader(&mut d, &cat)).unwrap();
+    assert_eq!(sha, modkit_core::u2w::sha256_hex(&boot[..APP_START as usize]));
+    assert!(known);
+    let mut other = boot.clone();
+    other[0x100] ^= 1;
+    let mut d2 = u2w(&other, &img);
+    let (sha2, known2) = run(u2w_ops::bootloader(&mut d2, &cat)).unwrap();
+    assert!(!known2 && sha2 != sha);
+    assert_eq!(d.writes() + d2.writes(), 0);
+    let mut c = u2w(&boot, &img);
+    c.identity = Some(0x301B);
+    assert!(run(u2w_ops::bootloader(&mut c, &cat)).is_err());
+}
+
+#[test]
 fn an_unknown_bootloader_stops_every_write() {
     let (cat, img, boot) = u2w_synthetic(7);
     let mut other = boot.clone();

@@ -61,6 +61,15 @@ pub async fn read_firmware<L: Link>(
     Ok((cat.what(&r), r))
 }
 
+/// The bootloader's SHA-256 (0-0x5000, read only) and whether it is one this app writes with. Nothing is written.
+pub async fn bootloader<L: Link>(l: &mut L, cat: &U2wCatalog) -> Result<(String, bool), OpError> {
+    check_device(l).await?;
+    let bl = boot::read(l, 0, BOOT_END as usize, &mut |_, _| {}).await.map_err(nothing_written)?;
+    let sha = sha256_hex(&bl);
+    let known = cat.bootloader_sha256.contains(&sha);
+    Ok((sha, known))
+}
+
 /// The backup: the region 0x5000-0x29000, read twice. That is everything this app ever writes, so it restores everything
 /// this app can change. The pairing records (0x6e000 and up) and the pack's settings (0x2b000, 0x2c000) aren't in it.
 pub async fn backup<L: Link>(l: &mut L, progress: Progress<'_>) -> Result<Vec<u8>, OpError> {

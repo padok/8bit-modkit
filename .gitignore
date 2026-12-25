@@ -4,3 +4,5 @@
 /out
 __pycache__/
 _site/
+/web/pkg-u2w
+/web/pkg-sim

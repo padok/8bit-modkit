@@ -52,13 +52,20 @@ exception: they must stay identical to the toolkit's builds (the golden tests ch
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy -p modkit-web --target wasm32-unknown-unknown -- -D warnings
+cargo clippy -p modkit-web --target wasm32-unknown-unknown --features sim -- -D warnings
 cargo test --workspace --exclude modkit-web
 python tools/build_web.py                       # needs wasm-bindgen-cli 0.2.130
+python tools/build_web.py --sim                 # web/pkg-sim: the Ultimate 2 Wireless on, for the node tests only
 python tools/adapt_page.py && git diff --exit-code -- web/index.html web/app.js
 node --test "tests/web/**/*.test.js"            # node 26
 python -m unittest discover -s tests/tools
 python tools/build_site.py                      # _site/, what Pages publishes
 ```
+
+The Ultimate 2 Wireless is experimental and switched off in the normal build (web/pkg: CI's site, Pages, a release); the
+core refuses it there. `build_web.py --u2w` (web/pkg-u2w) turns it on for a test version only, with
+`build_site.py <out> --u2w`; `--sim` (web/pkg-sim) also accepts the simulator's made-up bootloader, for the node tests,
+and `build_site.py` refuses it. No URL parameter or stored setting turns it on.
 
 Rust comes from `rust-toolchain.toml`. `MODKIT_NO_STOCK=1` runs the tests as CI does without the stock secrets.
 Work test-first: a failing test before each behaviour change.

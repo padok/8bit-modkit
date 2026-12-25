@@ -34,8 +34,11 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo clippy -p modkit-web --target wasm32-unknown-unknown -- -D warnings
+      - run: cargo clippy -p modkit-web --target wasm32-unknown-unknown --features sim -- -D warnings
       - run: cargo test --workspace --exclude modkit-web
       - run: python3 tools/build_web.py
+      - name: The simulator's build (Ultimate 2 Wireless on, for the node tests only; never a site)
+        run: python3 tools/build_web.py --sim
       - name: The page is as tools/adapt_page.py makes it from web/upstream
         run: python3 tools/adapt_page.py && git diff --exit-code -- web/index.html web/app.js
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Makes the folder GitHub Pages publishes, from web/ (build web/pkg first: tools/build_web.py), and checks it.
 
-    python3 tools/build_site.py [out folder, default _site]
+    python3 tools/build_site.py [out folder, default _site] [--u2w]
     python3 tools/build_site.py --scan <files or folders>      (the release's check; needs the stock)
 
 Only the page's own files are copied (an allowlist: HTML, JS, CSS, the WebAssembly); never web/dev/ (the simulator,
@@ -10,6 +10,9 @@ your local stock), web/upstream/ (the toolkit's page this one is made from), *.l
 stock in MODKIT_STOCK_PAYLOAD (controller 1.09 bank A), MODKIT_DONGLE_STOCK (dongle backup) or MODKIT_U2W_STOCK
 (8BitDo's Ultimate 2 Wireless 1.10 .dat), every file is also
 scanned for any 64 bytes in a row of it, raw or as hex; a hit fails the build. CI runs the same script.
+
+The site takes web/pkg/, the normal build, with the Ultimate 2 Wireless switched off. --u2w takes web/pkg-u2w/ in its
+place (tools/build_web.py --u2w), for a test version only; never for Pages or a release.
 """
 import binascii
 import os
@@ -21,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 KEEP = {".html", ".js", ".css", ".wasm", ".svg", ".png", ".ico", ".webmanifest", ".txt"}
-NEVER_DIRS = {"dev", "upstream"}
+NEVER_DIRS = {"dev", "upstream", "pkg-u2w", "pkg-sim"}
 WINDOW = 64
 
 
@@ -78,14 +81,31 @@ def scan(paths):
 def main():
     if sys.argv[1:2] == ["--scan"]:
         return scan(sys.argv[2:])
-    out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "_site"
-    if not (WEB / "pkg" / "modkit_web_bg.wasm").exists():
-        sys.exit("web/pkg is missing: run tools/build_web.py first")
+    args = sys.argv[1:]
+    u2w = "--u2w" in args
+    args = [a for a in args if a != "--u2w"]
+    out = Path(args[0]) if args else ROOT / "_site"
+    pkg = WEB / ("pkg-u2w" if u2w else "pkg")
+    if not (pkg / "modkit_web_bg.wasm").exists():
+        sys.exit(f"web/{pkg.name} is missing: run tools/build_web.py{' --u2w' if u2w else ''} first")
     if out.exists():
         shutil.rmtree(out)
     for p, rel in files():
+        if u2w and rel.parts[0] == "pkg":
+            continue
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(p, out / rel)
+    if u2w:
+        for p in sorted(pkg.rglob("*")):
+            if p.is_file() and p.suffix.lower() in KEEP:
+                (out / "pkg" / p.relative_to(pkg)).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(p, out / "pkg" / p.relative_to(pkg))
+    # the switch is in the WebAssembly: the normal site must carry the build without the Ultimate 2 Wireless
+    wasm = (out / "pkg" / "modkit_web_bg.wasm").read_bytes()
+    if b"sim-boot" in wasm:
+        sys.exit("pkg/ is the simulator's build (tools/build_web.py --sim): never for a site")
+    if (b"u2w-on" in wasm) != u2w:
+        sys.exit(f"pkg/ is {'not ' if u2w else ''}the build with the Ultimate 2 Wireless: run tools/build_web.py{' --u2w' if u2w else ''}")
     listed = sorted(str(p.relative_to(out)).replace(os.sep, "/") for p in out.rglob("*") if p.is_file())
     bad = [n for n in listed if n.split("/")[0] in NEVER_DIRS or n.endswith((".local", ".bin", ".dat"))]
     if bad:

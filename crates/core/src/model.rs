@@ -115,6 +115,43 @@ pub fn refused_normal(vendor_id: u16, product_id: u16) -> Option<&'static str> {
     }
 }
 
+// ---- what a build offers ----
+//
+// The Ultimate 2 Wireless is experimental and off in the normal build (CI, Pages, a release); one build switch of the page's
+// WebAssembly turns it on, for a test version only (crates/web, feature `u2w`). Nothing at run time turns it on.
+
+/// An Ultimate 2 Wireless in update mode, in a build without it.
+pub const U2W_OFF_TEXT: &str = "This is the 8BitDo Ultimate 2 Wireless. This version of 8bit-modkit doesn't support it yet, so nothing was read from it or written to it. Unplug it: it starts as usual next time.";
+/// 2dc8:6012 in normal use (the controller through its adapter or over Bluetooth, or the adapter itself), in a build
+/// without it.
+pub const U2W_OFF_TEXT_NORMAL: &str = "This is the 8BitDo Ultimate 2 Wireless or its 2.4 GHz adapter. This version of 8bit-modkit doesn't support it yet, so nothing was read from it or written to it.";
+
+/// The device in update mode, as this build treats it.
+pub fn boot_device_in(identity: Option<u16>, u2w: bool) -> Result<BootDevice, String> {
+    match boot_device(identity)? {
+        BootDevice::U2w if !u2w => Err(U2W_OFF_TEXT.into()),
+        d => Ok(d),
+    }
+}
+
+/// A device in normal mode that this build refuses, with the reason.
+pub fn refused_normal_in(vendor_id: u16, product_id: u16, u2w: bool) -> Option<&'static str> {
+    if !u2w && vendor_id == VID && (product_id == U2W_ID || product_id == U2W_ADAPTER_ID) {
+        return Some(U2W_OFF_TEXT_NORMAL);
+    }
+    refused_normal(vendor_id, product_id)
+}
+
+/// The models this build offers.
+pub fn models_in(u2w: bool) -> Vec<&'static Model> {
+    models().iter().filter(|m| u2w || m.id != U2W.id).collect()
+}
+
+/// The normal-mode IDs the page's device chooser also lists, only so that someone who picks one is told why it can't be
+/// used. They are never opened.
+pub const REFUSED_USB: &[(u16, u16)] =
+    &[(VID, U2W_ID), (VID, U2W_ADAPTER_ID), (VID, U2_BLUETOOTH_IDS[0]), (VID, U2_BLUETOOTH_IDS[1])];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,5 +202,31 @@ mod tests {
         assert_eq!(refused_normal(0x2DC8, 0x310A), None);
         assert_eq!(refused_normal(0x2DC8, 0x3208), None);
         assert_eq!(refused_normal(0x045E, 0x6012), None);
+    }
+
+    #[test]
+    fn a_build_without_the_ultimate_2_refuses_it_in_every_mode_and_offers_only_the_2c() {
+        assert_eq!(boot_device_in(Some(0x6012), false).unwrap_err(), U2W_OFF_TEXT);
+        assert_eq!(boot_device_in(Some(0x6012), true), Ok(BootDevice::U2w));
+        for on in [false, true] {
+            assert_eq!(boot_device_in(Some(0x301B), on), Ok(BootDevice::U2c));
+            assert_eq!(boot_device_in(None, on), Ok(BootDevice::U2c));
+            assert_eq!(boot_device_in(Some(0x301C), on), Ok(BootDevice::U2cDongle));
+            assert!(boot_device_in(Some(0x6013), on).unwrap_err().contains("adapter"));
+        }
+        assert_eq!(refused_normal_in(0x2DC8, 0x6012, false), Some(U2W_OFF_TEXT_NORMAL));
+        assert_eq!(refused_normal_in(0x2DC8, 0x6012, true), refused_normal(0x2DC8, 0x6012));
+        assert_eq!(refused_normal_in(0x2DC8, 0x310A, false), None);
+        assert_eq!(models_in(false), vec![&U2C]);
+        assert_eq!(models_in(true), vec![&U2C, &U2W]);
+        assert!(U2W_OFF_TEXT.contains("nothing was read from it or written to it"));
+    }
+
+    #[test]
+    fn the_chooser_lists_every_refused_normal_mode_id() {
+        for (v, p) in REFUSED_USB {
+            assert!(refused_normal_in(*v, *p, false).is_some() && refused_normal_in(*v, *p, true).is_some());
+        }
+        assert_eq!(REFUSED_USB.len(), 4);
     }
 }
