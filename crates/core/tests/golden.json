@@ -128,7 +128,7 @@
     "battery_table"
    ],
    "names": {},
-   "sha256": "9e2abf6b979fffdf9f65d23e83424bebb8319c76bab07a76bd8eda6d38f83bce",
+   "sha256": "29cf073d228b8711b40522a319726d4f6f328ae6b088d42c8630057c927110d9",
    "identify": {
     "known": true,
     "recipes": [
@@ -172,7 +172,7 @@
     "home_hold": "6.0 s, restart",
     "bt_sinput": "Steam's 2C"
    },
-   "sha256": "387434f4e6a4fc4a3478541b4720e8153c79d9b6cae6bf26e03b846a0fbdeca3",
+   "sha256": "2860da25c6a5e7b467c3d928080ece737fb510cb3a0b91a0d4876a1e0f789e67",
    "identify": {
     "known": true,
     "recipes": [
@@ -215,7 +215,7 @@
     "battery_log"
    ],
    "names": {},
-   "sha256": "ceaf8b461ff5c4ba96fd74c641ae85d452d66e34c54b3760351d688319672f9a",
+   "sha256": "2fb892c72587ef54ae50505808a123bea30143d1e25383304da7c43cf81b1f31",
    "identify": {
     "known": true,
     "recipes": [
@@ -399,7 +399,7 @@
     "bt_sinput": "Jürgen’s 2C (SInput)",
     "cable_360": "Jürgen’s 2C (XUSB)"
    },
-   "sha256": "9d7ac155d607c6c0a3172c15b1195c5ffece0c147bbc180a09ef34cd9290a61a",
+   "sha256": "62ce44b8eb2c36d254a3412184a93395bcd835fc9ba90618cd91a9bdcab74e20",
    "identify": {
     "known": true,
     "recipes": [
@@ -501,7 +501,7 @@
     "bt_sinput": "Jürgen’s 2C (SInput)",
     "cable_name": "Jürgen’s 2C"
    },
-   "sha256": "63a712213042948d54fef2009021dde1bededc6d4b4a3232ce466e9b7be2feed",
+   "sha256": "3ccf170d391a20ee3a0bf648fc7e315f5b485a1b72a41f59dbb16902a1dca839",
    "identify": {
     "known": true,
     "recipes": [
@@ -544,6 +544,99 @@
     "outdated": false,
     "older": false,
     "names": {}
+   }
+  },
+  {
+   "chosen": [
+    "bt_sinput",
+    "stick_precision",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "idle_reconnect",
+    "battery_alerts",
+    "charge_only"
+   ],
+   "keys": [
+    "bt_sinput",
+    "stick_precision",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "idle_reconnect",
+    "battery_alerts",
+    "charge_only",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {
+    "home_hold": "6.0 s, restart"
+   },
+   "sha256": "dbd34d1970282ad3052ecb9b7f9ab78178cca797ef84c71efa379b90e3591575",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_alerts",
+     "battery_table",
+     "ble_interval",
+     "bt_sinput",
+     "charge_only",
+     "home_hold",
+     "idle_reconnect",
+     "ota_block",
+     "ring_normal",
+     "settings",
+     "stick_precision"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_sinput": "8BitDo Ultimate 2C (SInput)",
+     "home_hold": "6.0 s, restart"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_xbox",
+    "ring_1",
+    "multi_host",
+    "idle_sticks",
+    "idle_reconnect",
+    "charge_only"
+   ],
+   "keys": [
+    "bt_xbox",
+    "ring_1",
+    "multi_host",
+    "fixes",
+    "charge_only",
+    "ota_block",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon"
+   ],
+   "names": {},
+   "sha256": "d03a01862dc3ad6d29ee08de96ac6f985b88f88fe6630d20e61cca8504100f33",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_plain_icon",
+     "bt_xbox",
+     "charge_only",
+     "fixes",
+     "multi_host",
+     "ota_block",
+     "ring_1"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "8BitDo Ultimate 2C (X/S)"
+    }
    }
   }
  ],
@@ -589,6 +682,13 @@
     "cable_360": " x"
    },
    "error": "The name over cable must be 1 to 38 characters of letters, digits, spaces and punctuation, without spaces at either end."
+  },
+  {
+   "keys": [
+    "charge_only"
+   ],
+   "names": {},
+   "error": "charge_only needs ota_block"
   },
   {
    "keys": [

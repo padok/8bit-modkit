@@ -35,6 +35,9 @@ CASES = [
     (["bt_xbox", "cable_name"], {"bt_xbox": "Mariah's 2C (X/S)", "cable_name": "Mariah's 2C"}),
     (["bt_sinput", "cable_name", "ring_normal", "settings"], {"bt_sinput": "J\u00fcrgen\u2019s 2C (SInput)", "cable_name": "J\u00fcrgen\u2019s 2C"}),
     (["cable_name", "dim_leds"], {}),
+    # Charge only (experimental), with the SteamOS preset and with Several Bluetooth devices and the fixes it meets
+    (["bt_sinput", "stick_precision", "ring_normal", "settings", "home_hold", "idle_reconnect", "battery_alerts", "charge_only"], {"home_hold": "6.0 s, restart"}),
+    (["bt_xbox", "ring_1", "multi_host", "idle_sticks", "idle_reconnect", "charge_only"], {}),
 ]
 out = []
 for keys, names in CASES:
@@ -45,7 +48,7 @@ for keys, names in CASES:
                 "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": dict(sorted(st.names.items()))}})
 errors = []
 for keys, names in ([["ring_normal", "home_hold"], {}], [["bt_xbox", "bt_sinput"], {}], [["ring_1", "ring_5"], {}],
-                    [["ring_1", "fixes", "idle_sticks"], {}], [["cable_360"], {"cable_360": " x"}],
+                    [["ring_1", "fixes", "idle_sticks"], {}], [["cable_360"], {"cable_360": " x"}], [["charge_only"], {}],
                     [["ring_1", "settings", "home_hold"], {"home_hold": "9.9 s"}], [["bt_rumble"], {}],
                     [["bt_xbox"], {"bt_xbox": "\u00e4" * 14}], [["bt_xbox"], {"bt_xbox": "pad \U0001f3ae"}],
                     [["cable_360"], {"cable_360": "\u00e4" * 38}], [["cable_360"], {"cable_360": "\u00e4" * 39}],
