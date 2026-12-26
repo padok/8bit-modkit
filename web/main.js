@@ -186,7 +186,7 @@ stockState();
 const PRESETS = [
   { name: "SteamOS", label: "SteamOS / Steam", state: "tested", on: ["bt_sinput", "stick_precision", "settings", "home_hold", "idle_reconnect", "battery_alerts"], names: { home_hold: "6.0 s, restart" } },
   { name: "Windows", state: "expected", on: ["bt_xbox", "bt_rumble", "battery_alerts", "settings", "idle_sticks", "idle_reconnect"] },
-  { name: "macOS", state: "tested by the toolkit", on: ["bt_xbox", "bt_rumble", "dim_leds", "battery_alerts", "settings", "idle_sticks", "idle_reconnect", "cpu_rest"] },
+  { name: "macOS", state: "tested by the toolkit", on: ["bt_xbox", "bt_rumble", "dim_leds", "battery_alerts", "settings", "idle_sticks", "idle_reconnect", "cpu_rest", "stick_precision"] },
   { name: "Android", state: "expected", on: ["bt_xbox", "bt_rumble", "bt_rumble_long", "battery_alerts", "settings", "idle_sticks", "idle_reconnect"] },
 ];
 for (const p of PRESETS) {

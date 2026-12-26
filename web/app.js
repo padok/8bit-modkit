@@ -50,13 +50,36 @@ const bothFixes = (t) => t.includes("idle_sticks") && t.includes("idle_reconnect
 const needsRingCode = () => tweakBoxes().some((x) => RING_CODE_USERS.includes(x.value) && x.checked);
 const tweaks = () => { const t = bothFixes([...tweakBoxes().filter((x) => x.checked).map((x) => x.value), ...(ringKept ? [ringKept] : needsRingCode() ? ["ring_normal"] : [])]); return t.length ? [...t, "ble_interval", "battery_table", ...(t.some((k) => k.startsWith("ring")) ? ["ota_block"] : []), ...(t.includes("bt_xbox") ? ["bt_plain_icon"] : []), ...(t.includes("cpu_rest") ? ["battery_log"] : [])] : t; };  // every install asks for 12.5 ms and has the measured battery level; with Processor rest, it keeps the battery log
 const nameBoxes = () => [...document.querySelectorAll(".tname")];
+// one controller name for every mode, each with its ending (recipes.ENDINGS, dongle.ENDINGS); the cable without the Xbox 360 identity gets it alone
+const ENDINGS = { bt_xbox: " (X/S)", bt_sinput: " (SInput)", cable_360: " (XUSB)", cable_name: "" };
+const oneName = () => onDongle() ? "" : $("cname").value.trim();   // the controller's: on the dongle the field is hidden, and its own boxes name it
+const nameBody = (perMode) => {
+  const one = oneName();
+  if (one) return { name: one, names: Object.fromEntries(Object.entries(perMode).filter(([k]) => !(k in ENDINGS))) };   // only what isn't a name goes per mode (the Home hold)
+  // the one name emptied: the boxes say what each mode is called, but SInput's and the cable's without the Xbox 360 identity have none, so 8BitDo's goes back
+  if (!heldOne()) return { names: perMode };
+  const on = tweaks();
+  return { names: { ...perMode, ...(on.includes("bt_sinput") ? { bt_sinput: "" } : {}), ...(on.includes("cable_360") ? {} : { cable_name: "" }) } };
+};
+// The one name the firmware holds: every mode's is it with that mode's ending, the cable's too, as an install with one name
+// leaves it. 1.3.1 named each mode on its own, so its "Couch (X/S)" over Bluetooth alone is that mode's name, not this one.
+const heldOne = () => {
+  const held = Object.entries((fw && fw.names) || {}).filter(([k, n]) => k in ENDINGS && n.held);
+  const one = held.map(([k, n]) => ENDINGS[k] && n.held !== n.default && n.held.endsWith(ENDINGS[k]) ? n.held.slice(0, -ENDINGS[k].length) : "").find((x) => x) || "";
+  return one && held.some(([k]) => k.startsWith("cable_")) && held.every(([k, n]) => n.held === one + ENDINGS[k]) ? one : "";
+};
+const showOne = () => {
+  const n = oneName() || "NAME", on = tweaks();
+  const ks = on.filter((k) => k in ENDINGS).concat(on.includes("cable_360") ? [] : ["cable_name"]);
+  $("cname-preview").textContent = ks.map((k) => `“${n}${ENDINGS[k]}”`).join(", ");
+};
 const showHeld = (b) => {   // the name the firmware holds goes in its box only when someone chose it
   const n = (fw && fw.names || {})[b.dataset.for], held = n && n.held && n.held !== b.dataset.default ? n.held : "";
   b.dataset.held = held;
   if (b.tagName === "SELECT" && held && ![...b.options].some((o) => o.value === held)) b.add(new Option(held));   // a value chosen elsewhere, as by the command line
   b.value = held;
 };
-const nameOf = (box) => box.value.trim() || (box.dataset.held || box.tagName === "SELECT" ? box.dataset.default : box.placeholder);   // what it will be called
+const nameOf = (box) => (oneName() && box.dataset.for in ENDINGS && oneName() + ENDINGS[box.dataset.for]) || box.value.trim() || (box.dataset.held || box.tagName === "SELECT" ? box.dataset.default : box.placeholder);   // what it will be called
 const names = () => chosenNames(nameBoxes(), tweaks());
 const tweakTitles = () => [...tweakBoxes().filter((x) => x.checked).map((x) => x.parentElement.lastElementChild.firstChild.textContent
     + (nameBoxes().some((b) => b.dataset.for === x.value) ? `: “${nameOf(nameBoxes().find((b) => b.dataset.for === x.value))}”` : "")),
@@ -92,8 +115,8 @@ function hero(devs, ctrl, boot) {
     chips = fw.tweaks;
   } else if (fw && fw.version && fw.version.toFixed(2) !== "1.09")
     [cls, title, note] = ["bad", `Firmware ${fw.version.toFixed(2)} isn't supported`, "This app only works with firmware 1.09. Install 1.09 with 8BitDo's own updater, or restore your backup."];
-  else if (fw && fw.version) [cls, title, note] = ["", "Unrecognised firmware 1.09", "It doesn't match the original firmware 1.09 or this app's tweaks, perhaps a test build or firmware modified outside this app. Installing tweaks replaces it with the original 1.09 plus the tweaks you choose."];
-  else if (fw) [cls, title, note] = ["bad", "Unknown firmware", "It doesn't match the original firmware 1.09, with or without this app's tweaks. It may be another firmware version, which you can update with 8BitDo's own updater, or firmware modified outside this app, which restoring your backup replaces."];
+  else if (fw && fw.version) [cls, title, note] = ["", "Unrecognised firmware 1.09", "It isn't the original 1.09 or one made by this app. It may be a test build or come from another tool. Installing tweaks replaces it with the original 1.09 plus the tweaks you choose."];
+  else if (fw) [cls, title, note] = ["bad", "Unknown firmware", "It isn't the original 1.09 or one made by this app. If it's another version, update it with 8BitDo's own updater. If it was modified outside this app, restore your backup."];
 
   const dongleBoot = boot && !!fw && fw.device === "dongle";
   const badge = dongleBoot ? "Update mode · 2.4 GHz dongle" : ctrl ? `${boot ? "Update mode" : "Connected by cable"} · 8BitDo Ultimate 2C Wireless`
@@ -111,7 +134,7 @@ function hero(devs, ctrl, boot) {
   $("fw-update").hidden = !(chips && fw.update);   // a tweak changed since it was installed: say so, every time
   $("sum").textContent = !n ? "No tweaks installed." : `${n} ${n === 1 ? "tweak" : "tweaks"} installed.`;
   const box = $("chips"); box.textContent = ""; showDetails(detailsOpen && !!chips);
-  const order = [...tweakBoxes().map((x) => x.value), "ring"];   // installed first, each group as the toggles, the Home ring last
+  const order = [...tweakBoxes().flatMap((x) => x.value === "cable_360" ? ["cable_360", "cable_name"] : [x.value]), "ring"];   // installed first, each group as the toggles (Name over cable, which has none, after the Xbox 360 tweak), the Home ring last
   for (const t of (chips || []).slice().sort((a, b) => b.on - a.on || order.indexOf(a.key) - order.indexOf(b.key))) {
     const c = document.createElement("span"); c.className = "chip" + (t.on ? " on" : "");
     c.innerHTML = t.on ? ICON.ok : ICON.dash; c.append(t.title); box.append(c);
@@ -150,9 +173,9 @@ function render() {
   const long = tweakBoxes().find((x) => x.value === "bt_rumble_long");
   if (!xbox.checked) rumble.checked = false;
   if (!rumble.checked) long.checked = false;
-  const sett = tweakBoxes().find((x) => x.value === "settings"), hold = tweakBoxes().find((x) => x.value === "home_hold");
-  if (!sett.checked) hold.checked = false;
-  tweakBoxes().forEach((x) => { x.disabled = busy || (x === rumble && !xbox.checked) || (x === long && !rumble.checked) || (x === hold && !sett.checked); x.parentElement.classList.toggle("off", x.disabled); });
+  const hold = tweakBoxes().find((x) => x.value === "home_hold"), sets = tweakBoxes().find((x) => x.value === "settings");
+  if (!sets.checked) hold.checked = false;   // it needs Controller settings, as Rumble needs the Xbox mode
+  tweakBoxes().forEach((x) => { x.disabled = busy || (x === rumble && !xbox.checked) || (x === long && !rumble.checked) || (x === hold && !sets.checked); x.parentElement.classList.toggle("off", x.disabled); });
   nameBoxes().forEach((b) => { const on = tweakBoxes().find((x) => x.value === b.dataset.for); b.hidden = !on.checked; b.disabled = busy; });
   window.modkitNameBusy(busy);
   $("ctrl-tweaks").hidden = $("tweaks-opts").hidden = dongleOnly; $("dongle-tweaks").hidden = !dongleOnly;
@@ -164,7 +187,7 @@ function render() {
   dongleBoxes().forEach((x) => { x.disabled = busy || !dongleReady; x.closest(".tw").classList.toggle("off", x.disabled); });
   dongleNameBoxes().forEach((b) => { const on = dongleBoxes().find((x) => x.value === b.dataset.for); b.hidden = !on.checked; b.disabled = on.disabled; });
   $("dongle-note").hidden = !paired;
-  const installWhy = dongleOnly ? (paired ? "Turn the controller off so the dongle is connected on its own." : isDongleFw && !fw.stock_ok && fw.version && fw.version.toFixed(2) !== "1.03" ? `This dongle has firmware ${fw.version.toFixed(2)}, and this app only installs tweaks over 1.03. Update it with 8BitDo's own updater first.` : "") : !tweaks().length ? "Choose at least one tweak." : !fw || fw.known !== false || on109 ? ""
+  const installWhy = dongleOnly ? (paired ? "Turn the controller off so the dongle is connected on its own." : isDongleFw && !fw.stock_ok && fw.version && fw.version.toFixed(2) !== "1.03" ? `This dongle has firmware ${fw.version.toFixed(2)}, and the tweaks need 1.03. Update it with 8BitDo's own updater first.` : "") : !tweaks().length ? "Choose at least one tweak." : !fw || fw.known !== false || on109 ? ""
     : fw.version ? "This app only installs tweaks over firmware 1.09." : "This firmware can't be identified. Restore your backup first.";
   $("choose-one").textContent = installWhy; $("choose-one").hidden = !installWhy;
 
@@ -177,12 +200,12 @@ function render() {
     "battlog-save": !!ctrl && !boot, refresh: true };
   for (const [id, ok] of Object.entries(can)) $(id).disabled = off || !ok;
   $("backup").classList.toggle("sec", dongleOnly ? dBacked : backed);   // once there's a backup, installing is the main step
-  const stockWhy = dongleOnly || !ctrl || !backed || !fw || fw.error || on109 ? "" : fw.version ? `Not available, because this controller has firmware ${fw.version.toFixed(2)}.`
-    : "Not available, because the firmware version can't be identified.";
+  const stockWhy = dongleOnly || !ctrl || !backed || !fw || fw.error || on109 ? "" : fw.version ? `Not available on firmware ${fw.version.toFixed(2)}.`
+    : "Not available while the firmware version can't be identified.";
   $("restore-stock-why").textContent = stockWhy; $("restore-stock-why").hidden = !stockWhy;
   const restoreWhy = dongleOnly ? (paired ? "Turn the controller off so the dongle is connected on its own." : !dBacked ? "No backup of this dongle is kept in this browser. Restore your backup asks for the file you downloaded; the original firmware needs a backup made here." : "") : !ctrl ? "Connect the controller by cable to restore." : !backed ? "No backup of this controller is kept in this browser. Restore your backup asks for the file you downloaded; the original firmware needs a backup made here." : "";
   $("restore-why").textContent = restoreWhy; $("restore-why").hidden = !restoreWhy;
-  const backupWhy = dongleOnly ? (dBacked && !fw.restore_backup ? "Not available, because no backup of this dongle has firmware this app recognises." : "") : !!ctrl && backed && !!fw && "restore_backup" in fw && !fw.restore_backup ? "Not available, because no backup of this controller has firmware this app recognises." : "";
+  const backupWhy = dongleOnly ? (dBacked && !fw.restore_backup ? "This app doesn't recognise the firmware in any backup of this dongle." : "") : !!ctrl && backed && !!fw && "restore_backup" in fw && !fw.restore_backup ? "This app doesn't recognise the firmware in any backup of this controller." : "";
   $("restore-backup-why").textContent = backupWhy; $("restore-backup-why").hidden = !backupWhy;
   const hot = !dongleOnly && !!fw && fw.known === false && !fw.version && !fw.error;
   $("force-zone").classList.toggle("hot", hot);
@@ -250,7 +273,7 @@ function detailRows(box, rows) {
 
 const STEPS = { "pass 1": [0, 50], "pass 2": [50, 50], write: [0, 100] };  // progress labels from the core
 const setPct = (p) => { $("prog-bar").style.width = p + "%"; $("pc").textContent = p + " %"; $("prog").setAttribute("aria-valuenow", p); };
-const LOST = "The app lost track of the task, which may still be running. Do not disconnect the controller until it has had time to finish, then read the firmware again.";
+const LOST = "The app lost track of the task, which may still be running. Don't disconnect the controller until it has had time to finish, then read the firmware again.";
 function line(text, bad) {
   const el = $("log"), s = document.createElement("span");
   if (bad) s.className = "e";
@@ -337,6 +360,7 @@ function matchInstalled() {  // start from what's installed, so installing doesn
   ringKept = fw.recipes.find((k) => k in RING_NAMES) || "";
   nameBoxes().forEach(showHeld);
   window.modkitNameHeld(fw);
+  $("cname").value = heldOne(); showOne();   // a name chosen as one, from its ending
 }
 
 let fwSeq = 0;
@@ -368,8 +392,14 @@ function showHelp(part) {  // one section at a time, from the top
 document.querySelectorAll("[data-help]").forEach((b) => (b.onclick = () => showHelp(b.dataset.help)));
 $("help-open").onclick = () => { showHelp(tab === "firmware" ? (onDongle() ? "dongle" : "start") : tab); $("help").showModal(); };  // opens on the tab in view
 $("help-close").onclick = () => $("help").close();
-tweakBoxes().forEach((x) => (x.onchange = render));
+const STICKS = ["stick_precision", "stick_raw"];   // two ways to replace the sticks' filter: one at most
+tweakBoxes().forEach((x) => (x.onchange = () => {
+  if (x.checked && STICKS.includes(x.value)) tweakBoxes().forEach((o) => { if (o !== x && STICKS.includes(o.value)) o.checked = false; });
+  render();
+}));
 [...nameBoxes(), ...dongleNameBoxes()].forEach((b) => b.addEventListener("click", (e) => e.stopPropagation()));   // typing in the box leaves its switch alone
+$("cname").addEventListener("input", showOne);
+document.addEventListener("change", showOne);   // the endings follow the modes chosen
 dongleBoxes().forEach((x) => (x.onchange = render));   // its name box shows with it
 function popover(button, ...content) {  // a small pop-up under an (i) button, outside any label so clicks in it toggle nothing
   const pop = document.createElement("div");
@@ -404,14 +434,15 @@ $("log-toggle").onclick = () => { const l = $("log"); l.hidden = !l.hidden; $("l
 $("backup").onclick = () => runJob("Backing up…", "/api/backup", null, "Backup saved");
 const onDongle = () => !!fw && fw.device === "dongle";
 const restarts = () => (st && st.devices.some((d) => d.mode === "boot") ? "The app restarts the controller afterwards."
-  : "The app restarts the controller into update mode to write it, then restarts it again.");
+  : "The app puts the controller in update mode to write it, then restarts it.");
 const dongleTweaks = () => dongleBoxes().filter((x) => x.checked).map((x) => x.value);
 $("patch-dry").onclick = () => runJob("Checking…", "/api/patch", onDongle() ? { tweaks: dongleTweaks(), names: dongleNames(), name: window.modkitName(), base, write: false, device: "dongle" } : { tweaks: tweaks(), names: names(), name: window.modkitName(), base, write: false, device: "controller" }, "Check passed");
 $("patch-write").onclick = async () => {  // what is installed is what the dialog names: a refresh behind it can change the boxes
   if (onDongle()) {
     const body = { tweaks: dongleTweaks(), names: dongleNames(), name: window.modkitName(), write: true, device: "dongle" };
-    const chosen = dongleBoxes().filter((x) => x.checked).map((x) => x.parentElement.lastElementChild.firstChild.textContent + (dongleNames()[x.value] ? `: “${dongleNames()[x.value]}”` : ""));
-    if (await ask("Install this on the dongle?", "This changes the dongle's firmware. The app restarts the dongle into update mode to write it, then restarts it again. Installing modified firmware probably voids the dongle's warranty.",
+    const dn = dongleNames();
+    const chosen = dongleBoxes().filter((x) => x.checked).map((x) => x.parentElement.lastElementChild.firstChild.textContent + (dn[x.value] ? `: “${dn[x.value]}”` : ""));
+    if (await ask("Install this on the dongle?", "This changes the dongle's firmware. The app puts it in update mode to write it, then restarts it. Installing modified firmware probably voids the dongle's warranty.",
       chosen.length ? chosen : ["No tweaks: the original firmware 1.03"], "Install", "install"))
       runJob("Installing…", "/api/patch", body, "Installed on the dongle");
     return;
@@ -447,11 +478,11 @@ $("restore-backup").onclick = async () => {
 };
 $("restore-stock").onclick = async () => {
   if (onDongle()) {
-    if (await ask("Restore the original firmware 1.03?", "This replaces the dongle's firmware with 8BitDo's original 1.03, made from your backup and checked against its known checksum. The app restarts the dongle into update mode to write it.", [], "Restore", "danger"))
+    if (await ask("Restore the original firmware 1.03?", "This replaces the dongle's firmware with 8BitDo's original 1.03, which the app makes from your backup and checks. The app puts the dongle in update mode to write it.", [], "Restore", "danger"))
       runJob("Restoring…", "/api/restore", { source: "stock", write: true, device: "dongle" }, "Original firmware restored");
     return;
   }
-  if (await ask("Restore the original firmware 1.09?", `This replaces the controller's firmware with 8BitDo's original 1.09, taken from one of your backups or from 8BitDo's file you chose. ${restarts()} Your settings, pairings and calibration stay as they are.`, [], "Restore", "danger"))
+  if (await ask("Restore the original firmware 1.09?", `This replaces the controller's firmware with 8BitDo's original 1.09, from your backups or, if none has it, from 8BitDo's server. ${restarts()} Your settings, pairings and calibration don't change.`, [], "Restore", "danger"))
     runJob("Restoring…", "/api/restore", { source: "stock", write: true, device: "controller" }, "Original firmware restored");
 };
 $("force-open").onclick = () => {
@@ -476,7 +507,7 @@ $("battlog-save").onclick = async () => {
   try {
     const r = await api("POST", "/api/battery-log", {});
     out.textContent = r.error ? r.error : r.records ? `Saved ${r.summary}, as “${r.name}” in your downloads.`
-      : "The log is empty. It starts once firmware installed by version 1.1 or later, with Processor rest, runs on battery.";
+      : "The log is empty. It starts when the controller runs on battery with Processor rest, installed by version 1.1 or later.";
   } catch (e) { out.textContent = e.message; }
   reading = false; render();
 };

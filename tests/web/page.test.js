@@ -18,14 +18,14 @@ test("SInput's help says what it gives and needs, not the toolkit's command-line
 test("Battery alerts' help says the ring breathes, unlike the pairing blink (Louis 2026-12-17)", () => {
   const li = html.match(/<li><b>Battery alerts\.<\/b>[^<]*<\/li>/);
   assert.ok(li, "Battery alerts' help item");
-  assert.match(li[0], /The ring breathes .*slowly while charging and quickly at 6 % or less/);
+  assert.match(li[0], /The ring breathes .*slowly while charging,? and quickly at 6 % or less/);
   assert.match(li[0], /doesn't look like the blink of pairing or connecting/);
   assert.doesNotMatch(li[0], /blinks slowly/);
 });
 
 test("Home hold time is off and can't be ticked without Controller settings (audit F4)", () => {
-  assert.match(app, /if \(!sett\.checked\) hold\.checked = false;/);
-  assert.match(app, /\(x === hold && !sett\.checked\)/);
+  assert.match(app, /if \(!sets\.checked\) hold\.checked = false;/);
+  assert.match(app, /\(x === hold && !sets\.checked\)/);
   assert.match(html, /value="home_hold".*?Needs Controller settings\./s);
 });
 
@@ -59,6 +59,22 @@ test("presets say who tested them; Sticks keep it awake joins SteamOS only after
   assert.match(html, /<b>SteamOS<\/b>, also Steam on Windows \(tested on a Steam Deck from this page, Dec 2026\)/);
   assert.match(html, /<b>macOS<\/b> \(tested by the toolkit's author, not here\)/);
   assert.match(html, /<b>Windows<\/b> \(expected; nobody has tried the Xbox mode on Windows yet\)/);
+});
+
+test("Finer and Unfiltered stick movement: ticking one unticks the other, as the core refuses both (1.4)", () => {
+  assert.match(html, /value="stick_precision" checked>.*?Finer stick movement/s);
+  assert.match(html, /value="stick_raw">.*?Unfiltered stick movement<small>[^<]*Turns off Finer stick movement\./s);
+  assert.match(app, /const STICKS = \["stick_precision", "stick_raw"\];/);
+  assert.match(app, /if \(x\.checked && STICKS\.includes\(x\.value\)\) tweakBoxes\(\)\.forEach\(\(o\) => \{ if \(o !== x && STICKS\.includes\(o\.value\)\) o\.checked = false; \}\);/);
+});
+
+test("presets use 1.4's Finer stick movement where Finer was, and say who tried it (modkit-36)", () => {
+  const main = readFileSync(join(WEB, "main.js"), "utf8");
+  const preset = (n) => main.match(new RegExp(`\\{ name: "${n}",[^\\n]*\\}`))[0];
+  assert.match(preset("SteamOS"), /"stick_precision"/);
+  assert.match(preset("macOS"), /"stick_precision"/);   // the toolkit's own choice, which has it since 1.4
+  for (const n of ["SteamOS", "Windows", "macOS", "Android"]) assert.doesNotMatch(preset(n), /stick_raw/);
+  assert.match(html, /Finer stick movement changed in 1\.4: its author tried the new one in the Xbox mode on a Mac; nobody has tried it with SInput yet\./);
 });
 
 test("the footer leads owners to recovery, the FAQ, the changes and the issue forms", () => {

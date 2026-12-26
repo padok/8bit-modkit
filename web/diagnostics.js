@@ -22,7 +22,7 @@ const linuxBridge = { postMessage(m) {
       .then(async response => { const data = await response.json(); window.u2cDiagnostics({ type: "result", id: m.id, ok: !!data.ok, error: data.error }); })
       .catch(error => window.u2cDiagnostics({ type: "result", id: m.id, ok: false, error: String(error) }));
   } else if (m.op === "direct") {
-    window.u2cDiagnostics({ type: "result", id: m.id, ok: false, error: "Direct Bluetooth reports are not supported by Linux diagnostics." });
+    window.u2cDiagnostics({ type: "result", id: m.id, ok: false, error: "Direct Bluetooth reports aren't supported on Linux." });
   }
 }};
 async function linuxTick() {
@@ -146,13 +146,13 @@ function paintBattery() {
   const own = testState.battery, c = cableBattery;
   const none = !own || own.level < 0 || (own.state === "unknown" && own.level === 0);
   row.textContent = none && c && byCable()
-    ? (c.unavailable ? "Install the tweaks with this version of the app, with a Home ring level, to read it by cable" : c.full ? "Charged (read from the controller)" : `${c.percent} %${c.charging ? ", charging" : ""} (read from the controller)`)
+    ? (c.unavailable ? "Install the tweaks with this version of the app, including Controller settings, to read it by cable" : c.full ? "Charged (read from the controller)" : `${c.percent} %${c.charging ? ", charging" : ""} (read from the controller)`)
     : batteryText(own);
 }
 
 function vibrationText(localities) {
   if (!localities.length) return "Not available";
-  return localities.includes("left") && localities.includes("right") ? "Available, also on the left and right sides separately" : "Available";
+  return localities.includes("left") && localities.includes("right") ? "Available, also on each side separately" : "Available";
 }
 
 function mountLive(body) {
