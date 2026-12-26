@@ -5,7 +5,7 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-## [0.1.4] - not released yet (release candidate 0.1.4-rc2, 2026-12-26)
+## [0.1.4] - not released yet (release candidate 0.1.4-rc3, 2026-12-26)
 
 There is no 0.1.3: its test versions went into this one. Catalog from padok/8bitdo-ultimate-2c-toolkit, local branch
 pr/elite-slots at 88dfe52 (pr/charge-only-14 d83c87f + the restart fix 4af8165 + the Elite): arithon's release 1.4.1 with our SInput work merged in (pr/sinput-14) and Charge only on

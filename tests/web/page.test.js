@@ -172,3 +172,10 @@ test("the Settings card shows the cable note while the switch is ticked, and the
   assert.match(opts, /tweakNotes\(s\)/);
   assert.match(opts, /note-\$\{/);
 });
+
+test("every element app.js reaches by id is in the page (1.4.1's #cname-preview was not: reading a controller with tweaks stopped halfway)", () => {
+  const ids = new Set([...app.matchAll(/\$\("([\w-]+)"\)/g)].map(([, id]) => id));
+  assert.ok(ids.size > 50, "app.js's ids found");
+  const never = ["update-version", "update-link"];   // the Mac app's update notice: our backend never reports an update
+  assert.deepEqual([...ids].filter((id) => !never.includes(id) && !html.includes(`id="${id}"`)), []);
+});

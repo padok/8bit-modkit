@@ -67,8 +67,9 @@ def page():
         t, found = re.subn(r'<input type="text" class="' + cls + r'" [^>]*>', "", t)
         if found != n:
             sys.exit(f"{cls}: expected {n} name boxes, found {found}")
-    # upstream 1.4 has its own one-name field; ours is in Settings (main.js): theirs goes, an empty hidden input for app.js
-    t, found = re.subn(r'<label class="tw cname">.*?</label>', '<input type="hidden" id="cname" value="">', t, count=1, flags=re.S)
+    # upstream 1.4 has its own one-name field; ours is in Settings (main.js): theirs goes, an empty hidden input and
+    # its preview (hidden) stay for app.js, which writes to both after each read of a controller with tweaks
+    t, found = re.subn(r'<label class="tw cname">.*?</label>', '<input type="hidden" id="cname" value=""><span id="cname-preview" hidden></span>', t, count=1, flags=re.S)
     if found != 1:
         sys.exit("cname field not found")
     t = cards(t)
