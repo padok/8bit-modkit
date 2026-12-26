@@ -8,7 +8,7 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 ## [0.1.4] - not released yet (release candidate 0.1.4-rc, 2026-12-25)
 
 There is no 0.1.3: its test versions went into this one. Catalog from padok/8bitdo-ultimate-2c-toolkit, local branch
-pr/charge-only-14 at d83c87f: arithon's release 1.4.1 with our SInput work merged in (pr/sinput-14) and Charge only on
+pr/sinput-fallback at 4af8165 (pr/charge-only-14 d83c87f + the restart fix): arithon's release 1.4.1 with our SInput work merged in (pr/sinput-14) and Charge only on
 top. Not on the fork yet: `tools/upstream.json` still pins a963ed0, and the fork's modkit branch has to be rebuilt from
 these commits (and Fork sync re-export from it) before this is merged.
 
@@ -96,6 +96,12 @@ these commits (and Fork sync re-export from it) before this is merged.
 
 ### Fixed
 
+- **SInput: controllers not recognised after a Steam Deck restart** (in every SInput version up to 0.1.3-test, also
+  0.1.2). After a restart the Deck reads the controller's description again; the controller's answer was lost while
+  it sent its reports, the Deck gave up after 30 s and made no input device until the controller was paired again.
+  The answer now waits for room and goes first (toolkit pr/sinput-fallback 4af8165, the catalog's commit now).
+  Checked in the toolkit's emulator against stock's own Bluetooth code: the old firmware loses the answer there, the
+  new one doesn't. **Not tested on a controller yet.** An installed SInput is recognised and offered the update.
 - After an install with SInput (the SteamOS preset), the firmware summary left SInput out of its count and of Show
   Details. An installed experimental tweak is listed now, as the toolkit's server does.
 

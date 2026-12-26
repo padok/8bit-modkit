@@ -128,7 +128,7 @@
     "battery_table"
    ],
    "names": {},
-   "sha256": "138796f45f4b7e60351725b2384f307109a0e1b956b86021d4cb2a6df0a1b05f",
+   "sha256": "bb273f0a4463b403b9ecd49b6e99916f59768d015b54c340de2f343ba4bb1e81",
    "identify": {
     "known": true,
     "recipes": [
@@ -172,7 +172,7 @@
     "home_hold": "6.0 s, restart",
     "bt_sinput": "Steam's 2C"
    },
-   "sha256": "87746e11164efb4459949b04b888df6a28bbb537831910602151802c9ebe667b",
+   "sha256": "c78c7782f406f1e76e5683a3893e8f5cbc8d647ee60fefbbf56414d7503b3d63",
    "identify": {
     "known": true,
     "recipes": [
@@ -399,7 +399,7 @@
     "bt_sinput": "Jürgen’s 2C (SInput)",
     "cable_360": "Jürgen’s 2C (XUSB)"
    },
-   "sha256": "62ce44b8eb2c36d254a3412184a93395bcd835fc9ba90618cd91a9bdcab74e20",
+   "sha256": "c367b35e5ce661fe251e7417e1730702d155674579ecf93a0ea65c08142e89f6",
    "identify": {
     "known": true,
     "recipes": [
@@ -501,7 +501,7 @@
     "bt_sinput": "Jürgen’s 2C (SInput)",
     "cable_name": "Jürgen’s 2C"
    },
-   "sha256": "3ccf170d391a20ee3a0bf648fc7e315f5b485a1b72a41f59dbb16902a1dca839",
+   "sha256": "9331a2262646d69163c0027c7aa2390f855c84bb1537e93f4fa51750956fcd94",
    "identify": {
     "known": true,
     "recipes": [
@@ -573,7 +573,7 @@
    "names": {
     "home_hold": "6.0 s, restart"
    },
-   "sha256": "5265aadc05d771ad4f73e23e88b25f9c38ff4648eb2afb1b8b3cf387da27e738",
+   "sha256": "b27662f221431b9892a0dc23a31c611947695d7b7a92844ae4b6d5b339a32ee8",
    "identify": {
     "known": true,
     "recipes": [
@@ -681,7 +681,7 @@
     "battery_table"
    ],
    "names": {},
-   "sha256": "26d436665c167db99533ae459e401a6684ebae23a4d0755554dfad068fa8ab28",
+   "sha256": "9bbd69f89b85bf3d94d4c009f69c6f062bddd26ef1674f2822eadbd1c7fca524",
    "identify": {
     "known": true,
     "recipes": [
@@ -923,7 +923,7 @@
    95052,
    116
   ],
-  "sha256": "f1de08b7af640b4c6fc957acb69881e5aa6e9007c56aeb2c62b7a8b13c1fb35a",
+  "sha256": "d1cf31caf252409db363a89eb70e2f503e48edea38e524a9211ffbf62a9cddc2",
   "identify": {
    "known": true,
    "recipes": [
@@ -973,7 +973,7 @@
     14
    ]
   ],
-  "sha256": "497f7474ac85630c90eef3283d155522ddd261d96e9062bd21e0edaaef36505f",
+  "sha256": "24bdb68e0763c26850abda83ec315ebf06402adbfe1b6440a6f277f62ee58568",
   "identify": {
    "known": true,
    "recipes": [
