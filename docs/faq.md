@@ -40,7 +40,9 @@ connection is an Xbox 360 pad, which the browser can't reach. Install again with
 then add it back if you want it. No preset ticks it.
 
 **Two 2Cs in Steam swap or replace each other.** Give each its own name (Settings card, Controller name) and install
-again: Steam doesn't read the 2C's serial in SInput mode and tells them apart by name.
+again: with different names Steam lists them as two controllers. In SInput mode Steam still keeps their layouts by the
+order they connect in, not per controller: the first 2C to connect gets the first layout. Switch them on in the same
+order, or give both the same layout.
 
 **Diagnostics' vibration test does nothing by cable on Windows.** Chrome can't make the 2C vibrate by cable there;
 Windows' own Xbox driver and games can. Over Bluetooth, or in a game, it vibrates as set in the Tuning tab.

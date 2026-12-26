@@ -116,6 +116,10 @@ these commits (and Fork sync re-export from it) before this is merged.
 - Steam on a Steam Deck still falls back to its generic mapping now and then when an SInput controller reconnects: once
   in 13 reconnects on a Steam Deck with the test version, which has the MTU change above. The MTU change doesn't cure
   it. Turning the controller off and on again helps; this release is meant to find out how often it happens.
+- Two 2Cs in SInput mode: Steam keeps their layouts by the order they connect in, not per controller, so the two can
+  swap layouts. Each 2C sends its own serial number, but Steam logs it as missing, so a firmware change can't fix it.
+  Connect them in the same order, or give both the same layout. The 0.1.0 notes said each 2C keeps its own layout;
+  different names only make Steam list them as two controllers.
 - What is new since the 0.1.3 test version hasn't been tried on a controller yet: 1.4's stick tweaks, the restart fix,
   Charge only, the Xbox Elite mode and the page's texts.
 
