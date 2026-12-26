@@ -47,6 +47,9 @@ pub fn u2w_image(version: u16, seed: u64) -> Vec<u8> {
     let sum = img[rs..rs + m].iter().fold(0u32, |a, &b| a.wrapping_add(b as u32));
     img[rs + m..re].copy_from_slice(&sum.to_le_bytes());
     img[re..].fill(0);
+    if let Some(ns) = &catalog().names {
+        ns.put_stock(&mut img).unwrap(); // 8BitDo's names in their slots, as in stock
+    }
     fix_sums(&mut img);
     img
 }

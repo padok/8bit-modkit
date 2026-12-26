@@ -180,8 +180,22 @@ pub async fn plan_install<L: Link>(
     if !cat.riscv_is_stock(&cur) {
         return Err(OpError(RISCV_DIFFERS.into()));
     }
+    plan_of(
+        cat,
+        &cur,
+        target,
+        format!("This installs {} (experimental) on 8BitDo's firmware 1.10.", what_of(cat, pick)),
+    )
+}
+
+/// A pick in words: the tweak's title and the name, as "Steam over Bluetooth and the name “Deck Pad”".
+pub fn what_of(cat: &U2wCatalog, pick: &Pick) -> String {
     let t = cat.tweak(&pick.tweak).map(|t| t.title.clone()).unwrap_or_default();
-    plan_of(cat, &cur, target, format!("This installs {t} (experimental) on 8BitDo's firmware 1.10."))
+    match (t.is_empty(), pick.name.is_empty()) {
+        (_, true) => t,
+        (true, false) => format!("the name \u{201c}{}\u{201d}", pick.name),
+        (false, false) => format!("{t} and the name \u{201c}{}\u{201d}", pick.name),
+    }
 }
 
 /// Plan a restore from a backup (a region) or from 8BitDo's 1.10 (its image, from the user's file). Any backup of 1.10
@@ -211,7 +225,7 @@ pub async fn plan_restore<L: Link>(
     let summary = match what {
         State::Stock => "This installs 8BitDo's firmware 1.10.".to_string(),
         State::Build(p) => {
-            format!("This installs the backup ({}).", cat.tweak(&p.tweak).map(|t| t.title.as_str()).unwrap_or(""))
+            format!("This installs the backup ({}).", what_of(cat, &p))
         }
         _ => "This installs the backup.".to_string(),
     };

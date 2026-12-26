@@ -70,6 +70,55 @@ RING = {
 }
 
 
+# Ours: where 8BitDo's 1.10 keeps the controller's name, for the name tweak (the catalog's "names"). Each one has exactly
+# one reference in stock's code, and its length sits in one byte: an instruction's immediate or the attribute's length.
+NAME_MAX = 26    # UTF-8 bytes: the room of the scan response and of the GAP Device Name attribute
+NAME_SLOTS = [
+    # key, the bytes at, their room, the length byte at, the reference to the bytes (a literal pool word)
+    ("adv", 0x1B3E4, 32, 0xD5B0, 0xD678),     # ll_set_adv_data(0x1b3e4, 30) at 0xd5ae: tmovs r1, #30
+    ("scan", 0x1B404, 28, 0xD5B8, 0xD67C),    # ll_set_scan_rsp(0x1b404, 28) at 0xd5b6: tmovs r1, #28
+    ("gap", 0x1B468, 26, 0x1B614, 0x1B61C),   # the GAP Device Name attribute (0x2a00): its attrLen, its value pointer
+    ("usb", 0x1BC30, 90, 0x10D48, 0x10D50),   # the USB product string; its getter returns tmovs r3, #90 and the pointer
+]
+ADV_REST = bytes([2, 1, 6, 3, 0x19, 0xC4, 3, 5, 2, 0x12, 0x18, 0x0F, 0x18])   # flags, appearance (gamepad), HID + Battery
+
+
+def name_slots(stock: bytes) -> dict:
+    """The name slots, checked against stock: the reference, the length byte, the text 8BitDo has there, zeros after."""
+    def at(a: int, n: int = 1) -> bytes:
+        return stock[a - ref.APP_START:a - ref.APP_START + n]
+
+    slots = []
+    for key, addr, size, len_addr, ptr in NAME_SLOTS:
+        if int.from_bytes(at(ptr, 4), "little") != addr:
+            sys.exit(f"name slot {key}: stock's reference to {addr:#x} isn't at {ptr:#x}")
+        b, n = at(addr, size), at(len_addr)[0]
+        if key == "adv":
+            ok = at(len_addr + 1)[0] == 0xA1 and b[1] == 8 and b[2 + b[0] - 1:1 + b[0] + len(ADV_REST)] == ADV_REST
+            text, used = b[2:1 + b[0]].decode("ascii"), 1 + b[0] + len(ADV_REST)
+            ok = ok and n == used
+        elif key == "scan":
+            ok = at(len_addr + 1)[0] == 0xA1 and b[1] == 9 and n == b[0] + 1
+            text, used = b[2:1 + b[0]].decode("ascii"), n
+        elif key == "gap":
+            ok = at(len_addr + 1, 3) == b"\0\0\0" and at(len_addr - 2, 2) == b"\x01\x02"
+            text, used = b[:n].decode("ascii"), n
+        else:
+            ok = at(len_addr + 1)[0] == 0xA3 and b[0] == n and b[1] == 3
+            text, used = b[2:n].decode("utf-16-le"), n
+        if not ok or any(b[used:]):
+            sys.exit(f"name slot {key} at {addr:#x} isn't laid out as in 8BitDo's 1.10")
+        slots.append({"key": key, "addr": addr, "size": size, "len_addr": len_addr, "stock": text})
+    # The advertising data holds the short form of the scan response's name; the catalog gives each slot the full text.
+    full = next(s["stock"] for s in slots if s["key"] == "scan")
+    for s in slots:
+        if s["key"] == "adv":
+            if not full.startswith(s["stock"]):
+                sys.exit("the advertised name isn't the start of the full one")
+            s["stock"] = full
+    return {"max": NAME_MAX, "slots": slots}
+
+
 def trivial(b: bytes) -> bool:
     return len(set(b)) <= 2
 
@@ -212,6 +261,7 @@ def main() -> None:
         "older": older,
         "bootloader_sha256": [ub.BOOTLOADER_SHA256],
         "tweaks": [steam, pack],
+        "names": name_slots(stock),
         "builds": builds,
         "sources": srcs,
     }

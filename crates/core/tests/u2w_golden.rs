@@ -50,7 +50,7 @@ fn every_build_is_the_patchers_byte_for_byte() {
     assert_eq!(cat.what(&region(&stock, &[])), State::Stock);
     assert_eq!(g.builds.len(), cat.builds.len(), "the catalog lists every golden build");
     for b in &g.builds {
-        let pick = Pick { tweak: b.tweak.clone(), choices: b.choices.clone() };
+        let pick = Pick { tweak: b.tweak.clone(), choices: b.choices.clone(), ..Pick::default() };
         let r = cat.build(&stock, &pick).unwrap_or_else(|e| panic!("{pick:?}: {e}"));
         assert_eq!(sha256_hex(&r), b.region_sha256, "{pick:?} differs from the patcher's build");
         assert!(check_image(&r[..IMAGE_SIZE]).is_ok());
@@ -59,8 +59,30 @@ fn every_build_is_the_patchers_byte_for_byte() {
         for c in &full.choices {
             all.entry(c.key.clone()).or_insert(c.default.clone());
         }
-        assert_eq!(cat.what(&r), State::Build(Pick { tweak: b.tweak.clone(), choices: all }), "{pick:?}");
+        let want = Pick { tweak: b.tweak.clone(), choices: all, ..Pick::default() };
+        assert_eq!(cat.what(&r), State::Build(want.clone()), "{pick:?}");
+        // ours: with a name, the same build is recognised, with the name
+        let named = cat.build(&stock, &pick.clone().named("Deck Pad")).unwrap();
+        assert_eq!(cat.what(&named), State::Build(want.named("Deck Pad")), "{pick:?} with a name");
     }
+}
+
+/// The name slots as the catalog has them are where stock 1.10 keeps its names: writing 8BitDo's names back into stock
+/// changes no byte, and a name alone is recognised on stock.
+#[test]
+fn the_name_slots_hold_8bitdos_names_in_stock() {
+    let Some(stock) = stock() else {
+        eprintln!("skipped: no stock 1.10 of the Ultimate 2 Wireless");
+        return;
+    };
+    let cat = catalog();
+    let ns = cat.names.as_ref().expect("names");
+    let mut img = stock.clone();
+    ns.put_stock(&mut img).unwrap();
+    assert!(img == stock, "8BitDo's names, encoded as this app writes them, are stock's bytes");
+    assert_eq!(ns.read(&stock).as_deref(), None, "stock's USB name is longer, so it isn't a name of ours");
+    let r = cat.build(&stock, &Pick::default().named("Deck Pad")).unwrap();
+    assert_eq!(cat.what(&r), State::Build(Pick::default().named("Deck Pad")));
 }
 
 #[test]

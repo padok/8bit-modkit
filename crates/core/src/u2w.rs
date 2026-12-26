@@ -264,7 +264,7 @@ pub struct Choice {
     pub options: Vec<ChoiceOption>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 pub struct Tweak {
     pub key: String,
     pub title: String,
@@ -307,19 +307,160 @@ pub struct U2wCatalog {
     pub bootloader_sha256: Vec<String>,
     pub tweaks: Vec<Tweak>,
     pub builds: Vec<Build>,
+    /// Ours: the name slots, for the name tweak (absent: no name can be set).
+    #[serde(default)]
+    pub names: Option<Names>,
     pub sources: Vec<Source>,
 }
 
-/// The tweak the user picked, and an option for each of its choices (the defaults for the rest).
+/// Ours: where stock 1.10 keeps the controller's name (tools/export_u2w_catalog.py finds and checks each one).
+#[derive(Debug, Clone, Deserialize)]
+pub struct NameSlot {
+    /// "adv" (advertising data, the short name), "scan" (scan response), "gap" (the Device Name attribute), "usb" (the
+    /// USB product string).
+    pub key: String,
+    pub addr: u32,
+    pub size: usize,
+    /// The byte that holds the length: a `tmovs` immediate in the code, or the attribute's length.
+    pub len_addr: u32,
+    /// 8BitDo's name there (the full name; the advertising data holds its short form). The USB one is longer.
+    pub stock: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Names {
+    /// UTF-8 bytes.
+    pub max: usize,
+    pub slots: Vec<NameSlot>,
+}
+
+impl NameSlot {
+    /// The slot's bytes and its length byte(s) for `text`.
+    fn encode(&self, text: &str) -> Result<(Vec<u8>, Vec<u8>), String> {
+        use crate::catalog::TextKind;
+        use crate::names::encode;
+        let n = text.len();
+        let pad = |mut v: Vec<u8>| {
+            v.resize(self.size.max(v.len()), 0);
+            v
+        };
+        let (b, l) = match self.key.as_str() {
+            "adv" => (encode(TextKind::AdvData, text, self.size)?, encode(TextKind::AdvLen, text, 2)?),
+            "scan" => {
+                let mut v = vec![(n + 1) as u8, 9];
+                v.extend_from_slice(text.as_bytes());
+                (pad(v), vec![(n + 2) as u8, 0xA1])
+            }
+            "gap" => (pad(text.as_bytes().to_vec()), vec![n as u8]),
+            "usb" => (encode(TextKind::UsbString, text, self.size)?, encode(TextKind::UsbLen, text, 1)?),
+            k => return Err(format!("unknown name slot {k}")),
+        };
+        if b.len() != self.size {
+            return Err(format!("The name is too long for the controller's {} name.", self.key));
+        }
+        Ok((b, l))
+    }
+
+    /// The flash ranges the slot changes: its bytes and its length byte(s).
+    fn ranges(&self) -> [std::ops::Range<u32>; 2] {
+        let l = if matches!(self.key.as_str(), "adv" | "scan") { 2 } else { 1 };
+        [self.addr..self.addr + self.size as u32, self.len_addr..self.len_addr + l]
+    }
+}
+
+impl Names {
+    /// 8BitDo's name, as Bluetooth shows it.
+    pub fn stock(&self) -> &str {
+        self.slots.iter().find(|s| s.key == "gap").map(|s| s.stock.as_str()).unwrap_or("")
+    }
+
+    fn write(&self, img: &mut [u8], s: &NameSlot, text: &str) -> Result<(), String> {
+        let (b, l) = s.encode(text)?;
+        let o = (s.addr - APP_START) as usize;
+        img[o..o + b.len()].copy_from_slice(&b);
+        let o = (s.len_addr - APP_START) as usize;
+        img[o..o + l.len()].copy_from_slice(&l);
+        Ok(())
+    }
+
+    /// 8BitDo's own names back in every slot. The checksums are left to the caller.
+    pub fn put_stock(&self, img: &mut [u8]) -> Result<(), String> {
+        self.slots.iter().try_for_each(|s| self.write(img, s, &s.stock))
+    }
+
+    /// Whether `text` can be the controller's name: 1 to `max` UTF-8 bytes of printable text, no space at either end.
+    pub fn check(&self, text: &str) -> Result<(), String> {
+        if let Some(c) = text.chars().find(|&c| !crate::names::printable(c)) {
+            let shown = if c.is_control() { format!("U+{:04X}", c as u32) } else { c.to_string() };
+            return Err(format!(
+                "A name can have letters, digits, spaces and punctuation, not \u{201c}{shown}\u{201d}."
+            ));
+        }
+        if text != text.trim() || text.is_empty() {
+            return Err("A name can't start or end with a space.".into());
+        }
+        if text.len() > self.max {
+            return Err(format!(
+                "The name is too long: \u{201c}{text}\u{201d} is {} bytes, and the controller holds {}{}.",
+                text.len(),
+                self.max,
+                if text.is_ascii() { "" } else { " (a letter such as \u{e4} counts as two)" }
+            ));
+        }
+        Ok(())
+    }
+
+    /// Write `text` into every slot of an image (stock 1.10's layout); 8BitDo's own name puts back 8BitDo's names. The
+    /// checksums are left to the caller.
+    pub fn put(&self, img: &mut [u8], text: &str) -> Result<(), String> {
+        if text == self.stock() {
+            return self.put_stock(img);
+        }
+        self.check(text)?;
+        self.slots.iter().try_for_each(|s| self.write(img, s, text))
+    }
+
+    /// The name an image holds, if every slot holds the same name, laid out as this app writes it.
+    pub fn read(&self, img: &[u8]) -> Option<String> {
+        let g = self.slots.iter().find(|s| s.key == "gap")?;
+        let o = (g.addr - APP_START) as usize;
+        let n = *img.get((g.len_addr - APP_START) as usize)? as usize;
+        let text = std::str::from_utf8(img.get(o..o + n.min(g.size))?).ok()?.to_string();
+        self.check(&text).ok()?;
+        for s in &self.slots {
+            let (b, l) = s.encode(&text).ok()?;
+            let o = (s.addr - APP_START) as usize;
+            let ol = (s.len_addr - APP_START) as usize;
+            if img.get(o..o + b.len())? != b.as_slice() || img.get(ol..ol + l.len())? != l.as_slice() {
+                return None;
+            }
+        }
+        Some(text)
+    }
+}
+
+/// The tweak the user picked, and an option for each of its choices (the defaults for the rest). Ours, added: a name
+/// for the controller ("" for 8BitDo's), with or without a tweak (`tweak` "" is 8BitDo's 1.10 with only the name).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Pick {
     pub tweak: String,
+    pub name: String,
     pub choices: BTreeMap<String, String>,
 }
 
 impl Pick {
     pub fn new(tweak: &str, choices: &[(&str, &str)]) -> Pick {
-        Pick { tweak: tweak.into(), choices: choices.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect() }
+        Pick {
+            tweak: tweak.into(),
+            name: String::new(),
+            choices: choices.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        }
+    }
+
+    /// The same pick with the controller's name ("" for 8BitDo's).
+    pub fn named(mut self, name: &str) -> Pick {
+        self.name = name.trim().to_string();
+        self
     }
 }
 
@@ -371,6 +512,38 @@ impl U2wCatalog {
             }
             Ok(())
         };
+        // The name slots lie in the app part, outside the checksums, and touch no edit of any tweak or option, so a name
+        // goes with every build.
+        if let Some(ns) = &self.names {
+            let app = APP_START + 0x20..APP_START + rs as u32;
+            let all: Vec<&Edit> = self
+                .tweaks
+                .iter()
+                .flat_map(|t| {
+                    t.edits.iter().chain(t.choices.iter().flat_map(|c| c.options.iter().flat_map(|o| &o.edits)))
+                })
+                .collect();
+            for s in &ns.slots {
+                for r in s.ranges() {
+                    if r.start < app.start || r.end > app.end || (r.start < sums.end && sums.start < r.end) {
+                        return Err(format!(
+                            "name slot {} at {:#x} is outside what a tweak may change",
+                            s.key, r.start
+                        ));
+                    }
+                    if let Some(e) = all.iter().find(|e| e.addr < r.end && r.start < e.addr + e.size() as u32) {
+                        return Err(format!("name slot {} at {:#x} overlaps the edit {}", s.key, r.start, e.name));
+                    }
+                }
+                s.encode(&s.stock).map_err(|e| format!("name slot {}: {e}", s.key))?;
+            }
+            ns.check(ns.stock()).map_err(|e| format!("8BitDo's name: {e}"))?;
+            let same =
+                |s: &NameSlot| if s.key == "usb" { s.stock.starts_with(ns.stock()) } else { s.stock == ns.stock() };
+            if !ns.slots.iter().all(same) {
+                return Err("the name slots don't hold one name".into());
+            }
+        }
         for t in &self.tweaks {
             t.edits.iter().try_for_each(check)?;
             for c in &t.choices {
@@ -452,7 +625,15 @@ impl U2wCatalog {
                 version_text(self.stock.version)
             ));
         }
-        let t = self.tweak(&pick.tweak).ok_or_else(|| format!("There's no tweak {}.", pick.tweak))?;
+        let none = Tweak::default();
+        let t = if pick.tweak.is_empty() {
+            if pick.name.is_empty() {
+                return Err("Choose a tweak or a name.".into());
+            }
+            &none
+        } else {
+            self.tweak(&pick.tweak).ok_or_else(|| format!("There's no tweak {}.", pick.tweak))?
+        };
         if let Some(k) = pick.choices.keys().find(|k| !t.choices.iter().any(|c| &&c.key == k)) {
             return Err(format!("{} has no choice {k}.", t.title));
         }
@@ -479,6 +660,9 @@ impl U2wCatalog {
                 let o = (e.addr - APP_START) as usize;
                 img[o..o + b.len()].copy_from_slice(&b);
             }
+        }
+        if !pick.name.is_empty() {
+            self.names.as_ref().ok_or("This catalog has no name slots.")?.put(&mut img, &pick.name)?;
         }
         fix_sums(&mut img);
         let r = region(&img, &tail);
@@ -526,7 +710,23 @@ impl U2wCatalog {
             return State::Older(o.version);
         }
         if let Some(b) = self.builds.iter().find(|b| b.region_sha256 == sha) {
-            return State::Build(Pick { tweak: b.tweak.clone(), choices: b.choices.clone() });
+            return State::Build(Pick { tweak: b.tweak.clone(), name: String::new(), choices: b.choices.clone() });
+        }
+        // A name of ours: the same region with 8BitDo's name back must be stock or a build.
+        if let Some(ns) = &self.names {
+            if let Some(name) = ns.read(img).filter(|n| n != ns.stock()) {
+                let mut plain = region.to_vec();
+                if ns.put_stock(&mut plain[..IMAGE_SIZE]).is_ok() {
+                    fix_sums(&mut plain[..IMAGE_SIZE]);
+                    let sha = sha256_hex(&plain);
+                    if sha == self.stock.region_sha256 {
+                        return State::Build(Pick { name, ..Pick::default() });
+                    }
+                    if let Some(b) = self.builds.iter().find(|b| b.region_sha256 == sha) {
+                        return State::Build(Pick { tweak: b.tweak.clone(), name, choices: b.choices.clone() });
+                    }
+                }
+            }
         }
         if info.version < VERSION {
             return State::Older(info.version);

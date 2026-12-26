@@ -1017,6 +1017,39 @@
    ]
   }
  ],
+ "names": {
+  "max": 26,
+  "slots": [
+   {
+    "key": "adv",
+    "addr": 111588,
+    "size": 32,
+    "len_addr": 54704,
+    "stock": "8BitDo Ultimate 2 Wireless"
+   },
+   {
+    "key": "scan",
+    "addr": 111620,
+    "size": 28,
+    "len_addr": 54712,
+    "stock": "8BitDo Ultimate 2 Wireless"
+   },
+   {
+    "key": "gap",
+    "addr": 111720,
+    "size": 26,
+    "len_addr": 112148,
+    "stock": "8BitDo Ultimate 2 Wireless"
+   },
+   {
+    "key": "usb",
+    "addr": 113712,
+    "size": 90,
+    "len_addr": 68936,
+    "stock": "8BitDo Ultimate 2 Wireless Controller for PC"
+   }
+  ]
+ },
  "builds": [
   {
    "tweak": "steam_bt",
