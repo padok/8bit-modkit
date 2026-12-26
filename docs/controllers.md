@@ -18,6 +18,7 @@ or 1.03 (dongle) first; Restore can also install 1.09 over an unknown version, a
 |---|---|---|---|
 | **SInput** (experimental; the tweak *Steam over Bluetooth*) | Steam: SteamOS / Steam Deck, Steam on Windows and Linux, other SDL 3 programs | built in, with the Vibration strength | tested on a Steam Deck from this page |
 | **Xbox Series X\|S** | Windows, macOS, Android, Linux and their games | with *Rumble over Bluetooth*; *Long rumble* for Android and Linux | tested on macOS and an Android TV by the toolkit's author; Windows expected |
+| **Xbox Elite Series 2** (experimental; *Xbox Elite Series 2 over Bluetooth*, with the Xbox mode) | Steam on Windows and Linux: the four paddles as separate buttons (R4 P1, star P2, L4 P3, square P4); star and square are only paddles over Bluetooth then | as the Xbox mode | not tried on a controller yet |
 | 8BitDo's own (no tweak) | as stock | off over Bluetooth, as stock | stock |
 
 SInput gives Steam the right mapping, rumble, gyro and four paddles: R4 P1, star P2, L4 P3, square P4 (star and
@@ -82,9 +83,9 @@ order; what a controller can't do is left out:
 
 | Goal | 2C | Ultimate 2 Wireless (test builds) |
 |---|---|---|
-| Xbox over Bluetooth, with rumble | *Xbox Series X\|S controller over Bluetooth* | the same, in the Bluetooth pack; as an Xbox Series X\|S or an Xbox Elite Series 2 (paddles as separate buttons) |
+| Xbox over Bluetooth, with rumble | *Xbox Series X|S controller over Bluetooth*, or with *Xbox Elite Series 2 over Bluetooth* the paddles as separate buttons (experimental) |\|S controller over Bluetooth* | the same, in the Bluetooth pack; as an Xbox Series X\|S or an Xbox Elite Series 2 (paddles as separate buttons) |
 | Steam over Bluetooth | *Steam over Bluetooth*: Steam's SInput driver, gyro, paddles (experimental) | *Steam over Bluetooth*: 8BitDo's own mode with a one-byte fix, so Steam on Linux and the Steam Deck see it with gyro and the four extra buttons; alone or in the pack |
-| Several Bluetooth devices, Home + D-pad | one mode for all | four, each with its own mode (8BitDo's, Xbox, Switch 2), in the pack; pair again after changing a slot's mode |
+| Several Bluetooth devices, Home + D-pad | one mode for all (a mode per device doesn't fit the 2C's flash) | four, each with its own mode (8BitDo's, Xbox, Switch 2), in the pack; pair again after changing a slot's mode |
 | Charge only when plugged in while off | experimental: charges without calling the paired device | in the pack: no Bluetooth advertising while it charges switched off, so it doesn't wake a console; untested |
 | Home ring level | Normal, 25 %, 5 %, 1 %, 0.1 %, Off | in the pack: Normal, 50 %, 25 %, 10 %, Off, or 8BitDo's own ring |
 | Presets | SteamOS, Windows, macOS, Android | SteamOS, Windows (both untested) |
