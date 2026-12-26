@@ -5,7 +5,7 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-## [0.1.4] - not released yet (release candidate 0.1.4-rc, 2026-12-25)
+## [0.1.4] - not released yet (release candidate 0.1.4-rc2, 2026-12-26)
 
 There is no 0.1.3: its test versions went into this one. Catalog from padok/8bitdo-ultimate-2c-toolkit, local branch
 pr/elite-slots at 88dfe52 (pr/charge-only-14 d83c87f + the restart fix 4af8165 + the Elite): arithon's release 1.4.1 with our SInput work merged in (pr/sinput-14) and Charge only on
@@ -32,7 +32,7 @@ these commits (and Fork sync re-export from it) before this is merged.
 - **Xbox Elite Series 2 over Bluetooth (experimental, off, in no preset):** with the Xbox mode, the 2C can be an
   Xbox Elite Series 2 (045e:0b22) instead of a Series X|S. Its four paddles (R4, star, L4, square) are separate
   buttons in Steam, as with SInput, and star and square are only paddles over Bluetooth: no turbo, no mappings there
-  (by cable and over the dongle they work as before). Same name as on the Ultimate 2 Wireless. The report map is
+  (by cable and over the dongle they work as before). The report map is
   sibwase's (MIT). Toolkit branch pr/elite-slots (88dfe52): checked in the toolkit's emulator and against SDL's Xbox
   driver; builds without it are byte for byte as before. **Not tested on hardware.**
 - The catalog's source is our toolkit fork's `modkit` branch: arithon's latest release with our open pull requests
@@ -102,10 +102,10 @@ these commits (and Fork sync re-export from it) before this is merged.
 
 ### Fixed
 
-- **SInput: controllers not recognised after a Steam Deck restart** (in every SInput version up to 0.1.3-test, also
-  0.1.2). After a restart the Deck reads the controller's description again; the controller's answer was lost while
+- **SInput: controllers not recognised after a Steam Deck restart** (in every SInput version before this one, 0.1.2
+  and the test versions included). After a restart the Deck reads the controller's description again; the controller's answer was lost while
   it sent its reports, the Deck gave up after 30 s and made no input device until the controller was paired again.
-  The answer now waits for room and goes first (toolkit pr/sinput-fallback 4af8165, the catalog's commit now).
+  The answer now waits for room and goes first (toolkit 4af8165, part of the catalog's commit 88dfe52).
   Checked in the toolkit's emulator against stock's own Bluetooth code: the old firmware loses the answer there, the
   new one doesn't. **Not tested on a controller yet.** An installed SInput is recognised and offered the update.
 - After an install with SInput (the SteamOS preset), the firmware summary left SInput out of its count and of Show
@@ -116,7 +116,8 @@ these commits (and Fork sync re-export from it) before this is merged.
 - Steam on a Steam Deck still falls back to its generic mapping now and then when an SInput controller reconnects: once
   in 13 reconnects on a Steam Deck with the test version, which has the MTU change above. The MTU change doesn't cure
   it. Turning the controller off and on again helps; this release is meant to find out how often it happens.
-- What is new since the 0.1.3 test version (1.4's stick tweaks, the page's texts) hasn't been tried on a controller yet.
+- What is new since the 0.1.3 test version hasn't been tried on a controller yet: 1.4's stick tweaks, the restart fix,
+  Charge only, the Xbox Elite mode and the page's texts.
 
 ## [0.1.2] - 2026-12-23
 
