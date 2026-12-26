@@ -5,9 +5,27 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-Catalog from padok/8bitdo-ultimate-2c-toolkit, local branch pr/charge-only at c18a8c5 (the modkit branch's a963ed0 with
-arithon's review fixes and Charge only on top). Not on the fork yet: `tools/upstream.json` still pins a963ed0, and the
-fork's modkit branch has to be rebuilt with these commits (and Fork sync re-export from it) before this is merged.
+## [0.1.4] - not released yet (release candidate 0.1.4-rc, 2026-12-25)
+
+There is no 0.1.3: its test versions went into this one. Catalog from padok/8bitdo-ultimate-2c-toolkit, local branch
+pr/charge-only-14 at d83c87f: arithon's release 1.4.1 with our SInput work merged in (pr/sinput-14) and Charge only on
+top. Not on the fork yet: `tools/upstream.json` still pins a963ed0, and the fork's modkit branch has to be rebuilt from
+these commits (and Fork sync re-export from it) before this is merged.
+
+### Toolkit 1.4.1
+
+- **Finer stick movement** is new in 1.4: a filter that follows the stick in place of 8BitDo's (which jumps in steps of
+  21 or more), with a margin of 12 against noise at rest. SInput reports the same values as the Xbox mode, so it gets
+  the finer positions too (checked in the toolkit's emulator). Its author tried the new filter in the Xbox mode on a
+  Mac; **nobody has tried it with SInput or on a Steam Deck yet.**
+- **Unfiltered stick movement** (new, off, in no preset): every stick reading as it is, like firmware 1.06. Only one of
+  the two stick tweaks: ticking one unticks the other, and the core refuses both.
+- Finer stick movement as 1.3.1 and 0.1.0 to 0.1.2 installed it is recognised and offered an update, like the other
+  older tweaks; the presets keep Finer stick movement, now the new one, and the macOS preset (the toolkit's own choice)
+  gets it as the toolkit's default does. Checked against the toolkit's builds (goldens) and the simulators.
+- The page's texts as 1.4.1 words them, shorter and plainer, where they fit this page.
+- Emptying the one name now also puts 8BitDo's name back in SInput mode on the toolkit's page (arithon's note on our
+  pull request); this page already did, and a node test covers it.
 
 ### Added
 
@@ -81,6 +99,12 @@ fork's modkit branch has to be rebuilt with these commits (and Fork sync re-expo
 - After an install with SInput (the SteamOS preset), the firmware summary left SInput out of its count and of Show
   Details. An installed experimental tweak is listed now, as the toolkit's server does.
 
+### Known issues
+
+- Steam on a Steam Deck still falls back to its generic mapping now and then when an SInput controller reconnects: once
+  in 13 reconnects on a Steam Deck with the test version, which has the MTU change above. The MTU change doesn't cure
+  it. Turning the controller off and on again helps; this release is meant to find out how often it happens.
+- What is new since the 0.1.3 test version (1.4's stick tweaks, the page's texts) hasn't been tried on a controller yet.
 
 ## [0.1.2] - 2026-12-23
 

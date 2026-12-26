@@ -22,8 +22,14 @@ or 1.03 (dongle) first; Restore can also install 1.09 over an unknown version, a
 
 SInput gives Steam the right mapping, rumble, gyro and four paddles: R4 P1, star P2, L4 P3, square P4 (star and
 square are the extra buttons below Select and Start). Without Steam, Windows sees a generic gamepad that Xbox-only
-games don't see; use the Xbox mode there. Steam on a Steam Deck sometimes fell back to a generic mapping on reconnect
-with SInput (Steam's SDL build; the fix is in SDL after 3.4.0); turning the controller off and on again helps.
+games don't see; use the Xbox mode there. Steam on a Steam Deck still falls back to a generic mapping now and then on
+reconnect with SInput (once in 13 reconnects in December 2026; Steam's SDL build, the fix is in SDL after 3.4.0);
+turning the controller off and on again helps.
+
+The sticks: *Finer stick movement* (on in the presets) replaces 8BitDo's filter, which moves the reported position in
+steps, with one that follows the stick; it works the same in the Xbox and SInput modes. Its 1.4 form has been tried by
+the toolkit's author in the Xbox mode on a Mac, not yet with SInput. *Unfiltered stick movement* sends every reading
+as it is, like firmware 1.06; it is off and in no preset, and only one of the two can be installed.
 
 ## By cable
 
