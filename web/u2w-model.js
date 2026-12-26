@@ -3,7 +3,8 @@
 // help style, and what this controller can't do is left out. The pack's rows come together; u2w.js draws them.
 
 // The rows, in the 2C's order and with its names; "pack" rows come together, as the Bluetooth pack. What the Ultimate 2
-// Wireless can't do yet (names, Home hold, battery alerts, finer sticks, faster reconnect) isn't listed.
+// Wireless can't do yet (Home hold, battery alerts, finer sticks, faster reconnect) isn't listed. The name is ours and
+// goes with any tweak or alone (Settings → Controller name).
 export const ROWS = [
   { key: "xbox", pack: true, title: "Xbox Series X|S controller over Bluetooth",
     help: "Windows sees an Xbox controller over Bluetooth, with rumble. In Settings it can be an Xbox Elite Series 2 instead, with its paddles as separate buttons." },
@@ -25,19 +26,23 @@ export const PRESETS = [
   { name: "Windows", state: "untested", on: ["xbox", "steam", "multi", "charge"] },
 ];
 
-/** What the page installs for these ticks: { tweak, choices } or null when nothing is ticked. */
+/** What the page installs for these ticks and name: { tweak, choices, name } (tweak "" for a name alone), or null when
+ * nothing is ticked and no name typed. */
 export function pickOf(sel) {
-  if (sel.xbox || sel.multi || sel.charge) return { tweak: "pack", choices: { xbox: sel.xboxAs, ring: sel.ring } };
-  if (sel.steam) return { tweak: "steam_bt", choices: {} };
-  return null;
+  const name = (sel.name || "").trim();
+  if (sel.xbox || sel.multi || sel.charge) return { tweak: "pack", choices: { xbox: sel.xboxAs, ring: sel.ring }, name };
+  if (sel.steam) return { tweak: "steam_bt", choices: {}, name };
+  return name ? { tweak: "", choices: {}, name } : null;
 }
 
 /** The ticks for what the controller holds now; stock starts from Steam over Bluetooth alone, the smallest change. */
 export function selOf(fw) {
-  const base = { xbox: false, steam: true, multi: false, charge: false, xboxAs: "series", ring: "100" };
+  const base = { xbox: false, steam: true, multi: false, charge: false, xboxAs: "series", ring: "100", name: "" };
   if (!fw || fw.state !== "build") return base;
-  if (fw.tweak === "steam_bt") return base;
-  return { xbox: true, steam: true, multi: true, charge: true, xboxAs: (fw.choices || {}).xbox || "series", ring: (fw.choices || {}).ring || "100" };
+  const name = fw.name || "";
+  if (fw.tweak === "steam_bt") return { ...base, name };
+  if (!fw.tweak) return { ...base, steam: false, name };
+  return { xbox: true, steam: true, multi: true, charge: true, xboxAs: (fw.choices || {}).xbox || "series", ring: (fw.choices || {}).ring || "100", name };
 }
 
 /** One tick changed: the pack's rows go together, and the pack carries the Steam fix. */
@@ -57,5 +62,6 @@ export function review(sel) {
     rows.push(["Xbox over Bluetooth as", XBOX.find(([k]) => k === sel.xboxAs)[1]]);
     rows.push(["Home ring", RING.find(([k]) => k === sel.ring)[1]]);
   }
+  if (p.name) rows.push(["Name", p.name]);
   return rows;
 }

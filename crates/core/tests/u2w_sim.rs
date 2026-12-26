@@ -588,3 +588,20 @@ fn the_image_checks_refuse_a_2c_image_a_partial_one_and_another_models() {
     sum[n] ^= 1;
     assert!(check_image(&sum).is_err(), "the byte sum");
 }
+
+#[test]
+fn installing_a_name_writes_it_and_restoring_the_backup_takes_it_away() {
+    let (cat, img, boot) = u2w_synthetic(8);
+    let mut d = u2w(&boot, &img);
+    let b = run(u2w_ops::backup(&mut d, &mut quiet())).unwrap();
+    let pick = Pick::new("steam_bt", &[]).named("Deck Pad");
+    let plan = run(u2w_ops::plan_install(&mut d, &cat, &img, &pick, &b, &mut quiet())).unwrap();
+    let mut wrote = false;
+    run(u2w_ops::apply(&mut d, &cat, &plan, &mut quiet(), &mut wrote)).unwrap();
+    assert!(wrote);
+    let now = d.region();
+    assert_eq!(cat.names.as_ref().unwrap().read(&now[..modkit_core::u2w::IMAGE_SIZE]).as_deref(), Some("Deck Pad"));
+    let plan = run(u2w_ops::plan_restore(&mut d, &cat, &b, &mut quiet())).unwrap();
+    run(u2w_ops::apply(&mut d, &cat, &plan, &mut quiet(), &mut wrote)).unwrap();
+    assert_eq!(cat.what(&d.region()), State::Stock);
+}

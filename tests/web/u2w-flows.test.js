@@ -181,3 +181,35 @@ test("the Steam fix alone: backup, install, restarted; then the pack; then resto
   assert.equal(core.u2w_what(region(sim)).state, "stock");
   assert.equal(sim.flash.slice(0, APP_START).every((b, i) => b === ((i * 7 + 3) & 0xff)), true, "the bootloader is untouched");
 });
+
+test("the name (ours): alone, then with the Steam fix; read back with it; a name that doesn't fit is refused unwritten", needStock, async () => {
+  const sim = setUp({ stock: true });
+  let r = await runJob(backend, "/api/backup", {});
+  assert.equal(r.end.type, "done", r.end.message);
+  const writes = sim.writes();
+  r = await runJob(backend, "/api/u2w/patch", { tweak: "", name: "x".repeat(27), write: true });
+  assert.equal(r.end.type, "error");
+  assert.match(r.end.message, /too long.*Nothing was written/);
+  r = await runJob(backend, "/api/u2w/patch", { tweak: "", name: "", write: true });
+  assert.equal(r.end.type, "error");
+  assert.match(r.end.message, /Choose a tweak or a name/);
+  assert.equal(sim.writes(), writes);
+
+  r = await runJob(backend, "/api/u2w/patch", { tweak: "", name: "Deck Pad", write: true });
+  assert.equal(r.end.type, "done", r.end.message);
+  replug(sim);
+  let fw = await backend.api("GET", "/api/firmware");
+  assert.equal(fw.state, "build");
+  assert.equal(fw.tweak, "");
+  assert.equal(fw.name, "Deck Pad");
+  assert.match(fw.describe, /the name “Deck Pad”/);
+
+  r = await runJob(backend, "/api/backup", {});
+  r = await runJob(backend, "/api/u2w/patch", { tweak: "steam_bt", name: "Deck Pad", write: true });
+  assert.equal(r.end.type, "done", r.end.message);
+  replug(sim);
+  const w = core.u2w_what(region(sim));
+  assert.deepEqual([w.state, w.tweak, w.name], ["build", "steam_bt", "Deck Pad"]);
+  assert.equal(core.u2w_check_name("8BitDo Ultimate 2 Wireless"), null, "8BitDo's own name is fine");
+  assert.equal(core.u2w_check_name(""), null);
+});

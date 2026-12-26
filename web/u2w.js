@@ -49,6 +49,8 @@ function build() {
     <section class="cd" id="u2w-options-card">
       <h2><span class="no">3</span>Settings<span class="tag">Installed with the tweaks</span></h2>
       <p>Set once and installed with the firmware, for the tweaks ticked above. Sticks, triggers and button mapping are set with 8BitDo's Ultimate Software.</p>
+      <div class="optrow"><label class="optl" for="u2w-name">Controller name</label><span class="optv"><input type="text" id="u2w-name" maxlength="26" placeholder="8BitDo Ultimate 2 Wireless" autocomplete="off" spellcheck="false"></span>
+        <small class="was" id="u2w-name-help"></small></div>
       <div id="u2w-options"></div>
       <p class="hint" id="u2w-options-empty" hidden>No settings for the chosen tweaks.</p>
     </section>
@@ -95,10 +97,18 @@ function rowsDraw() {
   }
 }
 
+const NAME_HELP = "What computers, phones and consoles show, over Bluetooth and by cable. Empty keeps 8BitDo's name. Installed with the tweaks, or alone. The pack's Xbox and Switch 2 modes use their own names. Your devices may keep the old name until you pair again.";
+
 function optionsDraw() {
   const box = $("u2w-options"); box.textContent = "";
   const p = sel && pickOf(sel);
-  $("u2w-options-empty").hidden = !!(p && p.tweak === "pack");
+  $("u2w-options-empty").hidden = true;   // the name is always there
+  const n = $("u2w-name");
+  if (sel && document.activeElement !== n) n.value = sel.name || "";
+  n.disabled = S.busy;
+  const nameErr = sel ? window.modkitCore.u2w_check_name(sel.name || "") : null;
+  $("u2w-name-help").textContent = nameErr || NAME_HELP;
+  $("u2w-name-help").classList.toggle("bad", !!nameErr);
   if (!p || p.tweak !== "pack") return;
   const seg = (label, list, value, set, help) => {
     const s = el("div", { className: "seg" });
@@ -124,6 +134,7 @@ function wire() {
     $("u2w-presets").append(b);
   }
   rowsDraw();
+  $("u2w-name").oninput = () => { sel.name = $("u2w-name").value; draw(); };
   const job = (...a) => window.runJob(...a);
   $("u2w-backup").onclick = () => job("Backing up…", "/api/backup", {}, "Backup saved");
   $("u2w-patch-dry").onclick = () => { const p = pickOf(sel); if (p) job("Checking…", "/api/u2w/patch", { ...p, write: false }, "Check passed"); };
@@ -203,11 +214,12 @@ function detailsDraw(rows) {
 
 function draw() {
   const fw = S.fw, off = S.busy || S.reading;
-  const key = fw ? JSON.stringify([fw.state, fw.tweak, fw.choices]) : "";
+  const key = fw ? JSON.stringify([fw.state, fw.tweak, fw.choices, fw.name]) : "";
   if (!sel || key !== readKey) { readKey = key; sel = selOf(fw); }   // start from what's installed
   $("u2w-banner").hidden = false;
   const blOk = !!fw && !!fw.bootloader && fw.bootloader.known;
-  const titles = { stock: "Original firmware 1.10", build: fw && fw.tweak === "pack" ? "Firmware 1.10 with the Bluetooth pack" : "Firmware 1.10 with Steam over Bluetooth",
+  const built = !fw ? "" : fw.tweak === "pack" ? "Firmware 1.10 with the Bluetooth pack" : fw.tweak === "steam_bt" ? "Firmware 1.10 with Steam over Bluetooth" : "Firmware 1.10";
+  const titles = { stock: "Original firmware 1.10", build: fw && fw.name ? `${built}, named “${fw.name}”` : built,
     older: `Firmware ${fw && fw.version ? (fw.version / 100).toFixed(2) : ""} isn't supported`, other: "Unknown firmware", broken: "The firmware is incomplete" };
   const bad = !fw || fw.error || ["older", "other", "broken"].includes(fw.state);
   heroDraw({
@@ -233,7 +245,8 @@ function draw() {
   for (const [k, v] of review(sel)) list.append(el("li", {}, el("span", { textContent: k }), el("b", { textContent: v })));
   $("u2w-stock-state").textContent = fw.stock_ok ? "8BitDo's 1.10: found, checked." : "8BitDo's 1.10: not found yet. Back up a controller with 1.10, or choose 8BitDo's file.";
   const writable = blOk && ["stock", "build"].includes(fw.state);
-  const installWhy = !p ? "Choose at least one tweak." : !backed ? "Back up the controller first." : !fw.current_backup ? "Back up the controller again first: none of your backups is a copy of what it holds now." : !blOk ? "Writes are refused: this controller's update mode isn't the one this app was checked with."
+  const nameErr = window.modkitCore.u2w_check_name(sel.name || "");
+  const installWhy = !p ? "Choose at least one tweak, or type a name." : nameErr ? nameErr : !backed ? "Back up the controller first." : !fw.current_backup ? "Back up the controller again first: none of your backups is a copy of what it holds now." : !blOk ? "Writes are refused: this controller's update mode isn't the one this app was checked with."
     : fw.state === "older" ? "Install 8BitDo's firmware 1.10 with 8BitDo's own updater first." : !writable ? "Restore your backup or 8BitDo's firmware 1.10 first." : !fw.stock_ok ? "Choose 8BitDo's file for firmware 1.10 first." : "";
   $("u2w-install-why").textContent = installWhy; $("u2w-install-why").hidden = !installWhy;
   $("u2w-patch-dry").disabled = $("u2w-patch-write").disabled = off || !!installWhy;
@@ -265,6 +278,7 @@ const HELP_U2W = `<h4 id="help-u2w">Ultimate 2 Wireless (experimental)</h4>
     <li><b>Back Up</b> first. The page refuses to install without a backup of what the controller holds now.</li>
     <li><b>Steam over Bluetooth</b> alone is the smallest change: one byte, so Steam on Linux and the Steam Deck see the controller as what it is, with gyro and the four extra buttons.</li>
     <li><b>The Bluetooth pack</b> (ClosetPie107's firmware in sibwase's version): Xbox over Bluetooth with rumble, as an Xbox Series X|S or an Xbox Elite Series 2 with its paddles; four Bluetooth devices, each with its own mode; charge only when plugged in while off; the Home ring's brightness. Pair again after changing a slot's mode.</li>
+    <li><b>Controller name</b> (in Settings): what computers, phones and consoles show, over Bluetooth and by cable, up to 26 bytes. It can be installed alone or with a tweak; empty keeps 8BitDo's name. The pack's Xbox and Switch 2 modes keep their own names.</li>
     <li><b>Restore</b> puts back your backup or 8BitDo's firmware 1.10, from your backup or 8BitDo's file. The update-mode code below 0x5000 is never written, so 8BitDo's own updater keeps working.</li>
     <li>On firmware 1.09 or older, install 1.10 with 8BitDo's own updater first. The 2.4 GHz adapter isn't changed by this app.</li>
     <li>Sticks, triggers and button mapping are set with 8BitDo's Ultimate Software.</li>

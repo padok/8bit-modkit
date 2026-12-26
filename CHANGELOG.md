@@ -40,6 +40,18 @@ fork's modkit branch has to be rebuilt with these commits (and Fork sync re-expo
   in update mode refuses an Ultimate 2 Wireless. In the test builds the page shows the Ultimate 2 Wireless its own
   list, in the 2C's names and order, a notice before the first install, the bootloader's hash (read only), and the
   MIT notices in Credits. **Not tested on hardware.**
+- **Ultimate 2 Wireless: the controller's name** (ours, experimental, test builds only like the rest of the Ultimate 2
+  Wireless). One name, up to 26 bytes, in all four places 8BitDo's firmware 1.10 keeps it: the Bluetooth advertising
+  data (its short form, as 8BitDo's "8BitDo Ultimate"), the scan response, the Bluetooth device name and the USB product
+  string. Installed alone or with Steam over Bluetooth or the Bluetooth pack (whose Xbox and Switch 2 modes keep their
+  own names); empty or 8BitDo's own name puts back 8BitDo's bytes. Each place is referred to once in stock 1.10, which
+  `tools/export_u2w_catalog.py` checks in your own stock (it fails closed if the layout differs); the catalog holds
+  addresses and 8BitDo's name text, no firmware bytes. A named controller or backup is recognised with its name, and
+  Restore takes it away. The other 2C features (Home hold time, faster reconnect, battery alerts, finer sticks) aren't
+  offered for the Ultimate 2 Wireless: there is no evidence yet from its firmware that would back them, and its sticks
+  are read by the co-processor, which this app never changes. Sticks, triggers and mapping stay with 8BitDo's software:
+  its settings protocol isn't documented anywhere this project can check. Checked against the simulators only; **not
+  tested on hardware.**
 - `tools/build_site.py` also scans against `MODKIT_U2W_STOCK` (your own Ultimate 2 Wireless 1.10 .dat).
 - CREDITS.md.
 - **Charge only when plugged in while off** (experimental): a switched-off controller that a cable or charger starts

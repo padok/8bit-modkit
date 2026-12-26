@@ -54,14 +54,25 @@ test("the Ultimate 2 Wireless's presets: only those that make sense, untested", 
 
 test("the pack's rows go together and carry the Steam fix; the Steam fix alone is the smallest change", () => {
   let s = selOf(null);
-  assert.deepEqual(pickOf(s), { tweak: "steam_bt", choices: {} });
+  assert.deepEqual(pickOf(s), { tweak: "steam_bt", choices: {}, name: "" });
   s = tick(s, "multi", true);
   assert.ok(s.xbox && s.multi && s.charge && s.steam);
-  assert.deepEqual(pickOf(s), { tweak: "pack", choices: { xbox: "series", ring: "100" } });
+  assert.deepEqual(pickOf(s), { tweak: "pack", choices: { xbox: "series", ring: "100" }, name: "" });
   assert.equal(tick(s, "steam", false).steam, true, "the pack has the Steam fix built in");
   s = tick(s, "xbox", false);
   assert.ok(!s.xbox && !s.multi && !s.charge && s.steam);
   assert.equal(pickOf(tick(s, "steam", false)), null);
   assert.deepEqual(selOf({ state: "build", tweak: "pack", choices: { xbox: "elite", ring: "25" } }).xboxAs, "elite");
   assert.deepEqual(review(tick(selOf(null), "xbox", true)).slice(-2), [["Xbox over Bluetooth as", "Xbox Series X|S"], ["Home ring", "Normal"]]);
+});
+
+test("the Ultimate 2 Wireless's name: alone, with a tweak, and kept from what the controller holds", () => {
+  const none = tick(selOf(null), "steam", false);
+  assert.deepEqual(pickOf({ ...none, name: "Deck Pad" }), { tweak: "", choices: {}, name: "Deck Pad" }, "a name alone");
+  assert.deepEqual(pickOf({ ...none, name: "  " }), null, "blank is no name");
+  assert.deepEqual(pickOf({ ...selOf(null), name: " Deck Pad " }), { tweak: "steam_bt", choices: {}, name: "Deck Pad" });
+  assert.equal(selOf({ state: "build", tweak: "", choices: {}, name: "Deck Pad" }).name, "Deck Pad");
+  assert.equal(selOf({ state: "build", tweak: "", choices: {}, name: "Deck Pad" }).steam, false, "a name alone ticks nothing");
+  assert.equal(selOf({ state: "build", tweak: "pack", choices: {}, name: "Deck Pad" }).name, "Deck Pad");
+  assert.deepEqual(review({ ...none, name: "Deck Pad" }), [["Name", "Deck Pad"]]);
 });

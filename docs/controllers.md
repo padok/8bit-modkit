@@ -82,8 +82,16 @@ order; what a controller can't do is left out:
 | Charge only when plugged in while off | experimental: charges without calling the paired device | in the pack: no Bluetooth advertising while it charges switched off, so it doesn't wake a console; untested |
 | Home ring level | Normal, 25 %, 5 %, 1 %, 0.1 %, Off | in the pack: Normal, 50 %, 25 %, 10 %, Off, or 8BitDo's own ring |
 | Presets | SteamOS, Windows, macOS, Android | SteamOS, Windows (both untested) |
-| Names, Home hold, battery alerts, finer sticks, faster reconnect | yes | not yet |
+| Controller name | one name, each mode's slot with its suffix | one name in all four places 8BitDo's firmware keeps it (Bluetooth and USB), up to 26 bytes; alone or with a tweak; the pack's Xbox and Switch 2 modes keep their own names |
+| Home hold, battery alerts, finer sticks, faster reconnect | yes | not offered: no evidence from the firmware yet that would back them (see below) |
 | Sticks, triggers, mapping | Tuning tab | 8BitDo's Ultimate Software |
+
+Why the other 2C features aren't offered for the Ultimate 2 Wireless: on the 2C they rest on arithon's annotated
+reverse engineering of the firmware and his emulator tests. For the Ultimate 2 Wireless no such annotation exists, and
+the parts that decide them aren't all in the main chip: the sticks and triggers are read by the co-processor (RISC-V),
+which this app never changes. Home hold, reconnect and battery alerts would need their places in 8BitDo's code found and
+proven first. Sticks, triggers and mapping stay with 8BitDo's software: its settings protocol isn't documented anywhere
+this project can check, so reading or writing profiles safely isn't possible yet.
 
 Before every write the core checks the device (the bootloader's identity), the bootloader's hash, a backup of what
 the controller holds now, 8BitDo's 1.10 by its hash, and the co-processor's part; the update-mode code below 0x5000 is

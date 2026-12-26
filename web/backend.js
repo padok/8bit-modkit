@@ -371,7 +371,10 @@ const u2wOption = (key, choice, option) => {
 export function u2wDescribe(s) {
   if (!s) return "something this app can't read";
   if (s.state === "stock") return "8BitDo's firmware 1.10";
-  if (s.state === "build") return `firmware 1.10 with ${u2wTitle(s.tweak)} (experimental)`;
+  if (s.state === "build") {
+    const parts = [s.tweak ? u2wTitle(s.tweak) : "", s.name ? `the name “${s.name}”` : ""].filter(Boolean);
+    return `firmware 1.10 with ${parts.join(" and ")} (experimental)`;
+  }
   if (s.state === "older") return `8BitDo's firmware ${(s.version / 100).toFixed(2)}`;
   if (s.state === "other") return `firmware ${(s.version / 100).toFixed(2)}, which this app doesn't know`;
   return "incomplete or damaged firmware";
@@ -400,7 +403,7 @@ async function u2wReport(f) {
     const stock = await u2wStock().then(() => true, () => false);
     return {
       device: "u2w", boot: true, model: "8BitDo Ultimate 2 Wireless", experimental: true,
-      state: r.state, tweak: r.state === "build" ? r.tweak : null, choices: r.choices || null, version: r.version ?? null, text: r.text || null,
+      state: r.state, tweak: r.state === "build" ? r.tweak : null, choices: r.choices || null, name: r.state === "build" ? r.name || "" : "", version: r.version ?? null, text: r.text || null,
       describe: u2wDescribe(r), choice_titles: choices,
       tweaks: U2W.tweaks.map((t) => ({ key: t.key, title: t.title, on: on(t.key) })),
       bootloader: bl, stock_ok: stock,
@@ -437,9 +440,12 @@ async function u2wBackupNow(l) {   // the backup that is this controller as it i
 
 async function jobU2wPatch(a) {
   if (!U2W) throw new Exit(U2W_OFF);
-  if (!U2W.tweaks.some((t) => t.key === a.tweak)) throw new Exit("Choose a tweak first. Nothing was written.");
+  const tweak = a.tweak || "", name = String(a.name || "").trim();
+  if (!(tweak ? U2W.tweaks.some((t) => t.key === tweak) : name)) throw new Exit("Choose a tweak or a name first. Nothing was written.");
+  const bad = core.u2w_check_name(name);
+  if (bad) throw new Exit(`${bad} Nothing was written.`);
   const stock = await u2wStock();
-  await u2wPlanAndWrite(a, async (l) => core.u2w_plan_install(l, stock, a.tweak, a.choices || {}, await u2wBackupNow(l), a.progress), U2W_DONE);
+  await u2wPlanAndWrite(a, async (l) => core.u2w_plan_install(l, stock, tweak, a.choices || {}, name, await u2wBackupNow(l), a.progress), U2W_DONE);
 }
 
 async function jobU2wRestore(a) {

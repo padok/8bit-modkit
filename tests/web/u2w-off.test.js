@@ -33,10 +33,11 @@ test("in update mode, every call of the core refuses it before reading anything"
   const l = sim.link();
   await assert.rejects(core.boot_device(l), OFF);
   for (const call of [() => core.u2w_read(l, quiet), () => core.u2w_backup(l, quiet), () => core.u2w_bootloader(l),
-    () => core.u2w_plan_restore(l, new Uint8Array(0x24000), quiet), () => core.u2w_plan_install(l, new Uint8Array(0x23800), "steam_bt", {}, new Uint8Array(0x24000), quiet)])
+    () => core.u2w_plan_restore(l, new Uint8Array(0x24000), quiet), () => core.u2w_plan_install(l, new Uint8Array(0x23800), "steam_bt", {}, "Deck Pad", new Uint8Array(0x24000), quiet)])
     await assert.rejects(call(), OFF);
   assert.throws(() => core.u2w_stock_from_file(new Uint8Array(0x23800)), OFF);
   assert.equal(core.u2w_what(new Uint8Array(0x24000)), null);
+  assert.match(String(core.u2w_check_name("Deck Pad")), OFF);   // the name check is off too
   // the 2C's and the dongle's calls ask who it is first (command 8) and stop there
   for (const call of [() => core.read(l, "boot", 0x6000, 64), () => core.read_unit(l, "boot", true), () => core.read_firmware(l, "boot"),
     () => core.backup(l, "boot", quiet), () => core.dongle_read(l, true), () => core.dongle_write(l, new Uint8Array(0x20000), new Uint8Array(0x10000), true, quiet)])

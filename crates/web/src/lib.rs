@@ -660,7 +660,23 @@ pub fn u2w_catalog() -> JsValue {
         "sources": c.sources,
         "regionSize": modkit_core::u2w::REGION_SIZE,
         "imageSize": modkit_core::u2w::IMAGE_SIZE,
+        "names": c.names.as_ref().map(|n| json!({"max": n.max, "stock": n.stock()})),
     }))
+}
+
+/// Ours: why a name can't be the Ultimate 2 Wireless's, or null if it can ("" or 8BitDo's own name is fine).
+#[wasm_bindgen]
+pub fn u2w_check_name(name: &str) -> JsValue {
+    if let Err(e) = u2w_on() {
+        return e;
+    }
+    let name = name.trim();
+    match u2w_cat().names.as_ref() {
+        _ if name.is_empty() => JsValue::NULL,
+        Some(n) if name == n.stock() => JsValue::NULL,
+        Some(n) => n.check(name).err().map(|e| JsValue::from_str(&e)).unwrap_or(JsValue::NULL),
+        None => JsValue::from_str("This version can't set the controller's name."),
+    }
 }
 
 /// The normal-mode USB IDs the device chooser also lists, only so that someone who picks one is told why it can't be
@@ -699,7 +715,7 @@ fn u2w_state_json(s: &modkit_core::u2w::State) -> Value {
     use modkit_core::u2w::State;
     match s {
         State::Stock => json!({"state": "stock"}),
-        State::Build(p) => json!({"state": "build", "tweak": p.tweak, "choices": p.choices}),
+        State::Build(p) => json!({"state": "build", "tweak": p.tweak, "choices": p.choices, "name": p.name}),
         State::Older(v) => json!({"state": "older", "version": v, "text": modkit_core::u2w::older_text(*v)}),
         State::Other(v) => json!({"state": "other", "version": v}),
         State::Broken(t) => json!({"state": "broken", "text": t}),
@@ -752,18 +768,21 @@ impl U2wPlan {
 }
 
 /// Plan an install: stock is the user's own 1.10 image, backup this controller's backup as it is now, choices an object
-/// of choice key to option key (missing ones take the default).
+/// of choice key to option key (missing ones take the default), name the controller's name ("" for 8BitDo's; tweak ""
+/// installs only the name).
 #[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
 pub async fn u2w_plan_install(
     link: JsValue,
     stock: Vec<u8>,
     tweak: String,
     choices: JsValue,
+    name: String,
     backup: Vec<u8>,
     progress: JsValue,
 ) -> Result<U2wPlan, JsValue> {
     u2w_on()?;
-    let pick = modkit_core::u2w::Pick { tweak, choices: names(choices)? };
+    let pick = modkit_core::u2w::Pick { tweak, choices: names(choices)?, name: String::new() }.named(&name);
     let mut pf = progress_fn(&progress);
     let p = modkit_core::u2w_ops::plan_install(&mut JsLink(link), u2w_cat(), &stock, &pick, &backup, &mut pf)
         .await
