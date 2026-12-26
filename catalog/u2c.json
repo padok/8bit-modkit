@@ -1,7 +1,7 @@
 {
  "source": {
   "repo": "padok/8bitdo-ultimate-2c-toolkit",
-  "commit": "c18a8c5"
+  "commit": "d83c87f"
  },
  "layout": {
   "FLASH_SIZE": 524288,
@@ -22,7 +22,7 @@
  "supported_version": 1.09,
  "stock_sha256": "dfd443c77f831008aa453ee2c1c9cb6871c36f8947c548e61d4387fba0a9da70",
  "stock_dat_sha256": "87349e603bb92d6ae9ff6defb6f32b10de2f2d3252fe4e442fa7993f982f2a5a",
- "remainder_sha256": "f558336b190b694ab219ad0ed6d702fd54264ecbab56df8af2e8f3f598161863",
+ "remainder_sha256": "f102699fb444cad7bf35fefbd952815d3c91c5e128ae22ee5faed10a975ceadc",
  "regions": [
   {
    "addr": 24608,
@@ -195,9 +195,19 @@
    "sha256": "066a2c846ed2b30a9f0b270baabb4aafdf5190886ded35a8cb91b4dc68c56346"
   },
   {
+   "addr": 45536,
+   "size": 18,
+   "sha256": "34ddff82764a3332bba07e849af82215b33eaf410a2d233998109f40e9f162cc"
+  },
+  {
    "addr": 45554,
    "size": 1,
    "sha256": "83891d7fe85c33e52c8b4e5814c92fb6a3b9467299200538a6babaa8b452d879"
+  },
+  {
+   "addr": 45555,
+   "size": 21,
+   "sha256": "39d3699cb85258df45cebae86cb7111e0f2185787932da885af26cd0fb1e6d4d"
   },
   {
    "addr": 45576,
@@ -205,14 +215,29 @@
    "sha256": "83891d7fe85c33e52c8b4e5814c92fb6a3b9467299200538a6babaa8b452d879"
   },
   {
+   "addr": 45577,
+   "size": 23,
+   "sha256": "6f46af33cb2d98400a60b916422e76654ac0a78661339768164eeb5f2024c564"
+  },
+  {
    "addr": 45600,
    "size": 1,
    "sha256": "83891d7fe85c33e52c8b4e5814c92fb6a3b9467299200538a6babaa8b452d879"
   },
   {
+   "addr": 45601,
+   "size": 23,
+   "sha256": "a5f1d3aafbf84dbfbbfaa95ca7f622f00b518646f35d372d41479d46d58521ef"
+  },
+  {
    "addr": 45624,
    "size": 1,
    "sha256": "83891d7fe85c33e52c8b4e5814c92fb6a3b9467299200538a6babaa8b452d879"
+  },
+  {
+   "addr": 45625,
+   "size": 5,
+   "sha256": "7433f53df2f5bd5574a7dfca8f82e1f2d34265d691a4bffc9a80c8440504abc2"
   },
   {
    "addr": 46518,
@@ -2065,6 +2090,55 @@
    "requires": [],
    "edits": [
     {
+     "addr": 45536,
+     "new": "5d0b1b2808390090149808315b0b1b2811ec"
+    },
+    {
+     "addr": 45554,
+     "new": "00"
+    },
+    {
+     "addr": 45555,
+     "new": "900e980aec590b1b280939009008980931570b1b28"
+    },
+    {
+     "addr": 45576,
+     "new": "0a"
+    },
+    {
+     "addr": 45577,
+     "new": "39009002980a31158000ab09c0ccea0cac03cc0cb403c4"
+    },
+    {
+     "addr": 45600,
+     "new": "19"
+    },
+    {
+     "addr": 45601,
+     "new": "ec70070cb970070cb17007000000000000000000000000"
+    },
+    {
+     "addr": 45624,
+     "new": "00"
+    },
+    {
+     "addr": 45625,
+     "new": "0000000000"
+    },
+    {
+     "addr": 41692,
+     "new": "0e90fe9d"
+    }
+   ],
+   "group": "sticks",
+   "requires_group": "ring"
+  },
+  {
+   "key": "stick_precision@1.3",
+   "title": "Finer stick movement",
+   "requires": [],
+   "edits": [
+    {
      "addr": 45554,
      "new": "0e"
     },
@@ -2085,7 +2159,33 @@
      "new": "0e90fe9d"
     }
    ],
-   "requires_group": "ring"
+   "group": "sticks",
+   "requires_group": "ring",
+   "earlier_form_of": "stick_precision"
+  },
+  {
+   "key": "stick_raw",
+   "title": "Unfiltered stick movement",
+   "requires": [],
+   "edits": [
+    {
+     "addr": 45554,
+     "new": "00"
+    },
+    {
+     "addr": 45576,
+     "new": "00"
+    },
+    {
+     "addr": 45600,
+     "new": "00"
+    },
+    {
+     "addr": 45624,
+     "new": "00"
+    }
+   ],
+   "group": "sticks"
   },
   {
    "key": "cpu_rest",

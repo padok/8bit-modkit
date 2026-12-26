@@ -128,7 +128,7 @@
     "battery_table"
    ],
    "names": {},
-   "sha256": "29cf073d228b8711b40522a319726d4f6f328ae6b088d42c8630057c927110d9",
+   "sha256": "138796f45f4b7e60351725b2384f307109a0e1b956b86021d4cb2a6df0a1b05f",
    "identify": {
     "known": true,
     "recipes": [
@@ -172,7 +172,7 @@
     "home_hold": "6.0 s, restart",
     "bt_sinput": "Steam's 2C"
    },
-   "sha256": "2860da25c6a5e7b467c3d928080ece737fb510cb3a0b91a0d4876a1e0f789e67",
+   "sha256": "87746e11164efb4459949b04b888df6a28bbb537831910602151802c9ebe667b",
    "identify": {
     "known": true,
     "recipes": [
@@ -573,7 +573,7 @@
    "names": {
     "home_hold": "6.0 s, restart"
    },
-   "sha256": "dbd34d1970282ad3052ecb9b7f9ab78178cca797ef84c71efa379b90e3591575",
+   "sha256": "5265aadc05d771ad4f73e23e88b25f9c38ff4648eb2afb1b8b3cf387da27e738",
    "identify": {
     "known": true,
     "recipes": [
@@ -638,6 +638,69 @@
      "bt_xbox": "8BitDo Ultimate 2C (X/S)"
     }
    }
+  },
+  {
+   "chosen": [
+    "stick_raw"
+   ],
+   "keys": [
+    "stick_raw",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {},
+   "sha256": "2e69a0bf516423cb7705b411fc85d8ae2a30bb475c5997e2c4def5e58a2c97d3",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "stick_raw"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {}
+   }
+  },
+  {
+   "chosen": [
+    "bt_sinput",
+    "stick_raw",
+    "ring_normal",
+    "settings",
+    "home_hold"
+   ],
+   "keys": [
+    "bt_sinput",
+    "stick_raw",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {},
+   "sha256": "26d436665c167db99533ae459e401a6684ebae23a4d0755554dfad068fa8ab28",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_sinput",
+     "home_hold",
+     "ota_block",
+     "ring_normal",
+     "settings",
+     "stick_raw"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_sinput": "8BitDo Ultimate 2C (SInput)",
+     "home_hold": "2.5 s"
+    }
+   }
   }
  ],
  "errors": [
@@ -689,6 +752,15 @@
    ],
    "names": {},
    "error": "charge_only needs ota_block"
+  },
+  {
+   "keys": [
+    "ring_normal",
+    "stick_precision",
+    "stick_raw"
+   ],
+   "names": {},
+   "error": "choose Finer stick movement or Unfiltered stick movement, not both"
   },
   {
    "keys": [
@@ -866,6 +938,56 @@
    "names": {
     "bt_sinput": "8BitDo Ultimate 2C (SInput)"
    }
+  }
+ },
+ "older_sticks": {
+  "keys": [
+   "bt_sinput",
+   "stick_precision",
+   "ring_normal",
+   "settings",
+   "home_hold",
+   "ota_block",
+   "ble_interval",
+   "battery_table"
+  ],
+  "stock_at": [
+   45536,
+   94
+  ],
+  "byte_at": [
+   [
+    45554,
+    14
+   ],
+   [
+    45576,
+    14
+   ],
+   [
+    45600,
+    14
+   ],
+   [
+    45624,
+    14
+   ]
+  ],
+  "sha256": "497f7474ac85630c90eef3283d155522ddd261d96e9062bd21e0edaaef36505f",
+  "identify": {
+   "known": true,
+   "recipes": [
+    "battery_table",
+    "ble_interval",
+    "bt_sinput",
+    "home_hold",
+    "ota_block",
+    "ring_normal",
+    "settings",
+    "stick_precision"
+   ],
+   "outdated": false,
+   "older": true
   }
  }
 }

@@ -139,6 +139,7 @@ impl<'c> Firmware<'c> {
             return Err(RecipeError(match dup.as_str() {
                 "ring" => "choose only one Home ring level",
                 "idle" => "choose Fixes or one of its parts, not both",
+                "sticks" => "choose Finer stick movement or Unfiltered stick movement, not both",
                 "cable" => "choose the Xbox 360 controller over cable or the name over cable, not both: the first has the name too",
                 _ => "choose only one Bluetooth mode",
             }
@@ -381,7 +382,17 @@ impl<'c> Firmware<'c> {
                                 == Some(sha256_hex(self.region(&bank, e)).as_str())))
             })
         });
-        let outdated = present.iter().any(|k| self.cat.recipe(k).unwrap().earlier_form_of.is_some());
+        // an earlier form of the Home ring is "outdated" (the page says so); one of any other group (1.3.1's Finer
+        // stick movement) is just older: installing again updates it
+        let earlier: BTreeSet<Option<String>> = present
+            .iter()
+            .map(|k| self.cat.recipe(k).unwrap())
+            .filter(|r| r.earlier_form_of.is_some())
+            .map(|r| r.group.clone())
+            .collect();
+        let ring = Some("ring".to_string());
+        let outdated = earlier.contains(&ring);
+        let older = older || earlier.iter().any(|g| *g != ring);
         State { known: true, recipes: keys.into_iter().collect(), outdated, older, names: names_held }
     }
 }
