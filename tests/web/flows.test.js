@@ -227,6 +227,24 @@ test("installed experimental tweaks (SInput, Charge only) are listed and counted
   for (const k of ["bt_sinput", "charge_only", "settings", "home_hold", "idle_reconnect", "ring"]) assert.ok(on.includes(k), `${k} in ${on.join()}`);
 });
 
+test("the Xbox mode as an Elite Series 2: installed, read back, taken off again, and never alone or with SInput (modkit-35)", needStock, async () => {
+  const sim = await fresh();
+  await backup();
+  const elite = ["bt_xbox", "bt_elite", "bt_rumble", "ring_normal"];
+  const inst = await runJob(backend, "/api/patch", { tweaks: elite, base: "backup", write: true });
+  assert.equal(inst.end.type, "done", inst.end.message);
+  assert.deepEqual([...core.identify(sim.flash).state.recipes].sort(), [...elite, "ble_interval", "battery_table", "ota_block", "bt_plain_icon"].sort());
+  const on = (await backend.api("GET", "/api/firmware")).tweaks.filter((t) => t.on).map((t) => t.key);
+  assert.ok(on.includes("bt_elite") && on.includes("bt_xbox"), on.join());
+  const off = await runJob(backend, "/api/patch", { tweaks: ["bt_xbox", "bt_rumble", "ring_normal"], base: "backup", write: true });
+  assert.equal(off.end.type, "done", off.end.message);
+  assert.ok(!core.identify(sim.flash).state.recipes.includes("bt_elite"));
+  for (const bad of [["bt_elite"], ["bt_sinput", "bt_elite"]]) {
+    const r = await runJob(backend, "/api/patch", { tweaks: bad, base: "backup", write: true });
+    assert.equal(r.end.type, "error", bad.join());
+  }
+});
+
 test("install on a stock file as the base", needStock, async () => {
   const sim = await fresh();
   await backup();

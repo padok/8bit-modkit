@@ -171,11 +171,12 @@ function render() {
 
   const xbox = tweakBoxes().find((x) => x.value === "bt_xbox"), rumble = tweakBoxes().find((x) => x.value === "bt_rumble");
   const long = tweakBoxes().find((x) => x.value === "bt_rumble_long");
-  if (!xbox.checked) rumble.checked = false;
+  const elite = tweakBoxes().find((x) => x.value === "bt_elite");
+  if (!xbox.checked) rumble.checked = elite.checked = false;
   if (!rumble.checked) long.checked = false;
   const hold = tweakBoxes().find((x) => x.value === "home_hold"), sets = tweakBoxes().find((x) => x.value === "settings");
   if (!sets.checked) hold.checked = false;   // it needs Controller settings, as Rumble needs the Xbox mode
-  tweakBoxes().forEach((x) => { x.disabled = busy || (x === rumble && !xbox.checked) || (x === long && !rumble.checked) || (x === hold && !sets.checked); x.parentElement.classList.toggle("off", x.disabled); });
+  tweakBoxes().forEach((x) => { x.disabled = busy || ((x === rumble || x === elite) && !xbox.checked) || (x === long && !rumble.checked) || (x === hold && !sets.checked); x.parentElement.classList.toggle("off", x.disabled); });
   nameBoxes().forEach((b) => { const on = tweakBoxes().find((x) => x.value === b.dataset.for); b.hidden = !on.checked; b.disabled = busy; });
   window.modkitNameBusy(busy);
   $("ctrl-tweaks").hidden = $("tweaks-opts").hidden = dongleOnly; $("dongle-tweaks").hidden = !dongleOnly;

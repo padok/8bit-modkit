@@ -265,18 +265,37 @@ impl<'c> Firmware<'c> {
             }
         };
 
+        // a region a tweak takes over (bt_xbox's report by bt_elite's) still tells its recipe apart: it is its own,
+        // stock, or one of the takers' (down the chain), else another mode's (SInput's). As the toolkit's own_state.
+        let own_state = |e: &Edit| -> &'static str {
+            let s = edit_state(e);
+            let got = self.region(&bank, e);
+            let fits = |b: &Vec<u8>| {
+                let mut n = b.clone();
+                n.resize(e.size(), 0);
+                n.as_slice() == got
+            };
+            if s != "other" {
+                return s;
+            }
+            let mut k = e.superseded_by.clone();
+            while let Some(key) = k {
+                let Some(x) = self.cat.recipe(&key).and_then(|r| r.edits.iter().find(|x| x.addr == e.addr)) else {
+                    break;
+                };
+                if fits(&x.new) || x.accepts.iter().any(&fits) {
+                    return "any";
+                }
+                k = x.superseded_by.clone();
+            }
+            s
+        };
         let plain: BTreeMap<&str, Vec<&str>> = self
             .cat
             .recipes
             .iter()
             .map(|r| {
-                let s = r
-                    .edits
-                    .iter()
-                    .filter(|e| e.superseded_by.is_none())
-                    .map(&edit_state)
-                    .filter(|x| *x != "any")
-                    .collect();
+                let s = r.edits.iter().map(&own_state).filter(|x| *x != "any").collect();
                 (r.key.as_str(), s)
             })
             .collect();

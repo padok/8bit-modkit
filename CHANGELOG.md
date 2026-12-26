@@ -8,7 +8,7 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 ## [0.1.4] - not released yet (release candidate 0.1.4-rc, 2026-12-25)
 
 There is no 0.1.3: its test versions went into this one. Catalog from padok/8bitdo-ultimate-2c-toolkit, local branch
-pr/sinput-fallback at 4af8165 (pr/charge-only-14 d83c87f + the restart fix): arithon's release 1.4.1 with our SInput work merged in (pr/sinput-14) and Charge only on
+pr/elite-slots at 88dfe52 (pr/charge-only-14 d83c87f + the restart fix 4af8165 + the Elite): arithon's release 1.4.1 with our SInput work merged in (pr/sinput-14) and Charge only on
 top. Not on the fork yet: `tools/upstream.json` still pins a963ed0, and the fork's modkit branch has to be rebuilt from
 these commits (and Fork sync re-export from it) before this is merged.
 
@@ -29,6 +29,12 @@ these commits (and Fork sync re-export from it) before this is merged.
 
 ### Added
 
+- **Xbox Elite Series 2 over Bluetooth (experimental, off, in no preset):** with the Xbox mode, the 2C can be an
+  Xbox Elite Series 2 (045e:0b22) instead of a Series X|S. Its four paddles (R4, star, L4, square) are separate
+  buttons in Steam, as with SInput, and star and square are only paddles over Bluetooth: no turbo, no mappings there
+  (by cable and over the dongle they work as before). Same name as on the Ultimate 2 Wireless. The report map is
+  sibwase's (MIT). Toolkit branch pr/elite-slots (88dfe52): checked in the toolkit's emulator and against SDL's Xbox
+  driver; builds without it are byte for byte as before. **Not tested on hardware.**
 - The catalog's source is our toolkit fork's `modkit` branch: arithon's latest release with our open pull requests
   on top (`tools/rebuild_modkit_branch.sh` rebuilds it). `tools/upstream.json` pins the commit and the release it sits
   on; `tools/fork_sync.py` reads and moves the pin. The Fork sync workflow (daily and by hand) re-exports the catalog

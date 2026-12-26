@@ -81,8 +81,8 @@ def page():
         sys.exit("cable_360 switch not found")
     t = sub(t, "Windows may show the old name until you remove the controller in Device Manager.</li>",
             "Windows may show the old name until you remove the controller in Device Manager. " + cable_360_note() + " No preset turns it on.</li>", name="360 help")
-    # SInput is offered here
-    t = sub(t, '<label class="tw" id="sinput-tw" hidden>', '<label class="tw" id="sinput-tw">', name="sinput")
+    # SInput is offered here; before it, ours (modkit-35): the Xbox mode as an Elite Series 2, named as on the Ultimate 2 Wireless
+    t = sub(t, '<label class="tw" id="sinput-tw" hidden>', ELITE_ROW + '\n        <label class="tw" id="sinput-tw">', name="sinput")
     # ours (one feature list, Louis 2026-12-25): named for what it gives, as on the Ultimate 2 Wireless; the help names SInput
     t = sub(t, '<span>SInput gamepad over Bluetooth (experimental)<small>', '<span>Steam over Bluetooth (experimental)<small>', name="sinput title")
     # ours (audit F1): the page always offers SInput, so the toolkit's "installed by name from the command line" is wrong here
@@ -138,6 +138,11 @@ def page():
     t = sub(t, "</main>", "</main>\n" + FOOTER + '\n<div class="reminders" id="reminders" aria-live="polite"></div>', name="footer")
     (WEB / "index.html").write_text(t, encoding="utf-8", newline="")
 
+
+ELITE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_elite"><span class="sw"></span><span>Xbox Elite Series 2 over Bluetooth (experimental)'
+             "<small>With the Xbox mode: the controller is an Xbox Elite Series 2, and the paddles are separate buttons in Steam "
+             "(R4 P1, star P2, L4 P3, square P4). Star and square are only paddles over Bluetooth then: no turbo, no mappings. "
+             "Pair again after changing it. Not tried on a controller yet.</small></span></label>")
 
 CHARGE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="charge_only"><span class="sw"></span><span>Charge only when plugged in while off (experimental)'
               "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. Not tried on a controller yet.</small></span></label>")
@@ -299,6 +304,10 @@ def app_js():
   } catch (e) { line(e.message, true); end = { type: "error", message: started ? LOST : e.message }; }
 ''')
     t = sub(t, '  $("sinput-tw").hidden = !fw.recipes.includes("bt_sinput");   // experimental: not offered, but kept when installed\n', "", name="sinput hide")
+    # ours (modkit-35): the Elite is the Xbox mode with separate paddles (bt_elite needs bt_xbox), so it goes with it as Rumble does
+    t = sub(t, "  if (!xbox.checked) rumble.checked = false;\n",
+            '  const elite = tweakBoxes().find((x) => x.value === "bt_elite");\n  if (!xbox.checked) rumble.checked = elite.checked = false;\n', name="elite off")
+    t = sub(t, "(x === rumble && !xbox.checked)", "((x === rumble || x === elite) && !xbox.checked)", name="elite needs xbox")
     # Home hold time needs Controller settings: upstream has it since 1.4.0 (our audit F4, arithon's #30)
     # ours (modkit-31): Charge only needs the Home ring's code (requires_group ring), as the toolkit's recipe says
     t = sub(t, '"cpu_rest", "home_hold"];', '"cpu_rest", "home_hold", "charge_only"];', name="charge ring code")

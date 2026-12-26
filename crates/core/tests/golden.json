@@ -701,6 +701,135 @@
      "home_hold": "2.5 s"
     }
    }
+  },
+  {
+   "chosen": [
+    "bt_xbox",
+    "bt_elite"
+   ],
+   "keys": [
+    "bt_xbox",
+    "bt_elite",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon"
+   ],
+   "names": {},
+   "sha256": "f13dd41d44c5c0d93070a7900bbfa7528d331f2efa3388ddc351e021ee7059e8",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_elite",
+     "bt_plain_icon",
+     "bt_xbox"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "8BitDo Ultimate 2C (X/S)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_xbox",
+    "bt_elite",
+    "bt_rumble",
+    "bt_rumble_long",
+    "cable_360"
+   ],
+   "keys": [
+    "bt_xbox",
+    "bt_elite",
+    "bt_rumble",
+    "bt_rumble_long",
+    "cable_360",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon"
+   ],
+   "names": {
+    "bt_xbox": "Mariah's 2C (Elite)"
+   },
+   "sha256": "1f6ef37eb863deef1bf47bfe1d486d8959b34620229ef5ab8d052aecad3b7263",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_elite",
+     "bt_plain_icon",
+     "bt_rumble",
+     "bt_rumble_long",
+     "bt_xbox",
+     "cable_360"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "Mariah's 2C (Elite)",
+     "cable_360": "8BitDo Ultimate 2C Wireless Controller"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_xbox",
+    "bt_elite",
+    "bt_rumble",
+    "stick_precision",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "fixes",
+    "battery_alerts",
+    "multi_host"
+   ],
+   "keys": [
+    "bt_xbox",
+    "bt_elite",
+    "bt_rumble",
+    "stick_precision",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "fixes",
+    "battery_alerts",
+    "multi_host",
+    "ota_block",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon"
+   ],
+   "names": {},
+   "sha256": "565592a136cc7fcd417ac0888dd7bf8750ce44ec0d3467b878200343e9ea11d3",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_alerts",
+     "battery_table",
+     "ble_interval",
+     "bt_elite",
+     "bt_plain_icon",
+     "bt_rumble",
+     "bt_xbox",
+     "fixes",
+     "home_hold",
+     "multi_host",
+     "ota_block",
+     "ring_normal",
+     "settings",
+     "stick_precision"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "8BitDo Ultimate 2C (X/S)",
+     "home_hold": "2.5 s"
+    }
+   }
   }
  ],
  "errors": [

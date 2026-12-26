@@ -24,6 +24,18 @@ test("what both controllers do has the same name on both", () => {
   assert.equal(label2c("charge_only"), "Charge only when plugged in while off (experimental)");
 });
 
+test("the Elite has the Ultimate 2 Wireless's name, comes right after the Xbox mode, off, and goes with it (modkit-35)", async () => {
+  const { XBOX } = await import("../../web/u2w-model.js");
+  assert.equal(bare(label2c("bt_elite")), `${Object.fromEntries(XBOX).elite} over Bluetooth`);
+  assert.match(label2c("bt_elite"), /\(experimental\)$/);
+  const x = html.indexOf('value="bt_xbox"'), e = html.indexOf('value="bt_elite"'), s = html.indexOf('value="bt_sinput"');
+  assert.ok(x > 0 && x < e && e < s);
+  assert.doesNotMatch(html, /value="bt_elite" checked/);
+  const app = readFileSync(join(WEB, "app.js"), "utf8");
+  assert.match(app, /if \(!xbox\.checked\) rumble\.checked = elite\.checked = false;/);
+  assert.match(app, /\(x === rumble \|\| x === elite\) && !xbox\.checked/);
+});
+
 test("and comes in the same order", () => {
   const at = ROWS.map((r) => html.indexOf(`value="${SAME[r.key]}"`));
   assert.ok(at.every((x) => x > 0));

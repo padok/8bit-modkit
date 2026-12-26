@@ -41,6 +41,10 @@ CASES = [
     # 1.4's Unfiltered stick movement (no ring needed), alone and with SInput
     (["stick_raw"], {}),
     (["bt_sinput", "stick_raw", "ring_normal", "settings", "home_hold"], {}),
+    # the Xbox mode as an Elite Series 2 (bt_elite): alone, with rumble and a name, and with the Windows preset's tweaks
+    (["bt_xbox", "bt_elite"], {}),
+    (["bt_xbox", "bt_elite", "bt_rumble", "bt_rumble_long", "cable_360"], {"bt_xbox": "Mariah's 2C (Elite)"}),
+    (["bt_xbox", "bt_elite", "bt_rumble", "stick_precision", "ring_normal", "settings", "home_hold", "fixes", "battery_alerts", "multi_host"], {}),
 ]
 out = []
 for keys, names in CASES:
