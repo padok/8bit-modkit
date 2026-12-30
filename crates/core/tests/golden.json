@@ -573,7 +573,7 @@
    "names": {
     "home_hold": "6.0 s, restart"
    },
-   "sha256": "b27662f221431b9892a0dc23a31c611947695d7b7a92844ae4b6d5b339a32ee8",
+   "sha256": "d5e9f2520a36022a6d2e8508d99185a0f1646ad76785b1abfab7722bd98fec8d",
    "identify": {
     "known": true,
     "recipes": [
@@ -618,7 +618,7 @@
     "bt_plain_icon"
    ],
    "names": {},
-   "sha256": "d03a01862dc3ad6d29ee08de96ac6f985b88f88fe6630d20e61cca8504100f33",
+   "sha256": "7645058094447277e4abeda4cfb5fb9c6da7be9034806829dd191496871a9580",
    "identify": {
     "known": true,
     "recipes": [

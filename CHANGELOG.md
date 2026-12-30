@@ -5,6 +5,20 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
+Catalog from the toolkit's local branch pr/charge-ring at a40dabf (pr/elite-slots 88dfe52 + the ring fix).
+
+### Fixed
+
+- **Charge only**: while only charging, the Home ring no longer blinks as if it were connecting. It breathes while
+  charging with Battery alerts, and stays dark without them or when full. Firmware with the first Charge only is
+  recognised and offered the update. Only images with Charge only change; the presets' images are identical.
+  Checked in the toolkit's emulator (stock's main loop around it); **not yet tried on a controller.**
+
+### Changed
+
+- Charge only has been tried on one controller (0.1.5-u2id, 2026-12-30): it charges and doesn't call the host. Its
+  help and switch say so; it stays off and in no preset.
+
 ## [0.1.4] - not released yet (release candidate 0.1.4-rc3, 2026-12-26)
 
 There is no 0.1.3: its test versions went into this one. Catalog from padok/8bitdo-ultimate-2c-toolkit, local branch

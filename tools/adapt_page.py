@@ -146,15 +146,15 @@ ELITE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_e
              "Pair again after changing it. Not tried on a controller yet.</small></span></label>")
 
 CHARGE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="charge_only"><span class="sw"></span><span>Charge only when plugged in while off (experimental)'
-              "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. Not tried on a controller yet.</small></span></label>")
+              "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. Tried on one controller so far.</small></span></label>")
 
 CHARGE_HELP = ("    <li><b>Charge only when plugged in while off (experimental).</b> A switched-off controller turns itself on when a cable or charger is plugged in, "
                "and in the Bluetooth position it then calls the last device it was paired with, which can wake a sleeping Steam Deck or computer. "
-               "With this tweak such a start only charges: no Bluetooth and no vibration, while the LEDs and the Home ring show charging as before, and a cable to a computer still gives the wired controller. "
+               "With this tweak such a start only charges: no Bluetooth and no vibration, while the LED shows charging as before; the Home ring breathes while charging with Battery alerts and stays dark without them or when full. A cable to a computer still gives the wired controller. "
                "Press Home briefly to start it normally with Bluetooth; unplug it and it turns off again. Plugging in a controller that is on changes nothing, and holding Home while plugging in starts it normally. "
                "Holding the pair button while it only charges starts it with Bluetooth, ready to pair. The 2.4 GHz position is unchanged. "
                "Plugged into a Steam Deck or its dock, the cable itself can still wake it. "
-               "It hasn't been tried on a controller yet, so it's off and no preset turns it on.</li>\n")
+               "It has been tried on one controller so far (it charges and doesn't call the host; the Home ring's breath isn't tried yet), so it's off and no preset turns it on.</li>\n")
 
 NAME_FIELD = '''<div class="gname" id="gname-box">
         <label for="gname">Controller name</label>

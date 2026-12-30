@@ -149,7 +149,9 @@ test("Charge only: a switch off on a fresh page, in no preset, marked experiment
   assert.match(li[0], /Press Home/);
   assert.match(li[0], /pair button/);
   assert.match(li[0], /Steam Deck or its dock/);
-  assert.match(li[0], /hasn't been tried on a controller yet/);
+  assert.match(li[0], /tried on one controller/);
+  assert.match(li[0], /Home ring breathes while charging/);   // modkit-43: no connecting blink while only charging
+  assert.doesNotMatch(tweaks, /value="charge_only">.*Not tried on a controller yet/);
 });
 
 test("Charge only brings the Home ring's code, as it needs (requires_group ring)", () => {
