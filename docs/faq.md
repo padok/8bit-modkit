@@ -42,7 +42,10 @@ then add it back if you want it. No preset ticks it.
 **Two 2Cs in Steam swap or replace each other.** Give each its own name (Settings card, Controller name) and install
 again: with different names Steam lists them as two controllers. In SInput mode Steam still keeps their layouts by the
 order they connect in, not per controller: the first 2C to connect gets the first layout. Switch them on in the same
-order, or give both the same layout.
+order, or give both the same layout. The test version 0.1.5-u2id has *8BitDo Ultimate 2 over Bluetooth* (experimental,
+not tried on a controller yet): Steam then sees an 8BitDo Ultimate 2 Wireless, a controller it knows by its Bluetooth
+address, so each 2C should keep its own layout. Pairing again gives the controller a new address, so Steam treats it
+as new and its layout has to be chosen again.
 
 **Diagnostics' vibration test does nothing by cable on Windows.** Chrome can't make the 2C vibrate by cable there;
 Windows' own Xbox driver and games can. Over Bluetooth, or in a game, it vibrates as set in the Tuning tab.

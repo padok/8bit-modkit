@@ -88,3 +88,28 @@ test("the Ultimate 2 Wireless's name: alone, with a tweak, and kept from what th
   assert.equal(selOf({ state: "build", tweak: "pack", choices: {}, name: "Deck Pad" }).name, "Deck Pad");
   assert.deepEqual(review({ ...none, name: "Deck Pad" }), [["Name", "Deck Pad"]]);
 });
+
+test("the Ultimate 2 mode (modkit-42): one switch right after SInput, off, in plain words; one Bluetooth mode at a time", () => {
+  assert.equal(label2c("bt_u2"), "8BitDo Ultimate 2 over Bluetooth (experimental)");
+  const s = html.indexOf('value="bt_sinput"'), u = html.indexOf('value="bt_u2"'), r = html.indexOf('value="bt_rumble"');
+  assert.ok(s > 0 && s < u && u < r);
+  assert.doesNotMatch(html, /value="bt_u2" checked/);
+  const help = /value="bt_u2".*?<small>(.*?)<\/small>/s.exec(html)[1];
+  assert.match(help, /^For Steam: /);
+  assert.match(help, /Steam shows it as an 8BitDo Ultimate 2/);
+  assert.match(help, /R4 P1, star P2, L4 P3, square P4/);
+  assert.match(help, /Pair it again after changing it/);
+  assert.match(help, /Not tried on a controller yet\.$/);
+  assert.doesNotMatch(help, /command line|--/);
+  const app = readFileSync(join(WEB, "app.js"), "utf8");
+  assert.match(app, /const MODES = \["bt_xbox", "bt_sinput", "bt_u2"\];/);
+  assert.match(app, /if \(MODES\.includes\(x\) && e\.target\.checked\) tweakBoxes\(\)\.forEach\(\(o\) => \{ if \(o !== e\.target && MODES\.includes\(o\.value\)\) o\.checked = false; \}\);/);
+  assert.doesNotMatch(app, /bt_sinput: "bt_xbox"/, "not the two-mode pair any more");
+  assert.match(app, /const ENDINGS = \{ bt_xbox: " \(X\/S\)", bt_sinput: " \(SInput\)", bt_u2: " \(U2\)", cable_360: " \(XUSB\)", cable_name: "" \};/);
+  assert.match(app, /\.\.\.\(on\.includes\("bt_u2"\) \? \{ bt_u2: "" \} : \{\}\)/, "an emptied name puts the mode's own back, as SInput's");
+});
+
+test("no preset ticks the Ultimate 2 mode (modkit-42)", async () => {
+  const main = readFileSync(join(WEB, "main.js"), "utf8");
+  assert.doesNotMatch(main, /bt_u2/);
+});

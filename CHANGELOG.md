@@ -26,6 +26,16 @@ Catalog from the toolkit's local branch pr/charge-wake at 5260f06 (pr/elite-slot
 
 - Charge only has been tried on one controller (0.1.5-u2id, 2026-12-30): it charges and doesn't call the host. Its
   help and switch say so; it stays off and in no preset.
+### Added (test version 0.1.5-u2id only, not for 0.1.4)
+
+- **8BitDo Ultimate 2 over Bluetooth** (experimental, off, in no preset): over Bluetooth the 2C is an 8BitDo Ultimate 2
+  Wireless (2dc8:6012) for Steam's 8BitDo driver, with rumble (Vibration strength) and the four paddles as SInput's
+  (R4 P1, star P2, L4 P3, square P4; star and square only paddles). Why: Steam never asks an SInput controller for its
+  serial, so two SInput 2Cs swap layouts by connection order; Steam knows an Ultimate 2 Wireless by its Bluetooth
+  address (on Linux, BlueZ's HID uniq), as it did for one on Louis's Deck 7 times out of 7. Steam shows a gyro that stays
+  still (the 2C has none). One Bluetooth mode at a time; the name ending is "(U2)". Catalog and goldens from toolkit
+  branch pr/u2-identity 46414a6 (local). Tested with SDL's own 8BitDo driver code (Steam's 3b2bc951 and c53ff74f2) and
+  stock's ATT server in the toolkit's emulator; **not tried on a controller yet.**
 
 ## [0.1.4] - not released yet (release candidate 0.1.4-rc3, 2026-12-26)
 

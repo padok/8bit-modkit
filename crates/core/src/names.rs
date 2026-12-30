@@ -51,12 +51,13 @@ pub fn short_name(name: &str) -> &str {
 }
 
 /// Each name slot's mode, after the one name typed in the page: the toolkit's own suffixes where its default name has
-/// one ("(X/S)", "(SInput)"), short readable ones for the rest. By cable without the Xbox 360 identity (cable_name) the
+/// one ("(X/S)", "(SInput)", "(U2)"), short readable ones for the rest. By cable without the Xbox 360 identity (cable_name) the
 /// name alone, as the toolkit's ENDINGS.
 pub fn slot_suffix(key: &str) -> Option<&'static str> {
     Some(match key {
         "bt_xbox" => " (X/S)",
         "bt_sinput" => " (SInput)",
+        "bt_u2" => " (U2)",
         "cable_360" => " (XUSB)",
         "cable_name" => "",
         "dongle_360" => " (2.4G)",
@@ -74,9 +75,10 @@ pub fn name_for_slot(name: &str, key: &str) -> Option<String> {
 }
 
 /// The slots one name sets, in the page's order, with what a person reads for each.
-pub const SLOTS: [(&str, &str); 6] = [
+pub const SLOTS: [(&str, &str); 7] = [
     ("bt_xbox", "Bluetooth, Xbox mode"),
     ("bt_sinput", "Bluetooth, SInput mode"),
+    ("bt_u2", "Bluetooth, Ultimate 2 mode"),
     ("cable_360", "Cable, Xbox 360 mode"),
     ("cable_name", "Cable, normal mode"),
     ("dongle_360", "Dongle, X-input"),
@@ -368,6 +370,8 @@ mod tests {
         assert_eq!(slot_suffix("cable_360"), Some(" (XUSB)"));
         assert_eq!(slot_suffix("bt_xbox"), Some(" (X/S)"));
         assert_eq!(slot_suffix("bt_sinput"), Some(" (SInput)"));
+        assert_eq!(slot_suffix("bt_u2"), Some(" (U2)"));
+        assert_eq!(name_from_slot("Mariah's 2C (U2)", "bt_u2"), "Mariah's 2C");
         assert_eq!(slot_suffix("dongle_360"), Some(" (2.4G)"));
         assert_eq!(slot_suffix("dongle_dinput"), Some(" (D-input)"));
         assert_eq!(slot_suffix("home_hold"), None);
@@ -385,25 +389,31 @@ mod tests {
     fn the_preview_shows_every_slot_and_refuses_with_the_slot_and_its_limit() {
         let p = preview("Mariah's 2C");
         let keys: Vec<&str> = p.iter().map(|s| s.key.as_str()).collect();
-        assert_eq!(keys, ["bt_xbox", "bt_sinput", "cable_360", "cable_name", "dongle_360", "dongle_dinput"]);
+        assert_eq!(keys, ["bt_xbox", "bt_sinput", "bt_u2", "cable_360", "cable_name", "dongle_360", "dongle_dinput"]);
+        let u2 = &p[2];
+        assert_eq!(
+            (u2.title.as_str(), u2.text.as_str(), u2.max, u2.bytes),
+            ("Bluetooth, Ultimate 2 mode", "Mariah's 2C (U2)", 27, true)
+        );
         let sinput = &p[1];
         assert_eq!(
             (sinput.text.as_str(), sinput.short.as_deref(), sinput.len, sinput.max, sinput.bytes, sinput.fits),
             ("Mariah's 2C (SInput)", Some("Mariah's 2C"), 20, 27, true, true)
         );
         assert_eq!(
-            (p[2].text.as_str(), p[2].max, p[2].bytes, p[2].short.as_deref()),
+            (p[3].text.as_str(), p[3].max, p[3].bytes, p[3].short.as_deref()),
             ("Mariah's 2C (XUSB)", 38, false, None)
         );
         // by cable without the Xbox 360 identity: the name alone, in the same 38 characters
-        assert_eq!((p[3].text.as_str(), p[3].max, p[3].bytes), ("Mariah's 2C", 38, false));
-        assert_eq!(p[5].text, "Mariah's 2C (D-input)");
+        assert_eq!((p[4].text.as_str(), p[4].max, p[4].bytes), ("Mariah's 2C", 38, false));
+        assert_eq!(p[6].text, "Mariah's 2C (D-input)");
         assert!(check("Mariah's 2C").is_ok());
         // empty: 8BitDo's own strings, or the tweak's
         let d = preview("");
         assert_eq!(d[0].text, "8BitDo Ultimate 2C (X/S)");
         assert_eq!(d[0].short.as_deref(), Some("8BitDo Ultimate"));
-        assert_eq!(d[2].text, "8BitDo Ultimate 2C Wireless Controller");
+        assert_eq!(d[2].text, "8BitDo Ultimate 2C (U2)");
+        assert_eq!(d[3].text, "8BitDo Ultimate 2C Wireless Controller");
         assert!(check("").is_ok());
         // the longest that fits: SInput's 27 bytes less " (SInput)"
         assert!(check(&"x".repeat(18)).is_ok());

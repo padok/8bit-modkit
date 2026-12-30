@@ -19,6 +19,7 @@ or 1.03 (dongle) first; Restore can also install 1.09 over an unknown version, a
 | **SInput** (experimental; the tweak *Steam over Bluetooth*) | Steam: SteamOS / Steam Deck, Steam on Windows and Linux, other SDL 3 programs | built in, with the Vibration strength | tested on a Steam Deck from this page |
 | **Xbox Series X\|S** | Windows, macOS, Android, Linux and their games | with *Rumble over Bluetooth*; *Long rumble* for Android and Linux | tested on macOS and an Android TV by the toolkit's author; Windows expected |
 | **Xbox Elite Series 2** (experimental; *Xbox Elite Series 2 over Bluetooth*, with the Xbox mode) | Steam on Windows and Linux: the four paddles as separate buttons (R4 P1, star P2, L4 P3, square P4); star and square are only paddles over Bluetooth then | as the Xbox mode | not tried on a controller yet |
+| **8BitDo Ultimate 2** (experimental; *8BitDo Ultimate 2 over Bluetooth*, test version 0.1.5-u2id only) | Steam: Steam shows an 8BitDo Ultimate 2 Wireless and keeps each controller's layout; the four paddles as with SInput (R4 P1, star P2, L4 P3, square P4) | built in, with the Vibration strength | not tried on a controller yet |
 | 8BitDo's own (no tweak) | as stock | off over Bluetooth, as stock | stock |
 
 SInput gives Steam the right mapping, rumble, gyro and four paddles: R4 P1, star P2, L4 P3, square P4 (star and
@@ -53,7 +54,7 @@ dock can still wake the Deck (USB wake), which this doesn't change. Off by defau
 
 ## Names
 
-One name of your own goes into every mode, with the mode's ending: "(SInput)", "(X/S)" over Bluetooth, "(XUSB)" by
+One name of your own goes into every mode, with the mode's ending: "(SInput)", "(X/S)", "(U2)" over Bluetooth, "(XUSB)" by
 cable, "(2.4G)" and "(D-input)" on the dongle. Over Bluetooth the room is the tightest: up to 18 bytes (letters
 outside ASCII take two or more). Empty means 8BitDo's names. Names chosen for each mode on their own before (the
 toolkit 1.3.1 does that) stay when you update, until you type a name.

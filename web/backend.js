@@ -278,7 +278,8 @@ async function jobPatch(a) {
   // one name holds by cable too: without the Xbox 360 identity the name-only tweak comes with it (as the toolkit's --name)
   if (typeof a.name === "string" && a.name.trim() && keys.length && !keys.includes("cable_360") && !keys.includes("cable_name")) keys.push("cable_name");
   const names = withName(a.name, keys, a.names);
-  if ("bt_xbox" in names && keys.includes("bt_sinput")) { names.bt_sinput = names.bt_xbox; delete names.bt_xbox; }   // the Bluetooth name goes with the mode installed
+  const btMode = ["bt_sinput", "bt_u2"].find((k) => keys.includes(k));
+  if ("bt_xbox" in names && btMode) { names[btMode] = names.bt_xbox; delete names.bt_xbox; }   // the Bluetooth name goes with the mode installed
   for (const k of Object.keys(names)) if (!keys.includes(k)) delete names[k];
   // the name emptied: 8BitDo's goes back by cable too, though the core keeps a name over cable chosen before (as the
   // toolkit's patch.py, 22f4c49); "" there is 8BitDo's own

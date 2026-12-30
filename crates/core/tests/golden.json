@@ -830,6 +830,116 @@
      "home_hold": "2.5 s"
     }
    }
+  },
+  {
+   "chosen": [
+    "bt_u2"
+   ],
+   "keys": [
+    "bt_u2",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {},
+   "sha256": "9757c285395bbb3f0eae09e010dbd40a20750344757185b0626d0f63d15ba072",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_u2"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_u2": "8BitDo Ultimate 2C (U2)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_u2",
+    "cable_360",
+    "ring_normal"
+   ],
+   "keys": [
+    "bt_u2",
+    "cable_360",
+    "ring_normal",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {
+    "bt_u2": "Mariah's 2C (U2)",
+    "cable_360": "Mariah's 2C (XUSB)"
+   },
+   "sha256": "e87f60f6934d5b4ac89afc63ca8f6026d581b4af6d890fdd3dadd578bfeb564b",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_u2",
+     "cable_360",
+     "ota_block",
+     "ring_normal"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_u2": "Mariah's 2C (U2)",
+     "cable_360": "Mariah's 2C (XUSB)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_u2",
+    "stick_precision",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "fixes",
+    "battery_alerts"
+   ],
+   "keys": [
+    "bt_u2",
+    "stick_precision",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "fixes",
+    "battery_alerts",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {
+    "home_hold": "6.0 s, restart"
+   },
+   "sha256": "69bd2f3e156381aed3f8d536bd5866a5ff33ac3410119dc1459b8689a0fc5b7a",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_alerts",
+     "battery_table",
+     "ble_interval",
+     "bt_u2",
+     "fixes",
+     "home_hold",
+     "ota_block",
+     "ring_normal",
+     "settings",
+     "stick_precision"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_u2": "8BitDo Ultimate 2C (U2)",
+     "home_hold": "6.0 s, restart"
+    }
+   }
   }
  ],
  "errors": [

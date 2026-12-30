@@ -145,3 +145,14 @@ test("a name typed for the controller doesn't go to the dongle, nor the dongle's
   assert.equal(typedStays(true, "dongle", { device: "controller" }), false);
   assert.equal(typedStays(false, "controller", { device: "controller" }), false);
 });
+
+test("the Ultimate 2 mode (modkit-42) has its own group: its Bluetooth name, then rumble and paddles as SInput's", () => {
+  const u2slots = [...slots("Pad"), { key: "bt_u2", text: "Pad (U2)", fits: true, short: null }];
+  const gs = groups({ on: ["bt_u2", "cable_360", "settings"], titles: { ...TITLES, bt_u2: "8BitDo Ultimate 2 over Bluetooth (experimental)" }, name: "Pad", slots: u2slots });
+  assert.deepEqual(keysOf(gs), ["bt_u2", "cable_360", "settings"]);
+  assert.equal(gs[0].title, "8BitDo Ultimate 2 over Bluetooth (experimental)");
+  assert.equal(row(gs, "bt_u2", "name").label, "Bluetooth name");
+  assert.equal(row(gs, "bt_u2", "name").next, "Pad (U2)");
+  assert.deepEqual(gs[0].rows.filter((r) => r.kind === "info").map((r) => r.text),
+    ["Rumble: built in, at the vibration strength set in the Tuning tab.", "Paddles: R4 P1, star P2, L4 P3, square P4."]);
+});

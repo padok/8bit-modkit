@@ -84,6 +84,10 @@ def page():
             "Windows may show the old name until you remove the controller in Device Manager. " + cable_360_note() + " No preset turns it on.</li>", name="360 help")
     # SInput is offered here; before it, ours (modkit-35): the Xbox mode as an Elite Series 2, named as on the Ultimate 2 Wireless
     t = sub(t, '<label class="tw" id="sinput-tw" hidden>', ELITE_ROW + '\n        <label class="tw" id="sinput-tw">', name="sinput")
+    # ours (modkit-42): right after SInput, the 2C as an 8BitDo Ultimate 2 Wireless, off, in no preset
+    t, found = re.subn(r'(<label class="tw" id="sinput-tw">.*?</label>)', lambda m: m.group(1) + "\n        " + U2_ROW, t, count=1, flags=re.S)
+    if found != 1:
+        sys.exit("SInput row not found")
     # ours (one feature list, Louis 2026-12-25): named for what it gives, as on the Ultimate 2 Wireless; the help names SInput
     t = sub(t, '<span>SInput gamepad over Bluetooth (experimental)<small>', '<span>Steam over Bluetooth (experimental)<small>', name="sinput title")
     # ours (audit F1): the page always offers SInput, so the toolkit's "installed by name from the command line" is wrong here
@@ -145,6 +149,11 @@ ELITE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_e
              "(R4 P1, star P2, L4 P3, square P4). Star and square are only paddles over Bluetooth then: no turbo, no mappings. "
              "Pair again after changing it. Not tried on a controller yet.</small></span></label>")
 
+U2_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_u2"><span class="sw"></span><span>8BitDo Ultimate 2 over Bluetooth (experimental)'
+          "<small>For Steam: Steam shows it as an 8BitDo Ultimate 2 and keeps each controller's own layout, so two of them "
+          "no longer swap places. Rumble and the four paddles as with Steam over Bluetooth (R4 P1, star P2, L4 P3, square P4); "
+          "star and square are only paddles then. Steam shows a motion sensor that stays still: this controller has none. "
+          "Pair it again after changing it, and again whenever Steam forgets it. Not tried on a controller yet.</small></span></label>")
 CHARGE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="charge_only"><span class="sw"></span><span>Charge only when plugged in while off (experimental)'
               "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. Tried on one controller so far.</small></span></label>")
 
@@ -292,6 +301,20 @@ FOOTER = '''<p class="legal">Unofficial. Not affiliated with or endorsed by 8Bit
 def app_js():
     t = (UP / "app.js").read_text(encoding="utf-8")
     t = sub(t, 'const token = new URLSearchParams(location.search).get("token") || "";\n', "", name="token")
+    # ours (modkit-42): the Ultimate 2 mode is a third Bluetooth mode, named and unnamed as SInput, one mode at a time
+    t = sub(t, 'const ENDINGS = { bt_xbox: " (X/S)", bt_sinput: " (SInput)", ', 'const ENDINGS = { bt_xbox: " (X/S)", bt_sinput: " (SInput)", bt_u2: " (U2)", ', name="u2 ending")
+    t = sub(t, '...(on.includes("bt_sinput") ? { bt_sinput: "" } : {}), ', '...(on.includes("bt_sinput") ? { bt_sinput: "" } : {}), ...(on.includes("bt_u2") ? { bt_u2: "" } : {}), ', name="u2 unnamed")
+    t = sub(t, '// the two Bluetooth modes are one group: ticking one unticks the other (before the page\'s own handlers see the change)\n'
+               'document.addEventListener("change", (e) => {\n'
+               '  const other = { bt_xbox: "bt_sinput", bt_sinput: "bt_xbox" }[e.target.classList.contains("tweak") && e.target.value];\n'
+               '  const box = other && e.target.checked && tweakBoxes().find((x) => x.value === other);\n'
+               '  if (box) box.checked = false;\n',
+            '// the Bluetooth modes are one group: ticking one unticks the others (before the page\'s own handlers see the change)\n'
+            'const MODES = ["bt_xbox", "bt_sinput", "bt_u2"];\n'
+            'document.addEventListener("change", (e) => {\n'
+            '  const x = e.target.classList.contains("tweak") && e.target.value;\n'
+            '  if (MODES.includes(x) && e.target.checked) tweakBoxes().forEach((o) => { if (o !== e.target && MODES.includes(o.value)) o.checked = false; });\n',
+            name="modes group")
     t = re.sub(r"const api = async \(method, path, body\) => \{.*?\n\};\n", "const api = (method, path, body) => window.modkit.api(method, path, body);   // answered in this browser: backend.js\n", t, count=1, flags=re.S)
     old_job = re.search(r"  try \{\n    await api\(\"POST\", path, body\);\n.*?  \} catch \(e\) \{ line\(e.message, true\); end = \{ type: \"error\", message: started \? LOST : e.message \}; \}\n", t, flags=re.S)
     if not old_job:

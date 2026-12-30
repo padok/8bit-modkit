@@ -33,10 +33,12 @@ export const rumbleOf = (keys) => (keys.includes("bt_rumble_long") ? "long" : ke
 export const rumbleKeys = (choice) => ({ bt_rumble: choice !== "off", bt_rumble_long: choice === "long" });
 const rumbleLabel = (v) => RUMBLE.find((r) => r.value === v).label;
 
-const NAME_LABEL = { bt_xbox: "Bluetooth name", bt_sinput: "Bluetooth name", cable_360: "Cable name", cable_name: "Cable name",
+const NAME_LABEL = { bt_xbox: "Bluetooth name", bt_sinput: "Bluetooth name", bt_u2: "Bluetooth name", cable_360: "Cable name", cable_name: "Cable name",
   dongle_360: "Dongle name", dongle_dinput: "D-input name" };
-const CONTROLLER_GROUPS = ["bt_xbox", "bt_sinput", "cable_360", "cable_name", "home_hold", "settings"];
+const CONTROLLER_GROUPS = ["bt_xbox", "bt_sinput", "bt_u2", "cable_360", "cable_name", "home_hold", "settings"];
 const DONGLE_GROUPS = ["dongle_360", "dongle_dinput"];
+const STEAM_INFO = [{ kind: "info", text: "Rumble: built in, at the vibration strength set in the Tuning tab." },
+  { kind: "info", text: "Paddles: R4 P1, star P2, L4 P3, square P4." }];
 const CABLE_NAME_TITLE = "Name over cable";   // the catalog's title; it has no switch of its own
 const NOT = { false: "Not installed", null: "Not read" };
 
@@ -81,9 +83,8 @@ export function optionGroups(s) {
     : s.on.includes(key);
   const rows = {
     bt_xbox: () => [name("bt_xbox"), row("rumble", "Rumble over Bluetooth", has ? has.rumble : null, rumbleOf(s.on), rumbleLabel)],
-    bt_sinput: () => [name("bt_sinput"),
-      { kind: "info", text: "Rumble: built in, at the vibration strength set in the Tuning tab." },
-      { kind: "info", text: "Paddles: R4 P1, star P2, L4 P3, square P4." }],
+    bt_sinput: () => [name("bt_sinput"), ...STEAM_INFO],
+    bt_u2: () => [name("bt_u2"), ...STEAM_INFO],   // the same rumble and paddles as SInput's (firmware-src/u2.c)
     cable_360: () => [name("cable_360")],
     cable_name: () => [name("cable_name")],
     home_hold: () => [row("hold", "Home hold time", has ? has.hold : null, holdText(parseHold(s.hold)), holdShown)],

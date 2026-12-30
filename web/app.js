@@ -51,7 +51,7 @@ const needsRingCode = () => tweakBoxes().some((x) => RING_CODE_USERS.includes(x.
 const tweaks = () => { const t = bothFixes([...tweakBoxes().filter((x) => x.checked).map((x) => x.value), ...(ringKept ? [ringKept] : needsRingCode() ? ["ring_normal"] : [])]); return t.length ? [...t, "ble_interval", "battery_table", ...(t.some((k) => k.startsWith("ring")) ? ["ota_block"] : []), ...(t.includes("bt_xbox") ? ["bt_plain_icon"] : []), ...(t.includes("cpu_rest") ? ["battery_log"] : [])] : t; };  // every install asks for 12.5 ms and has the measured battery level; with Processor rest, it keeps the battery log
 const nameBoxes = () => [...document.querySelectorAll(".tname")];
 // one controller name for every mode, each with its ending (recipes.ENDINGS, dongle.ENDINGS); the cable without the Xbox 360 identity gets it alone
-const ENDINGS = { bt_xbox: " (X/S)", bt_sinput: " (SInput)", cable_360: " (XUSB)", cable_name: "" };
+const ENDINGS = { bt_xbox: " (X/S)", bt_sinput: " (SInput)", bt_u2: " (U2)", cable_360: " (XUSB)", cable_name: "" };
 const oneName = () => onDongle() ? "" : $("cname").value.trim();   // the controller's: on the dongle the field is hidden, and its own boxes name it
 const nameBody = (perMode) => {
   const one = oneName();
@@ -59,7 +59,7 @@ const nameBody = (perMode) => {
   // the one name emptied: the boxes say what each mode is called, but SInput's and the cable's without the Xbox 360 identity have none, so 8BitDo's goes back
   if (!heldOne()) return { names: perMode };
   const on = tweaks();
-  return { names: { ...perMode, ...(on.includes("bt_sinput") ? { bt_sinput: "" } : {}), ...(on.includes("cable_360") ? {} : { cable_name: "" }) } };
+  return { names: { ...perMode, ...(on.includes("bt_sinput") ? { bt_sinput: "" } : {}), ...(on.includes("bt_u2") ? { bt_u2: "" } : {}), ...(on.includes("cable_360") ? {} : { cable_name: "" }) } };
 };
 // The one name the firmware holds: every mode's is it with that mode's ending, the cable's too, as an install with one name
 // leaves it. 1.3.1 named each mode on its own, so its "Couch (X/S)" over Bluetooth alone is that mode's name, not this one.
@@ -530,10 +530,10 @@ api("GET", "/api/update").then((u) => {   // asked once, after the page is up; o
   $("update-link").href = u.url;
   $("update").hidden = false;
 }).catch(() => {});
-// the two Bluetooth modes are one group: ticking one unticks the other (before the page's own handlers see the change)
+// the Bluetooth modes are one group: ticking one unticks the others (before the page's own handlers see the change)
+const MODES = ["bt_xbox", "bt_sinput", "bt_u2"];
 document.addEventListener("change", (e) => {
-  const other = { bt_xbox: "bt_sinput", bt_sinput: "bt_xbox" }[e.target.classList.contains("tweak") && e.target.value];
-  const box = other && e.target.checked && tweakBoxes().find((x) => x.value === other);
-  if (box) box.checked = false;
+  const x = e.target.classList.contains("tweak") && e.target.value;
+  if (MODES.includes(x) && e.target.checked) tweakBoxes().forEach((o) => { if (o !== e.target && MODES.includes(o.value)) o.checked = false; });
 }, true);
 if (new URLSearchParams(location.search).has("diagsim")) showTab(new URLSearchParams(location.search).get("open") || "diagnostics");

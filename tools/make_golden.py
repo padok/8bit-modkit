@@ -45,6 +45,10 @@ CASES = [
     (["bt_xbox", "bt_elite"], {}),
     (["bt_xbox", "bt_elite", "bt_rumble", "bt_rumble_long", "cable_360"], {"bt_xbox": "Mariah's 2C (Elite)"}),
     (["bt_xbox", "bt_elite", "bt_rumble", "stick_precision", "ring_normal", "settings", "home_hold", "fixes", "battery_alerts", "multi_host"], {}),
+    # the Ultimate 2 Wireless identity over Bluetooth (bt_u2): alone, with a name, and with the SteamOS preset's tweaks
+    (["bt_u2"], {}),
+    (["bt_u2", "cable_360", "ring_normal"], {"bt_u2": "Mariah's 2C (U2)", "cable_360": "Mariah's 2C (XUSB)"}),
+    (["bt_u2", "stick_precision", "ring_normal", "settings", "home_hold", "fixes", "battery_alerts"], {"home_hold": "6.0 s, restart"}),
 ]
 out = []
 for keys, names in CASES:

@@ -105,10 +105,10 @@ test("install a preset with names, reinstall unchanged, restore the backup", nee
 test("one name: the preview of every slot, and a name too long for one is refused", () => {
   const p = core.name_preview("Mariah's 2C");
   assert.equal(p.error ?? null, null);
-  assert.deepEqual(p.slots.map((s) => s.text), ["Mariah's 2C (X/S)", "Mariah's 2C (SInput)", "Mariah's 2C (XUSB)", "Mariah's 2C", "Mariah's 2C (2.4G)", "Mariah's 2C (D-input)"]);
-  assert.equal(p.slots[3].title, "Cable, normal mode", "by cable without the Xbox 360 identity: the name alone");
+  assert.deepEqual(p.slots.map((s) => s.text), ["Mariah's 2C (X/S)", "Mariah's 2C (SInput)", "Mariah's 2C (U2)", "Mariah's 2C (XUSB)", "Mariah's 2C", "Mariah's 2C (2.4G)", "Mariah's 2C (D-input)"]);
+  assert.equal(p.slots[4].title, "Cable, normal mode", "by cable without the Xbox 360 identity: the name alone");
   assert.equal(p.slots[1].short, "Mariah's 2C");
-  assert.deepEqual(core.name_preview("").slots.map((s) => s.text).slice(0, 3), ["8BitDo Ultimate 2C (X/S)", "8BitDo Ultimate 2C (SInput)", "8BitDo Ultimate 2C Wireless Controller"]);
+  assert.deepEqual(core.name_preview("").slots.map((s) => s.text).slice(0, 4), ["8BitDo Ultimate 2C (X/S)", "8BitDo Ultimate 2C (SInput)", "8BitDo Ultimate 2C (U2)", "8BitDo Ultimate 2C Wireless Controller"]);
   assert.match(core.name_preview("x".repeat(19)).error, /too long for Bluetooth, SInput mode: .* is 28 bytes, and it holds 27\./);
   assert.match(core.name_preview("Jürgen's Controller").error, /counts as two/);
   assert.equal(core.name_preview("Jürgen’s 2C").error ?? null, null);
@@ -397,4 +397,41 @@ test("a backup's file name carries the device's own name, the old form still rea
   assert.equal(store.taken("controller-louis_s_2c-20261216-093005.bin"), store.taken("controller-20261216-093005.bin"));
   assert.equal(store.when("dongle-jurgen_s_pad-20261216-093005+1.bin"), "20261216-093005");
   assert.equal(store.when("controller-20261216-093005.bin"), "20261216-093005");
+});
+
+test("the Ultimate 2 mode (modkit-42): install with a name, read back, then back to SInput, then the backup again", needStock, async () => {
+  const sim = await fresh();
+  await backup();
+  const before = bankOf(sim.flash);
+  const inst = await runJob(backend, "/api/patch", { tweaks: ["bt_u2", "cable_360", "ring_normal", "settings"], name: "Mariah's 2C", names: {}, base: "backup", write: true });
+  assert.equal(inst.end.type, "done", inst.end.message);
+  let id = core.identify(sim.flash).state;
+  assert.ok(id.known && id.recipes.includes("bt_u2") && !id.recipes.includes("bt_sinput") && !id.recipes.includes("bt_xbox"), id.recipes.join());
+  assert.equal(id.names.bt_u2, "Mariah's 2C (U2)");
+  assert.equal(core.name_held(id.names), "Mariah's 2C", "one name read back from every mode");
+  const fw = await backend.api("GET", "/api/firmware");
+  assert.ok(fw.known && fw.recipes.includes("bt_u2"), "the page recognises it");
+  assert.equal(fw.names.bt_u2.held, "Mariah's 2C (U2)");
+  // a Bluetooth name sent as the Xbox mode's goes with the mode installed, as for SInput
+  const named = await runJob(backend, "/api/patch", { tweaks: ["bt_u2", "ring_normal", "settings"], names: { bt_xbox: "Test Pad" }, base: "backup", write: true });
+  assert.equal(named.end.type, "done", named.end.message);
+  assert.equal(core.identify(sim.flash).state.names.bt_u2, "Test Pad");
+  // back to SInput: one Bluetooth mode, the Ultimate 2's code gone
+  const back = await runJob(backend, "/api/patch", { tweaks: ["bt_sinput", "ring_normal", "settings"], names: {}, base: "backup", write: true });
+  assert.equal(back.end.type, "done", back.end.message);
+  id = core.identify(sim.flash).state;
+  assert.ok(id.recipes.includes("bt_sinput") && !id.recipes.includes("bt_u2"), id.recipes.join());
+  const [saved] = await store.list("controller");
+  const restore = await runJob(backend, "/api/restore", { source: "backup", backup: saved.name, write: true });
+  assert.equal(restore.end.type, "done", restore.end.message);
+  assert.deepEqual(bankOf(sim.flash), before, "the backup again");
+});
+
+test("the Ultimate 2 mode and another Bluetooth mode can't be installed together", needStock, async () => {
+  await fresh();
+  await backup();
+  for (const other of ["bt_sinput", "bt_xbox"]) {
+    const r = await runJob(backend, "/api/patch", { tweaks: ["bt_u2", other], names: {}, base: "backup", write: false });
+    assert.equal(r.end.type, "error", other);
+  }
 });
