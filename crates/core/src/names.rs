@@ -51,12 +51,13 @@ pub fn short_name(name: &str) -> &str {
 }
 
 /// Each name slot's mode, after the one name typed in the page: the toolkit's own suffixes where its default name has
-/// one ("(X/S)", "(SInput)"), short readable ones for the rest. By cable without the Xbox 360 identity (cable_name) the
+/// one ("(X/S)", "(SInput)", "(U2)"), short readable ones for the rest. By cable without the Xbox 360 identity (cable_name) the
 /// name alone, as the toolkit's ENDINGS.
 pub fn slot_suffix(key: &str) -> Option<&'static str> {
     Some(match key {
         "bt_xbox" => " (X/S)",
         "bt_sinput" => " (SInput)",
+        "bt_u2" => " (U2)",
         "cable_360" => " (XUSB)",
         "cable_name" => "",
         "dongle_360" => " (2.4G)",
@@ -74,9 +75,10 @@ pub fn name_for_slot(name: &str, key: &str) -> Option<String> {
 }
 
 /// The slots one name sets, in the page's order, with what a person reads for each.
-pub const SLOTS: [(&str, &str); 6] = [
+pub const SLOTS: [(&str, &str); 7] = [
     ("bt_xbox", "Bluetooth, Xbox mode"),
     ("bt_sinput", "Bluetooth, SInput mode"),
+    ("bt_u2", "Bluetooth, Ultimate 2 mode"),
     ("cable_360", "Cable, Xbox 360 mode"),
     ("cable_name", "Cable, normal mode"),
     ("dongle_360", "Dongle, X-input"),
@@ -166,6 +168,25 @@ pub fn name_held(held: &BTreeMap<String, Option<String>>) -> Option<String> {
         let dongle_stock = crate::u2c_dongle().names.get(*key).map(|n| n.stock.as_str());
         (text != d.text && Some(text) != dongle_stock).then(|| name_from_slot(text, key).to_string())
     })
+}
+
+/// Whether the names chosen in the firmware aren't one name with each mode's ending: chosen per mode, as the toolkit's
+/// 1.3.1 or a name for one mode before there was one name left them. The page then keeps them on an update, until a
+/// name is typed (as the toolkit's review fix 22f4c49 keeps 1.3.1's per mode).
+pub fn names_per_mode(held: &BTreeMap<String, Option<String>>) -> bool {
+    let defaults = preview("");
+    let chosen: Vec<(&str, &str)> = SLOTS
+        .iter()
+        .zip(defaults)
+        .filter_map(|((key, _), d)| {
+            let text = held.get(*key)?.as_deref()?;
+            let dongle_stock = crate::u2c_dongle().names.get(*key).map(|n| n.stock.as_str());
+            (text != d.text && Some(text) != dongle_stock).then_some((*key, text))
+        })
+        .collect();
+    let Some(&(k0, t0)) = chosen.first() else { return false };
+    let one = name_from_slot(t0, k0);
+    chosen.iter().any(|&(k, t)| name_for_slot(one, k).as_deref() != Some(t))
 }
 
 fn pad(mut v: Vec<u8>, n: usize) -> Vec<u8> {
@@ -349,6 +370,8 @@ mod tests {
         assert_eq!(slot_suffix("cable_360"), Some(" (XUSB)"));
         assert_eq!(slot_suffix("bt_xbox"), Some(" (X/S)"));
         assert_eq!(slot_suffix("bt_sinput"), Some(" (SInput)"));
+        assert_eq!(slot_suffix("bt_u2"), Some(" (U2)"));
+        assert_eq!(name_from_slot("Mariah's 2C (U2)", "bt_u2"), "Mariah's 2C");
         assert_eq!(slot_suffix("dongle_360"), Some(" (2.4G)"));
         assert_eq!(slot_suffix("dongle_dinput"), Some(" (D-input)"));
         assert_eq!(slot_suffix("home_hold"), None);
@@ -366,25 +389,31 @@ mod tests {
     fn the_preview_shows_every_slot_and_refuses_with_the_slot_and_its_limit() {
         let p = preview("Mariah's 2C");
         let keys: Vec<&str> = p.iter().map(|s| s.key.as_str()).collect();
-        assert_eq!(keys, ["bt_xbox", "bt_sinput", "cable_360", "cable_name", "dongle_360", "dongle_dinput"]);
+        assert_eq!(keys, ["bt_xbox", "bt_sinput", "bt_u2", "cable_360", "cable_name", "dongle_360", "dongle_dinput"]);
+        let u2 = &p[2];
+        assert_eq!(
+            (u2.title.as_str(), u2.text.as_str(), u2.max, u2.bytes),
+            ("Bluetooth, Ultimate 2 mode", "Mariah's 2C (U2)", 27, true)
+        );
         let sinput = &p[1];
         assert_eq!(
             (sinput.text.as_str(), sinput.short.as_deref(), sinput.len, sinput.max, sinput.bytes, sinput.fits),
             ("Mariah's 2C (SInput)", Some("Mariah's 2C"), 20, 27, true, true)
         );
         assert_eq!(
-            (p[2].text.as_str(), p[2].max, p[2].bytes, p[2].short.as_deref()),
+            (p[3].text.as_str(), p[3].max, p[3].bytes, p[3].short.as_deref()),
             ("Mariah's 2C (XUSB)", 38, false, None)
         );
         // by cable without the Xbox 360 identity: the name alone, in the same 38 characters
-        assert_eq!((p[3].text.as_str(), p[3].max, p[3].bytes), ("Mariah's 2C", 38, false));
-        assert_eq!(p[5].text, "Mariah's 2C (D-input)");
+        assert_eq!((p[4].text.as_str(), p[4].max, p[4].bytes), ("Mariah's 2C", 38, false));
+        assert_eq!(p[6].text, "Mariah's 2C (D-input)");
         assert!(check("Mariah's 2C").is_ok());
         // empty: 8BitDo's own strings, or the tweak's
         let d = preview("");
         assert_eq!(d[0].text, "8BitDo Ultimate 2C (X/S)");
         assert_eq!(d[0].short.as_deref(), Some("8BitDo Ultimate"));
-        assert_eq!(d[2].text, "8BitDo Ultimate 2C Wireless Controller");
+        assert_eq!(d[2].text, "8BitDo Ultimate 2C (U2)");
+        assert_eq!(d[3].text, "8BitDo Ultimate 2C Wireless Controller");
         assert!(check("").is_ok());
         // the longest that fits: SInput's 27 bytes less " (SInput)"
         assert!(check(&"x".repeat(18)).is_ok());
@@ -396,6 +425,26 @@ mod tests {
         let e = check("pad \u{1f3ae}").unwrap_err();
         assert!(e.contains("\u{1f3ae}"), "{e}");
         assert!(check("tab\there").is_err());
+    }
+
+    #[test]
+    fn names_chosen_per_mode_are_not_one_name() {
+        // as 1.3.1 (or a name chosen for one mode before there was one name) left them: an update keeps them
+        let held = |pairs: &[(&str, &str)]| {
+            pairs.iter().map(|(k, v)| (k.to_string(), Some(v.to_string()))).collect::<BTreeMap<_, _>>()
+        };
+        assert!(names_per_mode(&held(&[("bt_xbox", "Couch"), ("cable_360", "Desk (XUSB)")])));
+        assert!(names_per_mode(&held(&[("bt_xbox", "Mariah's 2C")])), "no ending: chosen for that mode");
+        assert!(names_per_mode(&held(&[("bt_sinput", "A (SInput)"), ("cable_name", "B")])));
+        // one name with each mode's ending, or none chosen: not per mode
+        assert!(!names_per_mode(&held(&[("bt_sinput", "Louis's 2C (SInput)"), ("cable_name", "Louis's 2C")])));
+        assert!(!names_per_mode(&held(&[
+            ("bt_sinput", "8BitDo Ultimate 2C (SInput)"),
+            ("cable_360", "Louis's 2C (XUSB)")
+        ])));
+        assert!(!names_per_mode(&held(&[("cable_name", "Desk pad")])));
+        assert!(!names_per_mode(&held(&[("bt_xbox", "8BitDo Ultimate 2C (X/S)"), ("home_hold", "6.0 s")])));
+        assert!(!names_per_mode(&BTreeMap::new()));
     }
 
     #[test]

@@ -20,6 +20,80 @@ use std::collections::BTreeMap;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 
+/// The Ultimate 2 Wireless (experimental): off in the normal build, on only with the feature `u2w`
+/// (`python tools/build_web.py --u2w`, for a test version). Nothing at run time changes it.
+pub const U2W: bool = cfg!(feature = "u2w");
+
+/// Which build this is, as tools/build_site.py checks it in the .wasm: only the test builds carry "u2w-on", and only the
+/// simulator's build "sim-boot".
+#[cfg(feature = "sim")]
+const BUILD: &str = "u2w-on sim-boot";
+#[cfg(all(feature = "u2w", not(feature = "sim")))]
+const BUILD: &str = "u2w-on";
+#[cfg(not(feature = "u2w"))]
+const BUILD: &str = "normal";
+
+/// The Ultimate 2 Wireless's catalog. The simulator's build (feature `sim`, node tests and the local check of the page
+/// against web/dev/u2w-sim.js only; tools/build_site.py refuses it) also accepts the simulator's made-up bootloader
+/// (0x5000 bytes, byte i = 7i + 3), so that the write flows can run end to end against it; no controller has it.
+fn u2w_cat() -> &'static modkit_core::u2w::U2wCatalog {
+    #[cfg(feature = "sim")]
+    {
+        static C: std::sync::OnceLock<modkit_core::u2w::U2wCatalog> = std::sync::OnceLock::new();
+        C.get_or_init(|| {
+            let mut c = modkit_core::u2w::catalog().clone();
+            c.bootloader_sha256.push("27b7b74e37d8ba8fd6a7f6fa8d5d3bd46b1ded9c4d98cff81ba7255e1db68487".into());
+            c
+        })
+    }
+    #[cfg(not(feature = "sim"))]
+    modkit_core::u2w::catalog()
+}
+
+/// The MIT notices of the code the Ultimate 2 Wireless's tweaks carry (catalog/u2w-NOTICE.md), for Credits; null in the
+/// normal build, which carries none of it.
+#[wasm_bindgen]
+pub fn u2w_notice() -> Option<String> {
+    #[cfg(feature = "u2w")]
+    return Some(include_str!("../../../catalog/u2w-NOTICE.md").into());
+    #[cfg(not(feature = "u2w"))]
+    None
+}
+
+/// "normal", or "u2w-on" for the test build with the Ultimate 2 Wireless (in the problem report).
+#[wasm_bindgen]
+pub fn build() -> String {
+    BUILD.into()
+}
+
+/// Whether this build supports the Ultimate 2 Wireless.
+#[wasm_bindgen]
+pub fn u2w_enabled() -> bool {
+    U2W
+}
+
+/// An Ultimate 2 Wireless reached through a call of the 2C or its dongle, in a build with it.
+const U2W_NOT_2C: &str = "This is the 8BitDo Ultimate 2 Wireless, not the Ultimate 2C, so nothing was read from it or written to it. Check again: the page shows what it can do with it.";
+
+/// The 2C's and the dongle's calls in update mode ask the device who it is before anything is read from or written to
+/// it, and refuse the Ultimate 2 Wireless, which shows the same 2dc8:3208 there: in a build without it, as not
+/// supported; in a build with it, as the wrong model. The 2C's own checks follow as before.
+async fn boot_guard(link: &JsValue, in_boot: bool) -> Result<(), JsValue> {
+    if in_boot && proto::boot::identify(&mut JsLink(link.clone())).await == Some(modkit_core::model::U2W_ID) {
+        return Err(err(if U2W { U2W_NOT_2C } else { modkit_core::model::U2W_OFF_TEXT }));
+    }
+    Ok(())
+}
+
+/// Every Ultimate 2 Wireless call refuses in a build without it.
+fn u2w_on() -> Result<(), JsValue> {
+    if U2W {
+        Ok(())
+    } else {
+        Err(err(modkit_core::model::U2W_OFF_TEXT))
+    }
+}
+
 fn to_js<T: Serialize>(v: &T) -> JsValue {
     v.serialize(&serde_wasm_bindgen::Serializer::json_compatible()).unwrap_or(JsValue::NULL)
 }
@@ -166,6 +240,17 @@ pub fn name_held(held: JsValue) -> Result<Option<String>, JsValue> {
     Ok(modkit_core::names::name_held(&held))
 }
 
+/// Whether the firmware holds names chosen per mode (not one name with each mode's ending): the page keeps them then.
+#[wasm_bindgen]
+pub fn names_per_mode(held: JsValue) -> Result<bool, JsValue> {
+    let held: BTreeMap<String, Option<String>> = if held.is_null() || held.is_undefined() {
+        BTreeMap::new()
+    } else {
+        serde_wasm_bindgen::from_value(held).map_err(|e| err(e.to_string()))?
+    };
+    Ok(modkit_core::names::names_per_mode(&held))
+}
+
 /// 8BitDo's 1.09 bank A out of the user's own firmware file (the .dat 8BitDo's updater downloads) or a bare bank A,
 /// checked by hash. Nothing of 8BitDo's is ever fetched or kept by the page.
 #[wasm_bindgen]
@@ -235,6 +320,7 @@ pub async fn enter_update_mode(link: JsValue) -> Result<(), JsValue> {
 
 #[wasm_bindgen]
 pub async fn read(link: JsValue, mode_: String, addr: u32, n: usize) -> Result<Uint8Array, JsValue> {
+    boot_guard(&link, mode(&mode_)? == Mode::Boot).await?;
     let v = ops::read(&mut JsLink(link), mode(&mode_)?, addr, n, &mut |_, _| {}).await.map_err(|e| err(e.0))?;
     Ok(Uint8Array::from(v.as_slice()))
 }
@@ -242,6 +328,7 @@ pub async fn read(link: JsValue, mode_: String, addr: u32, n: usize) -> Result<U
 /// The bootloader and the address sector, for matching backups.
 #[wasm_bindgen]
 pub async fn read_unit(link: JsValue, mode_: String, whole: bool) -> Result<JsValue, JsValue> {
+    boot_guard(&link, mode(&mode_)? == Mode::Boot).await?;
     let lay = &u2c().layout;
     let m = mode(&mode_)?;
     let mut l = JsLink(link);
@@ -259,6 +346,7 @@ pub async fn read_unit(link: JsValue, mode_: String, whole: bool) -> Result<JsVa
 
 #[wasm_bindgen]
 pub async fn read_firmware(link: JsValue, mode_: String) -> Result<JsValue, JsValue> {
+    boot_guard(&link, mode(&mode_)? == Mode::Boot).await?;
     let fw = Firmware::new(u2c());
     let p = ops::read_firmware(&mut JsLink(link), &fw, mode(&mode_)?).await.map_err(|e| err(e.0))?;
     Ok(to_js(&json!({
@@ -270,6 +358,7 @@ pub async fn read_firmware(link: JsValue, mode_: String) -> Result<JsValue, JsVa
 
 #[wasm_bindgen]
 pub async fn backup(link: JsValue, mode_: String, progress: JsValue) -> Result<Uint8Array, JsValue> {
+    boot_guard(&link, mode(&mode_)? == Mode::Boot).await?;
     let mut pf = progress_fn(&progress);
     let v = ops::backup(&mut JsLink(link), &u2c().layout, mode(&mode_)?, &mut pf).await.map_err(|e| err(e.0))?;
     Ok(Uint8Array::from(v.as_slice()))
@@ -305,6 +394,7 @@ pub async fn plan_patch(
     chosen: JsValue,
     mode_: String,
 ) -> Result<Plan, JsValue> {
+    boot_guard(&link, mode(&mode_)? == Mode::Boot).await?;
     let fw = Firmware::new(u2c());
     let keys = plan::with_hidden(&fw, &strings(keys)?);
     let p = ops::plan_patch(&mut JsLink(link), &fw, &backup, &stock, &keys, &names(chosen)?, mode(&mode_)?)
@@ -324,6 +414,7 @@ pub async fn plan_restore(
     force_unknown: bool,
     mode_: String,
 ) -> Result<Plan, JsValue> {
+    boot_guard(&link, mode(&mode_)? == Mode::Boot).await?;
     let fw = Firmware::new(u2c());
     let src = match source.as_str() {
         "backup" => RestoreSource::Backup { what: &what },
@@ -341,6 +432,7 @@ pub async fn plan_restore(
 /// Write a plan in update mode. A failure throws an Error whose `wrote` says whether anything was erased.
 #[wasm_bindgen]
 pub async fn apply(link: JsValue, plan: &Plan, progress: JsValue) -> Result<(), JsValue> {
+    boot_guard(&link, true).await?;
     let mut wrote = false;
     let mut pf = progress_fn(&progress);
     let r = ops::apply(&mut JsLink(link), &u2c().layout, &plan.0, &mut pf, &mut wrote).await;
@@ -401,6 +493,7 @@ pub fn dongle_staged(record: &[u8]) -> bool {
 /// Its bank A, update record (0x24 bytes), unit, and what the firmware is.
 #[wasm_bindgen]
 pub async fn dongle_read(link: JsValue, in_boot: bool) -> Result<JsValue, JsValue> {
+    boot_guard(&link, in_boot).await?;
     let d = dongle();
     let lay = &d.cat.layout;
     let mut l = JsLink(link);
@@ -449,6 +542,7 @@ pub async fn dongle_write(
     entered: bool,
     progress: JsValue,
 ) -> Result<(), JsValue> {
+    boot_guard(&link, true).await?;
     let mut pf = progress_fn(&progress);
     dongle::write_in_boot(&mut JsLink(link), &dongle(), &unit_backup, &bank, entered, &mut pf)
         .await
@@ -499,4 +593,224 @@ pub async fn app_battery(link: JsValue) -> JsValue {
     to_js(
         &json!({"percent": r[2], "mv": r[3] as u16 | (r[4] as u16) << 8, "full": full, "external": external, "charging": external && !full}),
     )
+}
+
+// ---- the models, and the Ultimate 2 Wireless (experimental) ----
+
+/// The controllers this app knows: id, name, experimental, and their USB modes (for the WebHID filters).
+#[wasm_bindgen]
+pub fn models() -> JsValue {
+    let v: Vec<Value> = modkit_core::model::models_in(U2W)
+        .into_iter()
+        .map(|m| {
+            let usb: Vec<Value> = m
+                .usb
+                .iter()
+                .map(|u| json!({"mode": u.mode, "vendorId": u.vendor_id, "productId": u.product_id, "usagePage": u.usage_page}))
+                .collect();
+            json!({"id": m.id, "name": m.name, "experimental": m.experimental, "bootIdentity": m.boot_identity, "usb": usb})
+        })
+        .collect();
+    to_js(&v)
+}
+
+/// The plain text for a device this app refuses in normal mode (the Ultimate 2's adapter, an Ultimate 2 Bluetooth), or
+/// null.
+#[wasm_bindgen]
+pub fn refused_device(vendor_id: u16, product_id: u16) -> Option<String> {
+    modkit_core::model::refused_normal_in(vendor_id, product_id, U2W).map(String::from)
+}
+
+/// What answers in update mode: "u2c", "u2c-dongle" or "u2w"; anything else throws the text to show.
+#[wasm_bindgen]
+pub async fn boot_device(link: JsValue) -> Result<String, JsValue> {
+    use modkit_core::model::BootDevice;
+    match modkit_core::model::boot_device_in(proto::boot::identify(&mut JsLink(link)).await, U2W).map_err(err)? {
+        BootDevice::U2c => Ok("u2c".into()),
+        BootDevice::U2cDongle => Ok("u2c-dongle".into()),
+        BootDevice::U2w => Ok("u2w".into()),
+    }
+}
+
+/// The Ultimate 2 Wireless's tweaks for the page: key, title, help, what each includes, who made it, and its choices.
+#[wasm_bindgen]
+pub fn u2w_catalog() -> JsValue {
+    if !U2W {
+        return JsValue::NULL;
+    }
+    let c = u2w_cat();
+    let tweaks: Vec<Value> = c
+        .tweaks
+        .iter()
+        .map(|t| {
+            let choices: Vec<Value> = t
+                .choices
+                .iter()
+                .map(|ch| {
+                    let options: Vec<Value> = ch.options.iter().map(|o| json!({"key": o.key, "title": o.title})).collect();
+                    json!({"key": ch.key, "title": ch.title, "help": ch.help, "default": ch.default, "options": options})
+                })
+                .collect();
+            json!({"key": t.key, "title": t.title, "help": t.help, "includes": t.includes, "source": t.source, "choices": choices})
+        })
+        .collect();
+    to_js(&json!({
+        "version": c.stock.version,
+        "tweaks": tweaks,
+        "sources": c.sources,
+        "regionSize": modkit_core::u2w::REGION_SIZE,
+        "imageSize": modkit_core::u2w::IMAGE_SIZE,
+        "names": c.names.as_ref().map(|n| json!({"max": n.max, "stock": n.stock()})),
+    }))
+}
+
+/// Ours: why a name can't be the Ultimate 2 Wireless's, or null if it can ("" or 8BitDo's own name is fine).
+#[wasm_bindgen]
+pub fn u2w_check_name(name: &str) -> JsValue {
+    if let Err(e) = u2w_on() {
+        return e;
+    }
+    let name = name.trim();
+    match u2w_cat().names.as_ref() {
+        _ if name.is_empty() => JsValue::NULL,
+        Some(n) if name == n.stock() => JsValue::NULL,
+        Some(n) => n.check(name).err().map(|e| JsValue::from_str(&e)).unwrap_or(JsValue::NULL),
+        None => JsValue::from_str("This version can't set the controller's name."),
+    }
+}
+
+/// The normal-mode USB IDs the device chooser also lists, only so that someone who picks one is told why it can't be
+/// used ([`refused_device`]); they are never opened.
+#[wasm_bindgen]
+pub fn refused_usb() -> JsValue {
+    let v: Vec<Value> =
+        modkit_core::model::REFUSED_USB.iter().map(|(vid, pid)| json!({"vendorId": vid, "productId": pid})).collect();
+    to_js(&v)
+}
+
+/// In update mode, read only: the bootloader's SHA-256 and whether writes are allowed with it ({sha256, known}).
+#[wasm_bindgen]
+pub async fn u2w_bootloader(link: JsValue) -> Result<JsValue, JsValue> {
+    u2w_on()?;
+    let (sha, known) = modkit_core::u2w_ops::bootloader(&mut JsLink(link), u2w_cat()).await.map_err(|e| err(e.0))?;
+    Ok(to_js(&json!({"sha256": sha, "known": known})))
+}
+
+/// 8BitDo's 1.10 image out of the user's own file (the .dat, or a bare image), checked by hash.
+#[wasm_bindgen]
+pub fn u2w_stock_from_file(data: &[u8]) -> Result<Uint8Array, JsValue> {
+    u2w_on()?;
+    let c = u2w_cat();
+    let img =
+        if data.len() == modkit_core::u2w::IMAGE_SIZE { data.to_vec() } else { c.stock_from_dat(data).map_err(err)? };
+    if !c.is_stock(&img) {
+        return Err(err(
+            "This file isn't 8BitDo's firmware 1.10 for the Ultimate 2 Wireless: its checksum is different.",
+        ));
+    }
+    Ok(Uint8Array::from(img.as_slice()))
+}
+
+fn u2w_state_json(s: &modkit_core::u2w::State) -> Value {
+    use modkit_core::u2w::State;
+    match s {
+        State::Stock => json!({"state": "stock"}),
+        State::Build(p) => json!({"state": "build", "tweak": p.tweak, "choices": p.choices, "name": p.name}),
+        State::Older(v) => json!({"state": "older", "version": v, "text": modkit_core::u2w::older_text(*v)}),
+        State::Other(v) => json!({"state": "other", "version": v}),
+        State::Broken(t) => json!({"state": "broken", "text": t}),
+    }
+}
+
+/// What a region (a backup, or one just read) holds.
+#[wasm_bindgen]
+pub fn u2w_what(region: &[u8]) -> JsValue {
+    if !U2W {
+        return JsValue::NULL;
+    }
+    to_js(&u2w_state_json(&u2w_cat().what(region)))
+}
+
+/// In update mode: what the controller has ({state, ...}) and its region.
+#[wasm_bindgen]
+pub async fn u2w_read(link: JsValue, progress: JsValue) -> Result<JsValue, JsValue> {
+    u2w_on()?;
+    let mut pf = progress_fn(&progress);
+    let (s, r) =
+        modkit_core::u2w_ops::read_firmware(&mut JsLink(link), u2w_cat(), &mut pf).await.map_err(|e| err(e.0))?;
+    let v = to_js(&u2w_state_json(&s));
+    let _ = Reflect::set(&v, &"region".into(), &Uint8Array::from(r.as_slice()));
+    Ok(v)
+}
+
+/// In update mode: the backup (the region, read twice).
+#[wasm_bindgen]
+pub async fn u2w_backup(link: JsValue, progress: JsValue) -> Result<Uint8Array, JsValue> {
+    u2w_on()?;
+    let mut pf = progress_fn(&progress);
+    let b = modkit_core::u2w_ops::backup(&mut JsLink(link), &mut pf).await.map_err(|e| err(e.0))?;
+    Ok(Uint8Array::from(b.as_slice()))
+}
+
+#[wasm_bindgen]
+pub struct U2wPlan(modkit_core::u2w_ops::Plan);
+
+#[wasm_bindgen]
+impl U2wPlan {
+    #[wasm_bindgen(getter)]
+    pub fn summary(&self) -> String {
+        self.0.summary.clone()
+    }
+    #[wasm_bindgen(getter)]
+    pub fn sectors(&self) -> usize {
+        self.0.sectors.len()
+    }
+}
+
+/// Plan an install: stock is the user's own 1.10 image, backup this controller's backup as it is now, choices an object
+/// of choice key to option key (missing ones take the default), name the controller's name ("" for 8BitDo's; tweak ""
+/// installs only the name).
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub async fn u2w_plan_install(
+    link: JsValue,
+    stock: Vec<u8>,
+    tweak: String,
+    choices: JsValue,
+    name: String,
+    backup: Vec<u8>,
+    progress: JsValue,
+) -> Result<U2wPlan, JsValue> {
+    u2w_on()?;
+    let pick = modkit_core::u2w::Pick { tweak, choices: names(choices)?, name: String::new() }.named(&name);
+    let mut pf = progress_fn(&progress);
+    let p = modkit_core::u2w_ops::plan_install(&mut JsLink(link), u2w_cat(), &stock, &pick, &backup, &mut pf)
+        .await
+        .map_err(|e| err(e.0))?;
+    Ok(U2wPlan(p))
+}
+
+/// Plan a restore from a backup (a region) or 8BitDo's 1.10 (its image).
+#[wasm_bindgen]
+pub async fn u2w_plan_restore(link: JsValue, source: Vec<u8>, progress: JsValue) -> Result<U2wPlan, JsValue> {
+    u2w_on()?;
+    let mut pf = progress_fn(&progress);
+    let p = modkit_core::u2w_ops::plan_restore(&mut JsLink(link), u2w_cat(), &source, &mut pf)
+        .await
+        .map_err(|e| err(e.0))?;
+    Ok(U2wPlan(p))
+}
+
+/// Write a plan. A failure throws an Error whose `wrote` says whether anything was erased.
+#[wasm_bindgen]
+pub async fn u2w_apply(link: JsValue, plan: &U2wPlan, progress: JsValue) -> Result<(), JsValue> {
+    u2w_on()?;
+    let mut wrote = false;
+    let mut pf = progress_fn(&progress);
+    let r = modkit_core::u2w_ops::apply(&mut JsLink(link), u2w_cat(), &plan.0, &mut pf, &mut wrote).await;
+    r.map_err(|e| {
+        let e2 = err(e.0);
+        let _ = Reflect::set(&e2, &"wrote".into(), &wrote.into());
+        e2
+    })
 }

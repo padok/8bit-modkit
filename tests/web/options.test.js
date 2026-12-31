@@ -3,9 +3,9 @@
 // tweaks, each with what is installed and what the install will write. Pure functions, no controller needed.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HOLD_TIMES, parseHold, holdText, holdShown, RUMBLE, rumbleOf, rumbleKeys, optionGroups, reviewChanges } from "../../web/options-model.js";
+import { HOLD_TIMES, parseHold, holdText, holdShown, RUMBLE, rumbleOf, rumbleKeys, PADDLES, paddlesOf, paddlesKeys, optionGroups, reviewChanges, sentName, typedStays, tweakNotes, PAIR_NOTE } from "../../web/options-model.js";
 
-const TITLES = { bt_xbox: "Xbox Series X|S controller over Bluetooth", bt_sinput: "SInput gamepad over Bluetooth (experimental)",
+const TITLES = { bt_xbox: "Xbox Series X|S controller over Bluetooth", bt_sinput: "Steam over Bluetooth (experimental)",
   cable_360: "Xbox 360 controller over cable", home_hold: "Home hold time", settings: "Controller settings",
   dongle_360: "Xbox 360 controller over 2.4 GHz", dongle_dinput: "D-input mode with B + Home" };
 const SUFFIX = { bt_xbox: " (X/S)", bt_sinput: " (SInput)", cable_360: " (XUSB)", cable_name: "", dongle_360: " (2.4G)", dongle_dinput: " (D-input)" };
@@ -58,7 +58,7 @@ test("each option shows only under its ticked tweak, in the order of the tweaks"
   assert.deepEqual(gs.find((g) => g.key === "home_hold").rows.map((r) => r.kind), ["hold"]);
   assert.deepEqual(gs.find((g) => g.key === "settings").rows, [{ kind: "info", text: "Fine-tuning is in the Tuning tab, by cable, without reinstalling." }]);
   assert.deepEqual(groups({ on: ["bt_sinput"] })[0].rows.filter((r) => r.kind === "info").map((r) => r.text),
-    ["Rumble: built in, at the vibration strength set in the Tuning tab.", "Paddles: R4 P1, star P2, L4 P3, square P4."]);
+    ["Rumble: built in, at the vibration strength set in the Tuning tab.", "Paddles: R4 P1, star P2, L4 P3, square P4. Over Bluetooth star and square then set no turbo and map nothing."]);
 });
 
 test("names: each named slot shows the one name with its mode's ending; by cable without Xbox 360 the name-only slot", () => {
@@ -71,11 +71,12 @@ test("names: each named slot shows the one name with its mode's ending; by cable
   assert.deepEqual(keysOf(groups({ on: ["bt_sinput"], name: "Pad", slots: slots("Pad") })), ["bt_sinput", "cable_name"]);
   assert.equal(row(groups({ on: ["bt_sinput"], name: "Pad", slots: slots("Pad") }), "cable_name", "name").next, "Pad");
   assert.deepEqual(keysOf(groups({ on: ["bt_sinput"] })), ["bt_sinput"], "without a name, nothing by cable");
-  // a name over cable installed before stays (the core keeps cable_name), also with the field empty
+  // a name over cable installed before: the field emptied puts 8BitDo's back there too (the backend sends "", as the
+  // toolkit, modkit-31), and the review says so
   const kept = groups({ on: ["bt_sinput"], fw: fwWith(["bt_sinput", "cable_name"], { cable_name: "Old" }) });
   assert.deepEqual(keysOf(kept), ["bt_sinput", "cable_name"]);
-  assert.equal(row(kept, "cable_name", "name").next, "Old");
-  assert.equal(row(kept, "cable_name", "name").changed, false);
+  assert.equal(row(kept, "cable_name", "name").next, DEFAULT.cable_name);
+  assert.equal(row(kept, "cable_name", "name").changed, true);
 });
 
 test("installed and new: read from the firmware, compared, and listed for the review", () => {
@@ -124,4 +125,82 @@ test("ticking the Xbox 360 cable mode brings its note; the dongle and other twea
   assert.deepEqual(tweakNotes({ dongle: false, on: ["bt_xbox", "cable_360"] }), [{ key: "cable_360", text: CABLE_360_NOTE }]);
   assert.deepEqual(tweakNotes({ dongle: false, on: ["bt_xbox", "settings"] }), []);
   assert.deepEqual(tweakNotes({ dongle: true, on: ["dongle_360"] }), []);
+});
+
+test("names chosen per mode (1.3.1, or one mode before one name) stay until a name is typed (toolkit 22f4c49, modkit-31)", () => {
+  const fw = fwWith(["bt_xbox", "cable_360", "ring_normal"], { bt_xbox: "Couch", cable_360: "Desk (XUSB)" });
+  const kept = groups({ on: ["bt_xbox", "cable_360"], fw, keepNames: true });
+  assert.equal(row(kept, "bt_xbox", "name").next, "Couch");
+  assert.equal(row(kept, "cable_360", "name").next, "Desk (XUSB)");
+  assert.deepEqual(reviewChanges(kept), [], "nothing renamed");
+  assert.equal(sentName({ value: "", typed: false, perMode: true }), undefined, "no one name sent: the core keeps each");
+  assert.equal(sentName({ value: "", typed: true, perMode: true }), "", "emptied by hand: 8BitDo's names");
+  assert.equal(sentName({ value: " Pad ", typed: true, perMode: true }), "Pad");
+  assert.equal(sentName({ value: "Pad", typed: false, perMode: false }), "Pad");
+});
+
+test("a name typed for the controller doesn't go to the dongle, nor the dongle's to the controller (toolkit 22f4c49)", () => {
+  assert.equal(typedStays(true, "controller", { device: "controller" }), true);
+  assert.equal(typedStays(true, "controller", { device: "dongle" }), false, "another device: its own name fills the field");
+  assert.equal(typedStays(true, "dongle", { device: "controller" }), false);
+  assert.equal(typedStays(false, "controller", { device: "controller" }), false);
+});
+
+test("the Ultimate 2 mode (modkit-42) has its own group: its Bluetooth name, then rumble and paddles as SInput's", () => {
+  const u2slots = [...slots("Pad"), { key: "bt_u2", text: "Pad (U2)", fits: true, short: null }];
+  const gs = groups({ on: ["bt_u2", "cable_360", "settings"], titles: { ...TITLES, bt_u2: "8BitDo Ultimate 2 over Bluetooth" }, name: "Pad", slots: u2slots });
+  assert.deepEqual(keysOf(gs), ["bt_u2", "cable_360", "settings"]);
+  assert.equal(gs[0].title, "8BitDo Ultimate 2 over Bluetooth");
+  assert.deepEqual(gs[0].rows.map((r) => r.kind), ["name", "info", "paddles", "info"]);
+  assert.equal(row(gs, "bt_u2", "name").label, "Bluetooth name");
+  assert.equal(row(gs, "bt_u2", "name").next, "Pad (U2)");
+  assert.deepEqual(gs[0].rows.filter((r) => r.kind === "info").map((r) => r.text),
+    ["Rumble: built in, at the vibration strength set in the Tuning tab.", "Paddles: R4 P1, star P2, L4 P3, square P4. Over Bluetooth star and square then set no turbo and map nothing."]);
+});
+
+test("Star and square as paddles (modkit-45): one choice under each mode with paddles, On unless the mode's _jobs option is ticked", () => {
+  assert.deepEqual(PADDLES.map((p) => p.label), ["On", "Off"]);
+  assert.equal(paddlesOf(["bt_u2"]), "on");
+  assert.equal(paddlesOf(["bt_u2", "bt_u2_jobs"]), "off");
+  assert.deepEqual(paddlesKeys("off", ["bt_u2", "settings"]), { bt_sinput_jobs: false, bt_u2_jobs: true, bt_elite_jobs: false });
+  assert.deepEqual(paddlesKeys("off", ["bt_xbox", "bt_elite"]), { bt_sinput_jobs: false, bt_u2_jobs: false, bt_elite_jobs: true });
+  assert.deepEqual(paddlesKeys("on", ["bt_sinput", "bt_sinput_jobs"]), { bt_sinput_jobs: false, bt_u2_jobs: false, bt_elite_jobs: false });
+  for (const [mode, on] of [["bt_u2", ["bt_u2"]], ["bt_sinput", ["bt_sinput"]], ["bt_xbox", ["bt_xbox", "bt_elite"]]]) {
+    const r = row(groups({ on }), mode, "paddles");
+    assert.equal(r.label, "Star and square as paddles");
+    assert.equal(r.next, "on", `${mode}: on by default`);
+    assert.equal(row(groups({ on: [...on, `${on.at(-1)}_jobs`] }), mode, "paddles").next, "off");
+  }
+  assert.equal(row(groups({ on: ["bt_xbox"] }), "bt_xbox", "paddles"), undefined, "the Xbox mode without the Elite has no paddles");
+  assert.equal(row(groups({ on: ["cable_360"] }), "cable_360", "paddles"), undefined);
+});
+
+test("Star and square as paddles: read back on or off; firmware without the option reads as on (installs from 0.1.0-0.1.3)", () => {
+  const on = row(groups({ on: ["bt_u2"], fw: fwWith(["bt_u2"]) }), "bt_u2", "paddles");
+  assert.deepEqual([on.installed, on.next, on.changed], ["on", "on", false]);
+  const off = row(groups({ on: ["bt_u2"], fw: fwWith(["bt_u2", "bt_u2_jobs"]) }), "bt_u2", "paddles");
+  assert.deepEqual([off.installed, off.next, off.changed, off.installedText, off.nextText], ["off", "on", true, "Off", "On"]);
+  const sinput = row(groups({ on: ["bt_u2"], fw: fwWith(["bt_sinput"]) }), "bt_u2", "paddles");
+  assert.equal(sinput.installed, false, "another mode installed: not installed now");
+  const review = reviewChanges(groups({ on: ["bt_u2", "bt_u2_jobs"], fw: fwWith(["bt_u2"]) }));
+  assert.deepEqual(review.find((c) => c.what === "Star and square as paddles"), { what: "Star and square as paddles", from: "On", to: "Off" });
+});
+
+test("Star and square as paddles off: the info says what star and square do instead", () => {
+  const info = (on) => groups({ on }).find((g) => g.key === "bt_u2").rows.filter((r) => r.kind === "info").map((r) => r.text);
+  assert.ok(info(["bt_u2"]).includes("Paddles: R4 P1, star P2, L4 P3, square P4. Over Bluetooth star and square then set no turbo and map nothing."));
+  assert.ok(info(["bt_u2", "bt_u2_jobs"]).includes("Paddles: R4 P1 and L4 P3. Star sets turbo and square maps L4 or R4, as by cable."));
+});
+
+test("a change of Bluetooth identity says to pair again (modkit-45): a preset or a switch, from what's installed", () => {
+  const notes = (on, installed) => tweakNotes({ dongle: false, on, fw: installed && fwWith(installed) }).map((n) => n.key);
+  assert.deepEqual(notes(["bt_u2", "settings"], ["bt_sinput", "settings"]), ["pair"], "SInput to Ultimate 2: the SteamOS preset over 0.1.0-0.1.3");
+  assert.deepEqual(notes(["bt_xbox", "bt_elite"], ["bt_xbox"]), ["pair"], "the Elite is another controller too");
+  assert.deepEqual(notes(["bt_u2"], null), [], "nothing read: nothing to compare with");
+  assert.deepEqual(notes(["bt_u2", "bt_u2_jobs"], ["bt_u2"]), [], "Star and square as paddles doesn't change the identity");
+  assert.deepEqual(notes(["bt_xbox", "bt_rumble"], ["bt_xbox"]), []);
+  assert.deepEqual(notes(["bt_u2"], []), ["pair"], "from the original firmware");
+  assert.match(PAIR_NOTE, /pair it again/i);
+  assert.match(PAIR_NOTE, /layout/);
+  assert.deepEqual(tweakNotes({ dongle: true, on: ["dongle_360"], fw: { known: true, device: "dongle", tweaks: [] } }), []);
 });

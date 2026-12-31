@@ -18,3 +18,9 @@ js-sys = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde-wasm-bindgen = "0.6"
+
+[features]
+# The Ultimate 2 Wireless (experimental): only for a test version (python tools/build_web.py --u2w).
+u2w = []
+# The simulator's build: u2w, and the simulator's made-up bootloader accepted (node tests, local checks; never a site).
+sim = ["u2w"]

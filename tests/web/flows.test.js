@@ -105,10 +105,10 @@ test("install a preset with names, reinstall unchanged, restore the backup", nee
 test("one name: the preview of every slot, and a name too long for one is refused", () => {
   const p = core.name_preview("Mariah's 2C");
   assert.equal(p.error ?? null, null);
-  assert.deepEqual(p.slots.map((s) => s.text), ["Mariah's 2C (X/S)", "Mariah's 2C (SInput)", "Mariah's 2C (XUSB)", "Mariah's 2C", "Mariah's 2C (2.4G)", "Mariah's 2C (D-input)"]);
-  assert.equal(p.slots[3].title, "Cable, normal mode", "by cable without the Xbox 360 identity: the name alone");
+  assert.deepEqual(p.slots.map((s) => s.text), ["Mariah's 2C (X/S)", "Mariah's 2C (SInput)", "Mariah's 2C (U2)", "Mariah's 2C (XUSB)", "Mariah's 2C", "Mariah's 2C (2.4G)", "Mariah's 2C (D-input)"]);
+  assert.equal(p.slots[4].title, "Cable, normal mode", "by cable without the Xbox 360 identity: the name alone");
   assert.equal(p.slots[1].short, "Mariah's 2C");
-  assert.deepEqual(core.name_preview("").slots.map((s) => s.text).slice(0, 3), ["8BitDo Ultimate 2C (X/S)", "8BitDo Ultimate 2C (SInput)", "8BitDo Ultimate 2C Wireless Controller"]);
+  assert.deepEqual(core.name_preview("").slots.map((s) => s.text).slice(0, 4), ["8BitDo Ultimate 2C (X/S)", "8BitDo Ultimate 2C (SInput)", "8BitDo Ultimate 2C (U2)", "8BitDo Ultimate 2C Wireless Controller"]);
   assert.match(core.name_preview("x".repeat(19)).error, /too long for Bluetooth, SInput mode: .* is 28 bytes, and it holds 27\./);
   assert.match(core.name_preview("Jürgen's Controller").error, /counts as two/);
   assert.equal(core.name_preview("Jürgen’s 2C").error ?? null, null);
@@ -185,6 +185,63 @@ test("one name without the Xbox 360 tweak: the name over cable comes with it, al
     assert.equal(id.names.cable_360, "Louis's 2C (XUSB)", JSON.stringify(body));
     const back = await runJob(backend, "/api/patch", { tweaks: ["bt_sinput"], name: "Louis's 2C", names: {}, base: "backup", write: true });
     assert.equal(back.end.type, "done", back.end.message);
+  }
+});
+
+test("emptying the one name puts 8BitDo's names back in every mode, the name over cable too (toolkit 22f4c49, modkit-31)", needStock, async () => {
+  const sim = await fresh();
+  await backup();
+  const inst = await runJob(backend, "/api/patch", { tweaks: ["bt_sinput", "ring_normal", "settings"], name: "Louis's 2C", names: {}, base: "backup", write: true });
+  assert.equal(inst.end.type, "done", inst.end.message);
+  const cleared = await runJob(backend, "/api/patch", { tweaks: ["bt_sinput", "ring_normal", "settings"], name: "", names: {}, base: "backup", write: true });
+  assert.equal(cleared.end.type, "done", cleared.end.message);
+  const st = core.identify(sim.flash).state;
+  assert.equal(core.name_held(st.names) ?? null, null, JSON.stringify(st.names));
+  assert.equal(st.names.bt_sinput, "8BitDo Ultimate 2C (SInput)");
+});
+
+test("names chosen per mode (as 1.3.1 left them) stay on an update that sends no one name (modkit-31)", needStock, async () => {
+  const sim = await fresh();
+  await backup();
+  const tweaks = ["bt_xbox", "cable_360", "ring_normal"];
+  const inst = await runJob(backend, "/api/patch", { tweaks, names: { bt_xbox: "Couch", cable_360: "Desk (XUSB)" }, base: "backup", write: true });
+  assert.equal(inst.end.type, "done", inst.end.message);
+  let st = core.identify(sim.flash).state;
+  assert.equal(core.names_per_mode(st.names), true);
+  const again = await runJob(backend, "/api/patch", { tweaks: [...tweaks, "settings"], names: {}, base: "backup", write: true });
+  assert.equal(again.end.type, "done", again.end.message);
+  st = core.identify(sim.flash).state;
+  assert.deepEqual([st.names.bt_xbox, st.names.cable_360], ["Couch", "Desk (XUSB)"]);
+});
+
+test("installed experimental tweaks (SInput, Charge only) are listed and counted, as the toolkit does; not installed they aren't (modkit-31)", needStock, async () => {
+  const sim = await fresh();
+  await backup();
+  let tw = (await backend.api("GET", "/api/firmware")).tweaks.map((t) => t.key);
+  assert.ok(!tw.includes("bt_sinput") && !tw.includes("charge_only"), tw.join());
+  const steam = ["bt_sinput", "stick_precision", "ring_normal", "settings", "home_hold", "idle_reconnect", "battery_alerts", "charge_only"];
+  const inst = await runJob(backend, "/api/patch", { tweaks: steam, names: { home_hold: "6.0 s, restart" }, base: "backup", write: true });
+  assert.equal(inst.end.type, "done", inst.end.message);
+  assert.ok(core.identify(sim.flash).state.recipes.includes("charge_only"));
+  const on = (await backend.api("GET", "/api/firmware")).tweaks.filter((t) => t.on).map((t) => t.key);
+  for (const k of ["bt_sinput", "charge_only", "settings", "home_hold", "idle_reconnect", "ring"]) assert.ok(on.includes(k), `${k} in ${on.join()}`);
+});
+
+test("the Xbox mode as an Elite Series 2: installed, read back, taken off again, and never alone or with SInput (modkit-35)", needStock, async () => {
+  const sim = await fresh();
+  await backup();
+  const elite = ["bt_xbox", "bt_elite", "bt_rumble", "ring_normal"];
+  const inst = await runJob(backend, "/api/patch", { tweaks: elite, base: "backup", write: true });
+  assert.equal(inst.end.type, "done", inst.end.message);
+  assert.deepEqual([...core.identify(sim.flash).state.recipes].sort(), [...elite, "ble_interval", "battery_table", "ota_block", "bt_plain_icon"].sort());
+  const on = (await backend.api("GET", "/api/firmware")).tweaks.filter((t) => t.on).map((t) => t.key);
+  assert.ok(on.includes("bt_elite") && on.includes("bt_xbox"), on.join());
+  const off = await runJob(backend, "/api/patch", { tweaks: ["bt_xbox", "bt_rumble", "ring_normal"], base: "backup", write: true });
+  assert.equal(off.end.type, "done", off.end.message);
+  assert.ok(!core.identify(sim.flash).state.recipes.includes("bt_elite"));
+  for (const bad of [["bt_elite"], ["bt_sinput", "bt_elite"]]) {
+    const r = await runJob(backend, "/api/patch", { tweaks: bad, base: "backup", write: true });
+    assert.equal(r.end.type, "error", bad.join());
   }
 });
 
@@ -340,4 +397,65 @@ test("a backup's file name carries the device's own name, the old form still rea
   assert.equal(store.taken("controller-louis_s_2c-20261216-093005.bin"), store.taken("controller-20261216-093005.bin"));
   assert.equal(store.when("dongle-jurgen_s_pad-20261216-093005+1.bin"), "20261216-093005");
   assert.equal(store.when("controller-20261216-093005.bin"), "20261216-093005");
+});
+
+test("the Ultimate 2 mode (modkit-42): install with a name, read back, then back to SInput, then the backup again", needStock, async () => {
+  const sim = await fresh();
+  await backup();
+  const before = bankOf(sim.flash);
+  const inst = await runJob(backend, "/api/patch", { tweaks: ["bt_u2", "cable_360", "ring_normal", "settings"], name: "Mariah's 2C", names: {}, base: "backup", write: true });
+  assert.equal(inst.end.type, "done", inst.end.message);
+  let id = core.identify(sim.flash).state;
+  assert.ok(id.known && id.recipes.includes("bt_u2") && !id.recipes.includes("bt_sinput") && !id.recipes.includes("bt_xbox"), id.recipes.join());
+  assert.equal(id.names.bt_u2, "Mariah's 2C (U2)");
+  assert.equal(core.name_held(id.names), "Mariah's 2C", "one name read back from every mode");
+  const fw = await backend.api("GET", "/api/firmware");
+  assert.ok(fw.known && fw.recipes.includes("bt_u2"), "the page recognises it");
+  assert.equal(fw.names.bt_u2.held, "Mariah's 2C (U2)");
+  // a Bluetooth name sent as the Xbox mode's goes with the mode installed, as for SInput
+  const named = await runJob(backend, "/api/patch", { tweaks: ["bt_u2", "ring_normal", "settings"], names: { bt_xbox: "Test Pad" }, base: "backup", write: true });
+  assert.equal(named.end.type, "done", named.end.message);
+  assert.equal(core.identify(sim.flash).state.names.bt_u2, "Test Pad");
+  // back to SInput: one Bluetooth mode, the Ultimate 2's code gone
+  const back = await runJob(backend, "/api/patch", { tweaks: ["bt_sinput", "ring_normal", "settings"], names: {}, base: "backup", write: true });
+  assert.equal(back.end.type, "done", back.end.message);
+  id = core.identify(sim.flash).state;
+  assert.ok(id.recipes.includes("bt_sinput") && !id.recipes.includes("bt_u2"), id.recipes.join());
+  const [saved] = await store.list("controller");
+  const restore = await runJob(backend, "/api/restore", { source: "backup", backup: saved.name, write: true });
+  assert.equal(restore.end.type, "done", restore.end.message);
+  assert.deepEqual(bankOf(sim.flash), before, "the backup again");
+});
+
+test("the Ultimate 2 mode and another Bluetooth mode can't be installed together", needStock, async () => {
+  await fresh();
+  await backup();
+  for (const other of ["bt_sinput", "bt_xbox"]) {
+    const r = await runJob(backend, "/api/patch", { tweaks: ["bt_u2", other], names: {}, base: "backup", write: false });
+    assert.equal(r.end.type, "error", other);
+  }
+});
+
+test("Star and square as paddles Off (modkit-45): installs as the mode's _jobs, reads back, moves from Ultimate 2 to SInput and back, then On", needStock, async () => {
+  await fresh();
+  await backup();
+  const install = async (tweaks) => {
+    const r = await runJob(backend, "/api/patch", { tweaks, names: {}, base: "backup", write: true });
+    assert.equal(r.end.type, "done", `${tweaks}: ${r.end.message}`);
+    return (await backend.api("GET", "/api/firmware")).recipes;
+  };
+  let got = await install(["bt_u2", "ring_normal", "settings"]);
+  assert.ok(got.includes("bt_u2") && !got.some((k) => k.endsWith("_jobs")), `On, the default: ${got}`);
+  got = await install(["bt_u2", "bt_u2_jobs", "ring_normal", "settings"]);
+  assert.ok(got.includes("bt_u2") && got.includes("bt_u2_jobs") && !got.includes("bt_sinput_jobs"), `Off read back: ${got}`);
+  got = await install(["bt_sinput", "bt_sinput_jobs", "ring_normal", "settings"]);
+  assert.ok(got.includes("bt_sinput") && got.includes("bt_sinput_jobs") && !got.includes("bt_u2") && !got.includes("bt_u2_jobs"), `SInput, Off: ${got}`);
+  got = await install(["bt_u2", "ring_normal", "settings"]);
+  assert.ok(got.includes("bt_u2") && !got.some((k) => k.endsWith("_jobs")), `back to the Ultimate 2, On: ${got}`);
+  got = await install(["bt_xbox", "bt_elite", "bt_elite_jobs", "bt_rumble", "ring_normal"]);
+  assert.ok(got.includes("bt_elite") && got.includes("bt_elite_jobs"), `the Elite, Off: ${got}`);
+  for (const bad of [["bt_u2_jobs"], ["bt_sinput", "bt_u2_jobs"], ["bt_xbox", "bt_elite_jobs"]]) {
+    const r = await runJob(backend, "/api/patch", { tweaks: bad, names: {}, base: "backup", write: false });
+    assert.equal(r.end.type, "error", `${bad} is refused`);
+  }
 });

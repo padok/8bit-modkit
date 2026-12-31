@@ -24,3 +24,10 @@ test("the Connect… / Read Again buttons wrap among themselves and have no fixe
 test("the tab strip wraps its connection badge below the tabs on a phone", () => {
   assert.match(css, /@media \(max-width:560px\)\{[^@]*\.strip\{[^}]*flex-wrap:\s*wrap/);
 });
+
+test("with reduced motion asked for, the busy dot doesn't pulse and the switches don't slide (audit modkit-46)", () => {
+  const m = /@media \(prefers-reduced-motion:reduce\)\{([^@]*)\}\s*(?:\/|$|\n)/.exec(css);
+  assert.ok(m, "a reduced-motion block");
+  assert.match(m[1], /\.dock\.run \.st i\{[^}]*animation:\s*none/);
+  assert.match(m[1], /\.sw,\s*\.sw::after\{[^}]*transition:\s*none/);
+});

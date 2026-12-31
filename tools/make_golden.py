@@ -35,6 +35,24 @@ CASES = [
     (["bt_xbox", "cable_name"], {"bt_xbox": "Mariah's 2C (X/S)", "cable_name": "Mariah's 2C"}),
     (["bt_sinput", "cable_name", "ring_normal", "settings"], {"bt_sinput": "J\u00fcrgen\u2019s 2C (SInput)", "cable_name": "J\u00fcrgen\u2019s 2C"}),
     (["cable_name", "dim_leds"], {}),
+    # Charge only (experimental), with the SteamOS preset and with Several Bluetooth devices and the fixes it meets
+    (["bt_sinput", "stick_precision", "ring_normal", "settings", "home_hold", "idle_reconnect", "battery_alerts", "charge_only"], {"home_hold": "6.0 s, restart"}),
+    (["bt_xbox", "ring_1", "multi_host", "idle_sticks", "idle_reconnect", "charge_only"], {}),
+    # 1.4's Unfiltered stick movement (no ring needed), alone and with SInput
+    (["stick_raw"], {}),
+    (["bt_sinput", "stick_raw", "ring_normal", "settings", "home_hold"], {}),
+    # the Xbox mode as an Elite Series 2 (bt_elite): alone, with rumble and a name, and with the Windows preset's tweaks
+    (["bt_xbox", "bt_elite"], {}),
+    (["bt_xbox", "bt_elite", "bt_rumble", "bt_rumble_long", "cable_360"], {"bt_xbox": "Mariah's 2C (Elite)"}),
+    (["bt_xbox", "bt_elite", "bt_rumble", "stick_precision", "ring_normal", "settings", "home_hold", "fixes", "battery_alerts", "multi_host"], {}),
+    # the Ultimate 2 Wireless identity over Bluetooth (bt_u2): alone, with a name, and with the SteamOS preset's tweaks
+    (["bt_u2"], {}),
+    (["bt_u2", "cable_360", "ring_normal"], {"bt_u2": "Mariah's 2C (U2)", "cable_360": "Mariah's 2C (XUSB)"}),
+    (["bt_u2", "stick_precision", "ring_normal", "settings", "home_hold", "fixes", "battery_alerts"], {"home_hold": "6.0 s, restart"}),
+    # Star and square as paddles turned off: they keep their turbo and mapping jobs, in each mode with paddles
+    (["bt_u2", "bt_u2_jobs", "stick_precision", "ring_normal", "settings", "home_hold", "fixes", "battery_alerts"], {"home_hold": "6.0 s, restart"}),
+    (["bt_sinput", "bt_sinput_jobs", "ring_normal"], {}),
+    (["bt_xbox", "bt_elite", "bt_elite_jobs", "bt_rumble", "cable_360"], {}),
 ]
 out = []
 for keys, names in CASES:
@@ -45,11 +63,13 @@ for keys, names in CASES:
                 "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": dict(sorted(st.names.items()))}})
 errors = []
 for keys, names in ([["ring_normal", "home_hold"], {}], [["bt_xbox", "bt_sinput"], {}], [["ring_1", "ring_5"], {}],
-                    [["ring_1", "fixes", "idle_sticks"], {}], [["cable_360"], {"cable_360": " x"}],
+                    [["ring_1", "fixes", "idle_sticks"], {}], [["cable_360"], {"cable_360": " x"}], [["charge_only"], {}],
+                    [["ring_normal", "stick_precision", "stick_raw"], {}],
                     [["ring_1", "settings", "home_hold"], {"home_hold": "9.9 s"}], [["bt_rumble"], {}],
                     [["bt_xbox"], {"bt_xbox": "\u00e4" * 14}], [["bt_xbox"], {"bt_xbox": "pad \U0001f3ae"}],
                     [["cable_360"], {"cable_360": "\u00e4" * 38}], [["cable_360"], {"cable_360": "\u00e4" * 39}],
-                    [["cable_360", "cable_name"], {}], [["cable_name"], {"cable_name": "\u00e4" * 39}]):
+                    [["cable_360", "cable_name"], {}], [["cable_name"], {"cable_name": "\u00e4" * 39}],
+                    [["bt_u2_jobs"], {}], [["bt_sinput", "bt_u2_jobs"], {}], [["bt_xbox", "bt_elite_jobs"], {}]):
     try:
         recipes.build(stock, keys, names=names)
         errors.append({"keys": keys, "names": names, "error": None})
@@ -89,5 +109,19 @@ st = recipes.identify(bytes(img))
 older_sinput = {"keys": keys, "accepted_at": [recipes.PACKER_SLOT[0], 0x18274, recipes.RING_CODE[0]], "stock_at": [a, z - a],
                 "sha256": hashlib.sha256(img).hexdigest(),
                 "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older, "names": dict(sorted(st.names.items()))}}
-Path(sys.argv[3]).write_text(json.dumps({"builds": out, "errors": errors, "older_ring": older, "older_name": older_name, "older_sinput": older_sinput}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+# Finer stick movement as 1.3.1 and 8bit-modkit 0.1.0-0.1.2 installed it (stock's filter, threshold 14): known as
+# Finer, older (installing again updates it to 1.4's filter)
+keys = with_hidden(["bt_sinput", "stick_precision", "ring_normal", "settings", "home_hold"])
+img = bytearray(recipes.build(stock, keys))
+f = recipes.STICK_FILTER - 0x6000
+n = len((Path(recipes.BLOBS) / "sticks.bin").read_bytes())
+img[f:f + n] = stock[f:f + n]
+for t in recipes.STICK_THRESHOLDS:
+    img[t - 0x6000] = 14
+st = recipes.identify(bytes(img))
+older_sticks = {"keys": keys, "stock_at": [recipes.STICK_FILTER, n], "byte_at": [[t, 14] for t in recipes.STICK_THRESHOLDS],
+                "sha256": hashlib.sha256(img).hexdigest(),
+                "identify": {"known": st.known, "recipes": list(st.recipes), "outdated": st.outdated, "older": st.older}}
+
+Path(sys.argv[3]).write_text(json.dumps({"builds": out, "errors": errors, "older_ring": older, "older_name": older_name, "older_sinput": older_sinput, "older_sticks": older_sticks}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 print(len(out), "builds,", len(errors), "error cases")

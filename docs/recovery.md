@@ -36,7 +36,7 @@ and Restore still works with the dongle plugged in on its own.
 
 ## After a restore
 
-If you changed a Bluetooth tweak (Xbox or SInput mode, the name), remove the controller from your system's Bluetooth
+If you changed a Bluetooth tweak (Xbox, SInput or Ultimate 2 mode, the name), remove the controller from your system's Bluetooth
 devices and pair it again. With **Several Bluetooth devices** installed before, pair every system again.
 
 ## Still stuck

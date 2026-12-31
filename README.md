@@ -4,12 +4,13 @@
 browser: nothing to install, on any system with a Chromium browser. Not affiliated with or endorsed by 8BitDo; 8BitDo is
 a trademark of its owner. No warranty: installing modified firmware probably voids the controller's warranty.
 
-**Use it: <https://padok.github.io/8bit-modkit/>** · Version 0.1.2 · [Changelog](CHANGELOG.md)
+**Use it: <https://padok.github.io/8bit-modkit/>** · Version 0.1.4 · [Changelog](CHANGELOG.md)
 
 What it does, for example:
 
-- **SInput over Bluetooth** for Steam (SteamOS on a Steam Deck, Steam on Windows): Steam's own SInput driver, with
-  rumble, gyro and the four paddles (R4 P1, star P2, L4 P3, square P4).
+- **8BitDo Ultimate 2 over Bluetooth** (SteamOS on a Steam Deck; Steam on Windows expected): Steam sees an 8BitDo
+  Ultimate 2 and keeps each controller's own layout, with rumble and the four paddles (R4 P1, star P2, L4 P3, square
+  P4). Unofficial: not made or approved by 8BitDo. *Steam over Bluetooth* (SInput) stays as a choice, experimental.
 - An **Xbox Series X|S controller over Bluetooth** (Windows, macOS, Android, Linux) with rumble, an **Xbox 360 controller
   by cable** (off unless you tick it: with it the Tuning tab can't reach the controller by cable), one **name** of your own for every mode, finer sticks, longer battery, Home held longer to turn off, and more.
 - **Presets** for SteamOS / Steam, Windows, macOS and Android; each says whether it was tested on that system or only

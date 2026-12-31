@@ -12,20 +12,68 @@ const app = readFileSync(join(WEB, "app.js"), "utf8");
 
 test("SInput's help says what it gives and needs, not the toolkit's command-line note (audit F1)", () => {
   assert.doesNotMatch(html, /Installed by name from the command line/);
-  assert.match(html, /value="bt_sinput".*?with rumble and the four paddles \(R4 P1, star P2, L4 P3, square P4\)\. Star and square are only paddles there: they don't start, stop or fire turbo and don't change mappings; Xbox mode keeps its turbo settings\. Needs Steam/s);
+  assert.match(html, /value="bt_sinput".*?with rumble and the four paddles \(R4 P1, star P2, L4 P3, square P4\)\. Needs Steam/s);
+});
+
+test("SInput's known issues are SInput's only; star and square as paddles is a choice in Settings, never 'always' (modkit-45)", () => {
+  const help = (k) => new RegExp(`value="${k}".*?<small>(.*?)</small>`, "s").exec(html)[1];
+  assert.match(help("bt_sinput"), /Steam doesn't tell two of them apart, so their layouts can swap, and after a reconnect Steam sometimes uses a generic mapping/);
+  assert.doesNotMatch(help("bt_u2"), /swap places when|generic mapping/);
+  for (const k of ["bt_sinput", "bt_u2", "bt_elite"]) {
+    assert.match(help(k), /Star and square as paddles, in Settings/, k);
+    assert.doesNotMatch(help(k), /only paddles/, k);
+  }
+  assert.doesNotMatch(html, /[Ss]tar and square are (only|always) paddles/);
+  for (const k of ["bt_sinput_jobs", "bt_u2_jobs", "bt_elite_jobs"]) assert.match(html, new RegExp(`<label class="tw" hidden><input type="checkbox" class="tweak" value="${k}">`), k);
+  assert.match(html, /<li><b>Star and square as paddles\.<\/b>[^\n]*On \(the default\)[^\n]*Off[^\n]*<\/li>/);
+});
+
+test("each Bluetooth mode's note says what the page does when it is ticked (modkit-45)", () => {
+  const note = (k) => new RegExp(`value="${k}".*?<em class="note">(.*?)</em>`, "s").exec(html.split("</label>").find((l) => l.includes(`value="${k}"`)) + "</label>")?.[1];
+  assert.equal(note("bt_xbox"), "Instead of Steam over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.");
+  assert.equal(note("bt_sinput"), "Instead of Xbox Series X|S controller over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.");
+  assert.equal(note("bt_u2"), "Instead of Xbox Series X|S controller over Bluetooth or Steam over Bluetooth.");
+  assert.equal(note("bt_elite"), "Needs Xbox Series X|S controller over Bluetooth.");
+  assert.match(app, /const MODES = \["bt_xbox", "bt_sinput", "bt_u2"\];/);
+  assert.match(app, /if \(!xbox\.checked\) rumble\.checked = elite\.checked = false;/);
+});
+
+test("every pair of switches that replace each other says so the same way: 'Instead of' in the note (audit modkit-46)", () => {
+  const row = (k) => html.split("</label>").find((l) => l.includes(`value="${k}"`));
+  const notes = (k) => [...row(k).matchAll(/<em class="note">(.*?)<\/em>/g)].map((m) => m[1]);
+  // Finer and Unfiltered stick movement: one group in the catalog, one at most on the page (STICKS), as the Bluetooth modes
+  assert.deepEqual(notes("stick_precision"), ["Instead of Unfiltered stick movement."]);
+  assert.deepEqual(notes("stick_raw"), ["Instead of Finer stick movement.", "A stick held still trembles slightly."]);
+  assert.doesNotMatch(row("stick_raw"), /Turns off Finer stick movement/);
+  assert.match(app, /const STICKS = \["stick_precision", "stick_raw"\];/);
+});
+
+test("what isn't tried on a controller says so where it is chosen; what Louis tried doesn't say it's untried (audit modkit-46)", () => {
+  const small = (k) => new RegExp(`value="${k}".*?<small>(.*?)</small>`, "s").exec(html)[1];
+  // Charge only and paddles Off: Louis tried both with 0.1.4-rc7 (2026-12-31)
+  assert.match(small("charge_only"), /Tried on one controller so far\.$/);
+  assert.match(html, /To clear a mapping, hold square \+ that paddle without another button\. Off has been tried with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck/);
+  assert.match(small("bt_u2"), /Tried on a Steam Deck with two controllers\./);
+  assert.doesNotMatch(small("bt_u2"), /experimental|Not tried/);
+  assert.match(small("bt_elite"), /Not tried on a controller yet\./);
+});
+
+test("the paddles' choice follows the Bluetooth mode: Off moves with it, and goes when no mode with paddles is ticked (modkit-45)", () => {
+  assert.match(app, /const jobs = tweakBoxes\(\)\.filter\(\(x\) => x\.value\.endsWith\("_jobs"\)\), jobsOff = jobs\.some\(\(x\) => x\.checked\);/);
+  assert.match(app, /jobs\.forEach\(\(x\) => \(x\.checked = jobsOff && tweakBoxes\(\)\.some\(\(m\) => m\.checked && m\.value === x\.value\.slice\(0, -5\)\)\)\);/);
 });
 
 test("Battery alerts' help says the ring breathes, unlike the pairing blink (Louis 2026-12-17)", () => {
   const li = html.match(/<li><b>Battery alerts\.<\/b>[^<]*<\/li>/);
   assert.ok(li, "Battery alerts' help item");
-  assert.match(li[0], /The ring breathes .*slowly while charging and quickly at 6 % or less/);
+  assert.match(li[0], /The ring breathes .*slowly while charging,? and quickly at 6 % or less/);
   assert.match(li[0], /doesn't look like the blink of pairing or connecting/);
   assert.doesNotMatch(li[0], /blinks slowly/);
 });
 
 test("Home hold time is off and can't be ticked without Controller settings (audit F4)", () => {
-  assert.match(app, /if \(!sett\.checked\) hold\.checked = false;/);
-  assert.match(app, /\(x === hold && !sett\.checked\)/);
+  assert.match(app, /if \(!sets\.checked\) hold\.checked = false;/);
+  assert.match(app, /\(x === hold && !sets\.checked\)/);
   assert.match(html, /value="home_hold".*?Needs Controller settings\./s);
 });
 
@@ -54,11 +102,29 @@ test("presets say who tested them; Sticks keep it awake joins SteamOS only after
   const main = readFileSync(join(WEB, "main.js"), "utf8");
   const steam = main.match(/\{ name: "SteamOS",[^\n]*\}/)[0];
   assert.match(steam, /label: "SteamOS \/ Steam", state: "tested"/);
+  assert.match(steam, /on: \["bt_u2", "stick_precision", "settings", "home_hold", "idle_reconnect", "battery_alerts"\]/, "modkit-45: the Ultimate 2 mode, not SInput");
+  assert.doesNotMatch(steam, /bt_sinput|_jobs/);
   assert.doesNotMatch(steam, /idle_sticks/);
   assert.match(main, /\{ name: "macOS", state: "tested by the toolkit"/);
-  assert.match(html, /<b>SteamOS<\/b>, also Steam on Windows \(tested on a Steam Deck from this page, Dec 2026\)/);
+  assert.match(html, /<b>SteamOS<\/b>, also Steam on Windows \(tested on a Steam Deck from this page, Dec 2026\): 8BitDo Ultimate 2 over Bluetooth/);
   assert.match(html, /<b>macOS<\/b> \(tested by the toolkit's author, not here\)/);
   assert.match(html, /<b>Windows<\/b> \(expected; nobody has tried the Xbox mode on Windows yet\)/);
+});
+
+test("Finer and Unfiltered stick movement: ticking one unticks the other, as the core refuses both (1.4)", () => {
+  assert.match(html, /value="stick_precision" checked>.*?Finer stick movement/s);
+  assert.match(html, /value="stick_raw">.*?Unfiltered stick movement<small>[^<]*<\/small><em class="note">Instead of Finer stick movement\./s);
+  assert.match(app, /const STICKS = \["stick_precision", "stick_raw"\];/);
+  assert.match(app, /if \(x\.checked && STICKS\.includes\(x\.value\)\) tweakBoxes\(\)\.forEach\(\(o\) => \{ if \(o !== x && STICKS\.includes\(o\.value\)\) o\.checked = false; \}\);/);
+});
+
+test("presets use 1.4's Finer stick movement where Finer was, and say who tried it (modkit-36)", () => {
+  const main = readFileSync(join(WEB, "main.js"), "utf8");
+  const preset = (n) => main.match(new RegExp(`\\{ name: "${n}",[^\\n]*\\}`))[0];
+  assert.match(preset("SteamOS"), /"stick_precision"/);
+  assert.match(preset("macOS"), /"stick_precision"/);   // the toolkit's own choice, which has it since 1.4
+  for (const n of ["SteamOS", "Windows", "macOS", "Android"]) assert.doesNotMatch(preset(n), /stick_raw/);
+  assert.match(html, /Finer stick movement changed in 1\.4: its author tried the new one in the Xbox mode on a Mac, and it is in the SteamOS test above, with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck; nobody has tried it with SInput yet\./);
 });
 
 test("the footer leads owners to recovery, the FAQ, the changes and the issue forms", () => {
@@ -121,6 +187,33 @@ test("no preset and not the fresh page ticks the Xbox 360 cable mode; a name by 
   assert.match(html, /<input type="checkbox" class="tweak" value="cable_360">/, "off on a fresh page");
 });
 
+// ---- modkit-31 (Louis 2026-12-24): Charge only in the test version, untested on hardware ----
+test("Charge only: a switch off on a fresh page, in no preset, marked experimental, with help that says it's untested", () => {
+  const tweaks = section("tweaks-card");
+  assert.match(tweaks, /<label class="tw"><input type="checkbox" class="tweak" value="charge_only"><span class="sw"><\/span><span>Charge only when plugged in while off \(experimental\)<small>[^<]+<\/small><\/span><\/label>/);
+  const presets = readFileSync(join(WEB, "main.js"), "utf8").match(/const PRESETS = \[.*?\n\];/s)[0];
+  assert.doesNotMatch(presets, /charge_only/);
+  const li = html.match(/<li><b>Charge only when plugged in while off \(experimental\)\.<\/b>[^<]*<\/li>/);
+  assert.ok(li, "Charge only's help item");
+  assert.match(li[0], /only charges/);
+  assert.match(li[0], /Press Home/);
+  assert.match(li[0], /pair button/);
+  assert.match(li[0], /Steam Deck or its dock/);
+  assert.match(li[0], /tried on one controller/);
+  assert.match(li[0], /Home ring breathes while charging/);   // modkit-43: no connecting blink while only charging
+  assert.doesNotMatch(tweaks, /value="charge_only">.*Not tried on a controller yet/);
+  // modkit-44 (Louis 2026-12-30): every start with the cable in only charges until Home, whatever ran before
+  assert.match(li[0], /every start with the cable in only charges until you press Home/);
+  assert.doesNotMatch(li[0], /Plugging in a controller that is on changes nothing, and holding Home while plugging in starts it normally/);
+  assert.match(li[0], /goes back to only charging/);
+  assert.match(li[0], /red charging light/);
+  assert.match(li[0], /left a sleeping Steam Deck asleep/);
+});
+
+test("Charge only brings the Home ring's code, as it needs (requires_group ring)", () => {
+  assert.match(app, /const RING_CODE_USERS = \[[^\]]*"charge_only"[^\]]*\];/);
+});
+
 test("the Xbox 360 cable switch carries its warning, and Help says the same", async () => {
   const { CABLE_360_NOTE } = await import("../../web/options-model.js");
   assert.match(CABLE_360_NOTE, /Xbox 360 pad.*Tuning tab can't reach the controller by cable.*install again without this tweak/s);
@@ -136,4 +229,11 @@ test("the Settings card shows the cable note while the switch is ticked, and the
   const opts = readFileSync(join(WEB, "options.js"), "utf8");
   assert.match(opts, /tweakNotes\(s\)/);
   assert.match(opts, /note-\$\{/);
+});
+
+test("every element app.js reaches by id is in the page (1.4.1's #cname-preview was not: reading a controller with tweaks stopped halfway)", () => {
+  const ids = new Set([...app.matchAll(/\$\("([\w-]+)"\)/g)].map(([, id]) => id));
+  assert.ok(ids.size > 50, "app.js's ids found");
+  const never = ["update-version", "update-link"];   // the Mac app's update notice: our backend never reports an update
+  assert.deepEqual([...ids].filter((id) => !never.includes(id) && !html.includes(`id="${id}"`)), []);
 });

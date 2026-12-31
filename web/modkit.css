@@ -64,4 +64,8 @@ label.button{display:inline-block;font-weight:600;border-radius:9px;padding:7px 
 .live-face .live-btn i{width:28px;height:28px}
 .live-face>:nth-child(1){grid-area:1/2}.live-face>:nth-child(2){grid-area:2/1}.live-face>:nth-child(3){grid-area:2/3}.live-face>:nth-child(4){grid-area:3/2}
 .live-paddles{flex:1 1 100%;margin:0;font-size:11.5px}
-@media (prefers-reduced-motion:reduce){.live-btn i{transition:none}}
+@media (prefers-reduced-motion:reduce){.live-btn i{transition:none}.dock.run .st i{animation:none}.sw,.sw::after{transition:none}}
+
+/* the Ultimate 2 Wireless (experimental) or a refused device: u2w.js draws the Firmware tab, the 2C's cards stay hidden */
+#tab-firmware.other > :not(#hero):not(.u2w){display:none!important}
+#u2w-notice{max-width:520px}#u2w-notice p{font-size:13.5px}#u2w-notice label{display:flex;gap:8px;align-items:center;margin:12px 0;font-size:13.5px}

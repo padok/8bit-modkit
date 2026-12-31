@@ -19,6 +19,8 @@ struct Sim {
     sent: Vec<Vec<u8>>,
     /// what the bootloader answers to cmd 8: 0x301B the controller, 0x301C the dongle
     identity: u16,
+    /// unplugged: nothing goes out and nothing answers
+    gone: bool,
 }
 
 fn rnd(seed: &mut u64, n: usize) -> Vec<u8> {
@@ -51,7 +53,16 @@ fn controller_flash(bank_a: &[u8], seed: u64) -> Vec<u8> {
 
 impl Sim {
     fn new(flash: Vec<u8>, boot: bool) -> Self {
-        Sim { flash, boot, queue: VecDeque::new(), clock: 0.0, lost: vec![], sent: vec![], identity: 0x301B }
+        Sim {
+            flash,
+            boot,
+            queue: VecDeque::new(),
+            clock: 0.0,
+            lost: vec![],
+            sent: vec![],
+            identity: 0x301B,
+            gone: false,
+        }
     }
 
     fn reply(cmd: u8, addr: u32, len: u16, data: &[u8]) -> Vec<u8> {
@@ -72,6 +83,9 @@ fn u32le(b: &[u8]) -> u32 {
 impl Link for Sim {
     async fn send(&mut self, r: &[u8]) -> bool {
         assert_eq!(r.len(), 64);
+        if self.gone {
+            return false;
+        }
         self.sent.push(r.to_vec());
         if self.boot {
             let cmd = r[1];
@@ -462,5 +476,25 @@ fn dongle_idle_checks_and_a_lost_header() {
         assert!(sim.boot, "no restart: the bootloader stays, Restore works");
         assert!(sim.flash[lay.BASE as usize..lay.BASE as usize + 46].iter().all(|&b| b == 0xFF), "header blank");
         assert!(!boot_cmds(&sim).iter().any(|c| c.0 == 7));
+    });
+}
+
+#[test]
+fn unplugged_by_cable_says_so_once() {
+    // a 2C that stops answering by cable: the message is one sentence ending with "Nothing was written." once,
+    // not the read error twice joined (audit modkit-46: "…didn't answer at 0x6000.. Nothing was written.")
+    let (stock, fw) = common::synthetic();
+    let lay = &fw.cat.layout;
+    let mut sim = Sim::new(controller_flash(&stock, 1), false);
+    pollster::block_on(async {
+        let backup = ops::backup(&mut sim, lay, Mode::Cable, &mut |_, _, _| {}).await.unwrap();
+        sim.gone = true;
+        let want = keys(&["cable_360", "ring_normal", "ble_interval", "battery_table"]);
+        let e =
+            ops::plan_patch(&mut sim, &fw, &backup, &stock, &want, &BTreeMap::new(), Mode::Cable).await.unwrap_err().0;
+        assert!(!e.contains(".."), "{e}");
+        assert_eq!(e.matches("Nothing was written").count(), 1, "{e}");
+        let e = ops::read_firmware(&mut sim, &fw, Mode::Cable).await.unwrap_err().0;
+        assert!(!e.contains(".."), "{e}");
     });
 }

@@ -18,7 +18,11 @@ original firmware comes from the owner's own backup or 8BitDo's file they choose
 - **jgus**: the bootloader protocol, reversed from 8BitDo's updater.
 - **vomba/8bitdo-ultimate-2c-apple**: the update record's fields.
 - **Hand Held Legend's SInput and SDL**: the SInput protocol and its driver.
-- **Halhadus/ultimate2c-dongle, ClosetPie107/8bitdo-u2w-custom-firmware, Alan-Gomes/8bitdo-macos**: earlier work on
-  these devices.
+- **Ultimate 2 Wireless (experimental)**: [sibwase/8BitDo-Ultimate2-Patcher](https://github.com/sibwase/8BitDo-Ultimate2-Patcher)
+  (MIT, commit `a7c7124`), a fork of [ClosetPie107/8bitdo-u2w-custom-firmware](https://github.com/ClosetPie107/8bitdo-u2w-custom-firmware)
+  (MIT, `40e6433`): the Ultimate 2 pack's code (compiled from its sources with the tc32 tools, byte for byte its
+  builds), the flash layout, the image checks and the bootloader's commands; their MIT notices are in
+  [catalog/u2w-NOTICE.md](catalog/u2w-NOTICE.md). Afterlight0338's notes: the bootloader's boot checks and command 196.
+- **Halhadus/ultimate2c-dongle, Alan-Gomes/8bitdo-macos**: earlier work on these devices.
 
 The page's Help → Credits says the same, shorter.

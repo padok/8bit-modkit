@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // What the page's JS needs from a browser, in node: fetch of the .wasm, IndexedDB (in memory), localStorage, navigator.hid
 // (the simulator of web/dev/sim.js). Build web/pkg first: python tools/build_web.py
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, mkdtempSync, copyFileSync, cpSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -81,6 +82,21 @@ export async function loadBackend() {
   const backend = await import(pathToFileURL(join(WEB, "backend.js")).href);
   await backend.ready();
   return backend;
+}
+
+/** The page's backend with another build of the core: "pkg-sim" (tools/build_web.py --sim, the Ultimate 2 Wireless on
+ *  and the simulator's bootloader accepted), with that core: {backend, core}. The backend's files are copied next to that build, as build_site.py --u2w
+ *  puts web/pkg-u2w in place of web/pkg; web/pkg itself stays the normal build. */
+export async function loadBackendWith(pkg) {
+  const from = join(WEB, pkg);
+  if (!existsSync(join(from, "modkit_web_bg.wasm"))) throw new Error(`web/${pkg} is missing: run python tools/build_web.py --${pkg.slice(4)} first`);
+  const dir = mkdtempSync(join(tmpdir(), "modkit-web-"));
+  for (const f of ["backend.js", "hid.js", "store.js", "remind.js"]) copyFileSync(join(WEB, f), join(dir, f));
+  cpSync(from, join(dir, "pkg"), { recursive: true });
+  const backend = await import(pathToFileURL(join(dir, "backend.js")).href);
+  await backend.ready();
+  const core = await import(pathToFileURL(join(dir, "pkg", "modkit_web.js")).href);   // the same instance, initialised
+  return { backend, core };
 }
 
 /** Run a job as the page does; resolves with {end, logs, writing} (writing: every on/off the page was told). */

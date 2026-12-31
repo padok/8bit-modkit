@@ -111,6 +111,28 @@ fn builds_and_identify_match_the_toolkit() {
         (st.known, st.older, st.recipes.clone()),
         (want["known"].as_bool().unwrap(), want["older"].as_bool().unwrap(), strs(&want["recipes"]))
     );
+    // Finer stick movement as 1.3.1 and 0.1.0-0.1.2 installed it: stock's filter with threshold 14, known, older
+    let o = &g["older_sticks"];
+    let keys = strs(&o["keys"]);
+    let mut img = fw.build(&stock, &keys, &BTreeMap::new()).unwrap();
+    let (a, n) = (o["stock_at"][0].as_u64().unwrap() as usize - 0x6000, o["stock_at"][1].as_u64().unwrap() as usize);
+    img[a..a + n].copy_from_slice(&stock[a..a + n]);
+    for b in o["byte_at"].as_array().unwrap() {
+        img[b[0].as_u64().unwrap() as usize - 0x6000] = b[1].as_u64().unwrap() as u8;
+    }
+    assert_eq!(sha256_hex(&img), o["sha256"].as_str().unwrap());
+    let st = fw.identify(&img);
+    let want = &o["identify"];
+    assert_eq!(
+        (st.known, st.older, st.outdated, st.recipes.clone()),
+        (
+            want["known"].as_bool().unwrap(),
+            want["older"].as_bool().unwrap(),
+            want["outdated"].as_bool().unwrap(),
+            strs(&want["recipes"])
+        ),
+        "Finer stick movement as 1.3.1 installed it"
+    );
     // the Home ring's code as earlier releases installed it (upstream 1.3.1's, the blinking battery alerts that
     // 8bit-modkit 0.1.0 shipped): one of the ring edit's accepted forms, still known, older
     let older = g["older_ring"].as_array().expect("older_ring: a list of cases");

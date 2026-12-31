@@ -40,20 +40,18 @@ def page():
             "<div><b>8bit-modkit</b><small id=\"version\"></small></div>", name="brand")
     t = sub(t, '<span class="only">8BitDo Ultimate 2C Wireless · firmware 1.09 only</span>',
             '<span class="only">Unofficial · for the 8BitDo Ultimate 2C Wireless, firmware 1.09</span>', name="only")
-    # the toolkit's newer wording (sinput f56e6f0, Louis 2026-12-17): the battery alerts breathe. Drop this when
-    # web/upstream/ is copied again from a toolkit page that has it (sub() then stops with "found 0").
-    t = sub(t, "<li><b>Battery alerts.</b> The ring blinks slowly while charging and quickly at 6 % or less,",
-            "<li><b>Battery alerts.</b> The ring breathes (dims and brightens, never fully off) slowly while charging and quickly at 6 % or less, so it doesn't look like the blink of pairing or connecting,",
-            name="battery alerts breathe")
     # no WebHID: say so first
     t = sub(t, '<main><div class="wrap">', '<main><div class="wrap">\n  <section class="danger-zone hot hint" id="nohid" hidden><div><h2>This browser can\'t reach USB devices</h2><p>8bit-modkit needs WebHID, which Chrome, Edge, Opera and other Chromium browsers have on Windows, macOS, Linux, ChromeOS and Android. Firefox and Safari don\'t.</p></div></section>', name="nohid")
     t = sub(t, '<button id="refresh" class="sec small">Read Again</button>',
             '<span class="hbtns"><button id="connect" class="small">Connect…</button><button id="refresh" class="sec small">Read Again</button></span>', name="connect")
+    # ours (Louis 2026-12-17): how the breathing looks, and why it differs from the pairing blink; upstream 1.4 says less
+    t = sub(t, "The ring breathes slowly while charging, and quickly at 6 % or less, when about 2 hours are left.",
+            "The ring breathes (dims and brightens, never fully off) slowly while charging, and quickly at 6 % or less, when about 2 hours are left, so it doesn't look like the blink of pairing or connecting.", name="battery alerts breathe")
     # backups live in the browser
-    t = sub(t, "Saves a full copy of the dongle's memory on this Mac, so you can always go back to it.",
-            "Saves a full copy of the dongle's memory in this browser, so you can always go back to it. Download a copy to keep it safe.", name="dongle backup")
-    t = sub(t, "Saves a full copy of the controller's memory on this Mac, so you can always go back to it.",
-            "Saves a full copy of the controller's memory in this browser, so you can always go back to it. Download a copy to keep it safe.", name="backup")
+    t = sub(t, "Saves a full copy of the dongle's memory on this Mac so you can restore it later.",
+            "Saves a full copy of the dongle's memory in this browser so you can restore it later. Download a copy to keep it safe.", name="dongle backup")
+    t = sub(t, "Saves a full copy of the controller's memory on this Mac so you can restore it later.",
+            "Saves a full copy of the controller's memory in this browser so you can restore it later. Download a copy to keep it safe.", name="backup")
     t = sub(t, '<div class="btns"><button id="backup" class="job">Back Up</button><span class="hint" id="last-backup"></span></div>',
             '<div class="btns"><button id="backup" class="job">Back Up</button><button id="backups-open" class="sec">Your Backups…</button><span class="hint" id="last-backup"></span></div>', name="backups button")
     # the stock firmware: a backup, or 8BitDo's file the person chose
@@ -69,6 +67,11 @@ def page():
         t, found = re.subn(r'<input type="text" class="' + cls + r'" [^>]*>', "", t)
         if found != n:
             sys.exit(f"{cls}: expected {n} name boxes, found {found}")
+    # upstream 1.4 has its own one-name field; ours is in Settings (main.js): theirs goes, an empty hidden input and
+    # its preview (hidden) stay for app.js, which writes to both after each read of a controller with tweaks
+    t, found = re.subn(r'<label class="tw cname">.*?</label>', '<input type="hidden" id="cname" value=""><span id="cname-preview" hidden></span>', t, count=1, flags=re.S)
+    if found != 1:
+        sys.exit("cname field not found")
     t = cards(t)
     # ours (Louis 2026-12-17): with the Xbox 360 cable mode the cable is an XUSB pad, not HID, so the Tuning tab can't
     # reach the controller by cable. Off on a fresh page, and a note under the switch while it's ticked (options.js)
@@ -77,23 +80,53 @@ def page():
                        lambda m: m.group(1) + '\n        <p class="tweak-note" id="note-cable_360" role="note" hidden>' + cable_360_note() + "</p>", t, count=1, flags=re.S)
     if found != 1:
         sys.exit("cable_360 switch not found")
-    t = sub(t, "Windows may keep showing the old name until the controller is removed in Device Manager.</li>",
-            "Windows may keep showing the old name until the controller is removed in Device Manager. " + cable_360_note() + " No preset turns it on.</li>", name="360 help")
-    # SInput is offered here
-    t = sub(t, '<label class="tw" id="sinput-tw" hidden>', '<label class="tw" id="sinput-tw">', name="sinput")
+    t = sub(t, "Windows may show the old name until you remove the controller in Device Manager.</li>",
+            "Windows may show the old name until you remove the controller in Device Manager. " + cable_360_note() + " No preset turns it on.</li>", name="360 help")
+    # SInput is offered here; before it, ours (modkit-35): the Xbox mode as an Elite Series 2, named as on the Ultimate 2 Wireless
+    t = sub(t, '<label class="tw" id="sinput-tw" hidden>', ELITE_ROW + '\n        <label class="tw" id="sinput-tw">', name="sinput")
+    # ours (modkit-42): right after SInput, the 2C as an 8BitDo Ultimate 2 Wireless, off, in no preset
+    t, found = re.subn(r'(<label class="tw" id="sinput-tw">.*?</label>)', lambda m: m.group(1) + "\n        " + U2_ROW + JOBS_ROWS, t, count=1, flags=re.S)
+    if found != 1:
+        sys.exit("SInput row not found")
+    # ours (one feature list, Louis 2026-12-25): named for what it gives, as on the Ultimate 2 Wireless; the help names SInput
+    t = sub(t, '<span>SInput gamepad over Bluetooth (experimental)<small>', '<span>Steam over Bluetooth (experimental)<small>', name="sinput title")
     # ours (audit F1): the page always offers SInput, so the toolkit's "installed by name from the command line" is wrong here
     t = sub(t, "Steam's SInput driver reads the controller over Bluetooth, with rumble. Installed by name from the command line; shown here when installed, so an install from this page keeps it.",
             "Steam's SInput driver reads the controller over Bluetooth, with rumble and the four paddles (R4 P1, star P2, L4 P3, square P4). "
-            "Star and square are only paddles there: they don't start, stop or fire turbo and don't change mappings; Xbox mode keeps its turbo settings. "
-            "Needs Steam (or another SDL 3 program): without it, Windows sees a generic gamepad that Xbox-only games don't see.", name="sinput help")
-    t = sub(t, "so Home can work as a modifier, as Steam + right stick for the mouse on a Steam Deck. Chosen here and installed with the firmware, so it works in every mode.",
-            "so Home can work as a modifier, as Steam + right stick for the mouse on a Steam Deck. Chosen in Settings and installed with the firmware, so it works in every mode. "
-            "Needs Controller settings. The controller still turns off after about 10 seconds of Home, whatever is chosen.", name="hold help")
+            "Needs Steam (or another SDL 3 program): without it, Windows sees a generic gamepad that Xbox-only games don't see. "
+            "Steam doesn't tell two of them apart, so their layouts can swap, and after a reconnect Steam sometimes uses a generic mapping; "
+            "8BitDo Ultimate 2 over Bluetooth has neither problem. "
+            "Star and square keep turbo and mappings instead of being paddles with Star and square as paddles, in Settings.", name="sinput help")
+    # ours (modkit-45): each Bluetooth mode's note says what ticking it does (MODES in app.js: one at a time)
+    t = sub(t, '<em class="note">Instead of Xbox Series X|S controller over Bluetooth.</em>',
+            '<em class="note">Instead of Xbox Series X|S controller over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.</em>', name="sinput note")
+    t = sub(t, "<span>Xbox Series X|S controller over Bluetooth<small>macOS and its games recognise the controller over Bluetooth.</small>",
+            "<span>Xbox Series X|S controller over Bluetooth<small>macOS and its games recognise the controller over Bluetooth.</small>"
+            '<em class="note">Instead of Steam over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.</em>', name="xbox note")
+    # ours (audit modkit-46): the two stick filters replace each other as the Bluetooth modes do (STICKS in app.js, the
+    # catalog's group "sticks"), so they say it the same way, in the note
+    t = sub(t, "<span>Finer stick movement<small>Slow stick movements are smooth instead of advancing in small jumps.</small>",
+            "<span>Finer stick movement<small>Slow stick movements are smooth instead of advancing in small jumps.</small>"
+            '<em class="note">Instead of Unfiltered stick movement.</em>', name="finer note")
+    t = sub(t, "<small>Sends every stick reading as it is, like firmware 1.06. Turns off Finer stick movement.</small>",
+            '<small>Sends every stick reading as it is, like firmware 1.06.</small><em class="note">Instead of Finer stick movement.</em>', name="raw note")
+    t = sub(t, "for example with the right stick to move the mouse in Steam. It needs the Controller settings tweak.</li>",
+            "for example with the right stick to move the mouse in Steam. Chosen in Settings and installed with the firmware, so it works in every mode. "
+            "It needs the Controller settings tweak. The controller still turns off after about 10 seconds of Home, whatever is chosen.</li>", name="hold help")
+    # ours (Louis 2026-12-24, modkit-31): Charge only, experimental in the toolkit and not on its page, is a switch here,
+    # off and in no preset until it has been tried on a controller. Its help follows the toolkit's docs/tweaks.md
+    multi = '<label class="tw"><input type="checkbox" class="tweak" value="multi_host">'
+    t, found = re.subn("(" + re.escape(multi) + r".*?</label>)", lambda m: m.group(1) + "\n        " + CHARGE_ROW, t, count=1, flags=re.S)
+    if found != 1:
+        sys.exit("multi_host switch not found")
+    t, found = re.subn(r"(    <li><b>Several Bluetooth devices\.</b>[^\n]*</li>\n)", lambda m: m.group(1) + CHARGE_HELP + PADDLES_HELP, t, count=1)
+    if found != 1:
+        sys.exit("Several Bluetooth devices' help not found")
     # OS-neutral wording
     for old, new in [
         ("macOS and its games recognise the controller over Bluetooth.", "Windows, macOS, Android and their games recognise the controller over Bluetooth."),
-        ("macOS recognises the controller when it's connected by cable.", "Windows, macOS and SteamOS recognise the controller when it's connected by cable."),
-        ("The dongle presents itself to the Mac as a wired Xbox 360 controller, which macOS and its games recognise.", "The dongle presents itself as a wired Xbox 360 controller, which most systems and games recognise."),
+        ("macOS recognises the controller when connected by cable.", "Windows, macOS and SteamOS recognise the controller when connected by cable."),
+        ("The dongle identifies itself as a wired Xbox 360 controller, which macOS and its games recognise.", "The dongle identifies itself as a wired Xbox 360 controller, which most systems and games recognise."),
     ]:
         t = sub(t, old, new, name=old[:20])
     t = re.sub(r'<p class="upd" id="update" hidden>.*?</p>', '<p class="upd" id="update" hidden></p>', t, flags=re.S)
@@ -125,6 +158,44 @@ def page():
     t = sub(t, "</main>", "</main>\n" + FOOTER + '\n<div class="reminders" id="reminders" aria-live="polite"></div>', name="footer")
     (WEB / "index.html").write_text(t, encoding="utf-8", newline="")
 
+
+ELITE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_elite"><span class="sw"></span><span>Xbox Elite Series 2 over Bluetooth (experimental)'
+             "<small>With the Xbox mode: the controller is an Xbox Elite Series 2, and the paddles are separate buttons in Steam "
+             "(R4 P1, star P2, L4 P3, square P4; or star and square keep turbo and mappings: Star and square as paddles, in Settings). "
+             "Pair again after changing it. Not tried on a controller yet.</small>"
+             '<em class="note">Needs Xbox Series X|S controller over Bluetooth.</em></span></label>')
+
+U2_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_u2"><span class="sw"></span><span>8BitDo Ultimate 2 over Bluetooth'
+          "<small>For Steam and other SDL programs: Steam shows an 8BitDo Ultimate 2 and keeps each controller's own layout, so two of them "
+          "don't swap places. Rumble and the four paddles (R4 P1, star P2, L4 P3, square P4; or star and square keep turbo and mappings: "
+          "Star and square as paddles, in Settings); the gyro Steam shows does nothing, as this controller has none. "
+          "Pair it again after changing it. Pairing it again gives it a new id in Steam, so choose its layout again. "
+          "For other games, the Xbox mode. Unofficial: not made or approved by 8BitDo. Tried on a Steam Deck with two controllers.</small>"
+          '<em class="note">Instead of Xbox Series X|S controller over Bluetooth or Steam over Bluetooth.</em></span></label>')
+
+# ours (modkit-45): the switches Star and square as paddles sets (options.js), hidden as Rumble's two
+JOBS_ROWS = "".join(
+    f'\n        <label class="tw" hidden><input type="checkbox" class="tweak" value="{key}"><span class="sw"></span><span>Star and square keep turbo and mappings ({mode}, experimental)'
+    "<small>Chosen in Settings: Star and square as paddles, Off.</small></span></label>"
+    for key, mode in (("bt_sinput_jobs", "SInput"), ("bt_u2_jobs", "Ultimate 2"), ("bt_elite_jobs", "Elite Series 2")))
+
+PADDLES_HELP = ("    <li><b>Star and square as paddles.</b> In Settings, with Steam over Bluetooth, 8BitDo Ultimate 2 over Bluetooth or the Elite Series 2. "
+                "On (the default): over Bluetooth star and square are the paddles P2 and P4, so Steam has four paddles; they don't set turbo "
+                "or map buttons there, and turbo or mappings set by cable don't act over Bluetooth. By cable and over the dongle they work as before. "
+                "Off: star + a button sets turbo and square + L4 or R4 + buttons maps that paddle, over Bluetooth too, as 8BitDo's firmware does; "
+                "Steam then has two paddles, R4 P1 and L4 P3, and a mapped one sends its mapping instead. To clear a mapping, hold square + that paddle without another button. "
+                "Off has been tried with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck; in the other two modes only in an emulator so far.</li>\n")
+CHARGE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="charge_only"><span class="sw"></span><span>Charge only when plugged in while off (experimental)'
+              "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. Tried on one controller so far.</small></span></label>")
+
+CHARGE_HELP = ("    <li><b>Charge only when plugged in while off (experimental).</b> A switched-off controller turns itself on when a cable or charger is plugged in, "
+               "and in the Bluetooth position it then calls the last device it was paired with, which can wake a sleeping Steam Deck or computer. "
+               "With this tweak every start with the cable in only charges until you press Home: no Bluetooth at all and no vibration, while the red charging light works as before; the Home ring breathes while charging with Battery alerts and stays dark without them or when full. A cable to a computer still gives the wired controller. "
+               "Press Home briefly (let go first if you were holding it) to start it normally with Bluetooth; unplug it and it turns off again. "
+               "Plugged in while you play, nothing changes; when it would have turned off on the battery (the device went to sleep, Home held, or the idle time ran out) it goes back to only charging instead of calling the device again. "
+               "Holding the pair button while it only charges starts it with Bluetooth, ready to pair. The 2.4 GHz position is unchanged. "
+               "Plugged into a Steam Deck or its dock, the cable itself can still wake it. "
+               "It has been tried on one controller so far: plugged into a separate charger it left a sleeping Steam Deck asleep. It's off, and no preset turns it on.</li>\n")
 
 NAME_FIELD = '''<div class="gname" id="gname-box">
         <label for="gname">Controller name</label>
@@ -182,20 +253,20 @@ def tuning(t):
         ('aria-controls="tab-settings">Settings</button>', 'aria-controls="tab-settings">Tuning</button>'),
         ('<button type="button" data-help="settings">Settings</button>', '<button type="button" data-help="settings">Tuning</button>'),
         ('<h4 id="help-settings">Settings</h4>', '<h4 id="help-settings">Tuning</h4>'),
-        ("The Home ring is set in the Settings tab.", "The Home ring is set in the Tuning tab."),
-        ("Lets you change the sticks, triggers, vibration, power and button mapping in the Settings tab.",
-         "Lets you change the sticks, triggers, vibration, power and button mapping in the Tuning tab, by cable, without reinstalling."),
+        ("The Home ring is in the Settings tab.", "The Home ring is in the Tuning tab."),
+        ("Lets you change the sticks, triggers, vibration, power and buttons in the Settings tab.",
+         "Lets you change the sticks, triggers, vibration, power and buttons in the Tuning tab, by cable, without reinstalling."),
         ("use Home Ring in the Settings tab.", "use Home Ring in the Tuning tab."),
-        ("Adds what the Settings tab changes:", "Adds what the Tuning tab changes:"),
+        ("Adds the options in the Settings tab.", "Adds the options in the Tuning tab."),
         ("and you change it in the Settings tab.", "and you change it in the Tuning tab."),
         ('<h4 id="help-restore">3. Restore</h4>', '<h4 id="help-restore">5. Restore</h4>'),
         ("<h4>Check First</h4>", HELP_CARDS + "<h4>Check First</h4>"),
-        ("You can also give it your own name over Bluetooth, up to 27 characters, in the box under the switch; if you leave it empty, it keeps the name it has.",
+        ("You can give it a name of up to 27 characters, or leave the box empty to keep the current one.",
          "Its name over Bluetooth is the controller name from Settings, with the ending “(X/S)”; left empty, 8BitDo's name with that ending."),
-        ("To tell them apart, type a name in the box under the switch, up to 38 characters, such as “8BitDo Ultimate 2C (Wired)”. If you leave it empty, the controller keeps the name it has.",
-         "To tell them apart, give it a controller name in Settings: by cable it gets the ending “(XUSB)”. Left empty, it keeps 8BitDo's name."),
-        ("You can also give it its own name in X-input, in the box under the switch, up to 38 characters, such as “8BitDo Ultimate 2C (Xbox 360)”, instead of",
-         "It takes the controller name from Settings, with the ending “(2.4G)”, instead of"),
+        ("It has the same name as the dongle, so you may want to give it another, such as “8BitDo Ultimate 2C (Wired)”, of up to 38 characters. If you leave the box empty, it keeps the current name.",
+         "It has the same name as the dongle: to tell them apart, give it a controller name in Settings, and by cable it gets the ending “(XUSB)”. Left empty, it keeps 8BitDo's name."),
+        ("You can give it a name of up to 38 characters, such as “8BitDo Ultimate 2C (Xbox 360)”, to tell it apart from the controller by cable. If you leave the box empty, it keeps the current name.",
+         "It takes the controller name from Settings, with the ending “(2.4G)”, which tells it apart from the controller by cable. Left empty, it keeps 8BitDo's name."),
         ("In rare cases it could make the controller stop responding. This hasn't been observed.",
          "In rare cases it could make the controller stop responding. This hasn't been observed. In Settings it's one choice: Off, On, or On, long effects too."),
         ("It needs the Rumble tweak.", "It's the third choice of Rumble over Bluetooth in Settings."),
@@ -229,11 +300,12 @@ HELP_PRESETS = '''    <section data-hsec="presets" hidden>
   <h4>Presets</h4>
   <p>A preset only ticks tweaks: check them and change anything before installing. <b>Tested</b> means someone installed exactly this and used it on that system. <b>Expected</b> means each tweak is known to work there, but this combination hasn't been tried yet.</p>
   <ul>
-    <li><b>SteamOS</b>, also Steam on Windows (tested on a Steam Deck from this page, Dec 2026): SInput over Bluetooth, for Steam's own SInput driver with rumble, gyro and the four paddles; finer sticks; Home held 6 s to turn off; faster reconnect; battery alerts.</li>
+    <li><b>SteamOS</b>, also Steam on Windows (tested on a Steam Deck from this page, Dec 2026): 8BitDo Ultimate 2 over Bluetooth, so Steam keeps each controller's own layout, with rumble and the four paddles; finer sticks; Home held 6 s to turn off; faster reconnect; battery alerts. Steam on Windows is expected to work the same way, but nobody has tried it yet. With SInput installed, the page keeps it until you choose this preset or another mode; after the change, pair the controller again.</li>
     <li><b>Windows</b> (expected; nobody has tried the Xbox mode on Windows yet): Xbox Series X|S over Bluetooth with rumble, battery alerts, the fixes. For games without Steam; with Steam, use the SteamOS preset.</li>
     <li><b>macOS</b> (tested by the toolkit's author, not here): the toolkit's own choice, with dimmer LEDs and processor rest.</li>
     <li><b>Android</b> (expected; its parts were tried by the toolkit's author on an Android TV, the set as a whole not): Xbox over Bluetooth with rumble and long rumble, battery alerts, the fixes. For a TV without Xbox support, the dongle's D-input mode is the other way.</li>
   </ul>
+  <p>Finer stick movement changed in 1.4: its author tried the new one in the Xbox mode on a Mac, and it is in the SteamOS test above, with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck; nobody has tried it with SInput yet.</p>
   <p>SInput needs Steam or another SDL 3 program. SDL's connection fixes for SInput over Bluetooth are in SDL after release 3.4.0 (commit <code>ddfe1bed</code>); until Steam ships them, a reconnect may need Steam to restart.</p>
     </section>
 '''
@@ -260,6 +332,20 @@ FOOTER = '''<p class="legal">Unofficial. Not affiliated with or endorsed by 8Bit
 def app_js():
     t = (UP / "app.js").read_text(encoding="utf-8")
     t = sub(t, 'const token = new URLSearchParams(location.search).get("token") || "";\n', "", name="token")
+    # ours (modkit-42): the Ultimate 2 mode is a third Bluetooth mode, named and unnamed as SInput, one mode at a time
+    t = sub(t, 'const ENDINGS = { bt_xbox: " (X/S)", bt_sinput: " (SInput)", ', 'const ENDINGS = { bt_xbox: " (X/S)", bt_sinput: " (SInput)", bt_u2: " (U2)", ', name="u2 ending")
+    t = sub(t, '...(on.includes("bt_sinput") ? { bt_sinput: "" } : {}), ', '...(on.includes("bt_sinput") ? { bt_sinput: "" } : {}), ...(on.includes("bt_u2") ? { bt_u2: "" } : {}), ', name="u2 unnamed")
+    t = sub(t, '// the two Bluetooth modes are one group: ticking one unticks the other (before the page\'s own handlers see the change)\n'
+               'document.addEventListener("change", (e) => {\n'
+               '  const other = { bt_xbox: "bt_sinput", bt_sinput: "bt_xbox" }[e.target.classList.contains("tweak") && e.target.value];\n'
+               '  const box = other && e.target.checked && tweakBoxes().find((x) => x.value === other);\n'
+               '  if (box) box.checked = false;\n',
+            '// the Bluetooth modes are one group: ticking one unticks the others (before the page\'s own handlers see the change)\n'
+            'const MODES = ["bt_xbox", "bt_sinput", "bt_u2"];\n'
+            'document.addEventListener("change", (e) => {\n'
+            '  const x = e.target.classList.contains("tweak") && e.target.value;\n'
+            '  if (MODES.includes(x) && e.target.checked) tweakBoxes().forEach((o) => { if (o !== e.target && MODES.includes(o.value)) o.checked = false; });\n',
+            name="modes group")
     t = re.sub(r"const api = async \(method, path, body\) => \{.*?\n\};\n", "const api = (method, path, body) => window.modkit.api(method, path, body);   // answered in this browser: backend.js\n", t, count=1, flags=re.S)
     old_job = re.search(r"  try \{\n    await api\(\"POST\", path, body\);\n.*?  \} catch \(e\) \{ line\(e.message, true\); end = \{ type: \"error\", message: started \? LOST : e.message \}; \}\n", t, flags=re.S)
     if not old_job:
@@ -274,20 +360,31 @@ def app_js():
   } catch (e) { line(e.message, true); end = { type: "error", message: started ? LOST : e.message }; }
 ''')
     t = sub(t, '  $("sinput-tw").hidden = !fw.recipes.includes("bt_sinput");   // experimental: not offered, but kept when installed\n', "", name="sinput hide")
-    # ours (audit F4): Home hold time needs Controller settings, as Rumble needs the Xbox mode; the core refuses it otherwise
-    t = sub(t, '  if (!rumble.checked) long.checked = false;\n',
-            '  if (!rumble.checked) long.checked = false;\n'
-            '  const sett = tweakBoxes().find((x) => x.value === "settings"), hold = tweakBoxes().find((x) => x.value === "home_hold");\n'
-            '  if (!sett.checked) hold.checked = false;\n', name="hold needs settings")
-    t = sub(t, '(x === long && !rumble.checked);', '(x === long && !rumble.checked) || (x === hold && !sett.checked);', name="hold off")
+    # ours (modkit-35): the Elite is the Xbox mode with separate paddles (bt_elite needs bt_xbox), so it goes with it as Rumble does
+    t = sub(t, "  if (!xbox.checked) rumble.checked = false;\n",
+            '  const elite = tweakBoxes().find((x) => x.value === "bt_elite");\n  if (!xbox.checked) rumble.checked = elite.checked = false;\n', name="elite off")
+    t = sub(t, "(x === rumble && !xbox.checked)", "((x === rumble || x === elite) && !xbox.checked)", name="elite needs xbox")
+    # ours (modkit-45): Star and square as paddles Off is the ticked mode's _jobs switch; it moves with the mode, and goes
+    # when no mode with paddles is ticked (the core refuses a _jobs without its mode)
+    t = sub(t, "  if (!xbox.checked) rumble.checked = elite.checked = false;\n",
+            "  if (!xbox.checked) rumble.checked = elite.checked = false;\n"
+            '  const jobs = tweakBoxes().filter((x) => x.value.endsWith("_jobs")), jobsOff = jobs.some((x) => x.checked);\n'
+            "  jobs.forEach((x) => (x.checked = jobsOff && tweakBoxes().some((m) => m.checked && m.value === x.value.slice(0, -5))));\n", name="jobs follow")
+    # Home hold time needs Controller settings: upstream has it since 1.4.0 (our audit F4, arithon's #30)
+    # ours (modkit-31): Charge only needs the Home ring's code (requires_group ring), as the toolkit's recipe says
+    t = sub(t, '"cpu_rest", "home_hold"];', '"cpu_rest", "home_hold", "charge_only"];', name="charge ring code")
     t = sub(t, '"or quit the app until this finishes.`', '"or close this page until this finishes.`', name="quit") if '"or quit the app until this finishes.`' in t else t.replace("or quit the app until this finishes.", "or close this page until this finishes.")
     t = t.replace("taken from one of your backups or, if none has it, downloaded from 8BitDo.", "taken from one of your backups or from 8BitDo's file you chose.")
     t = t.replace("`Saved ${r.summary}, as “${r.name}” in the app's folder.`", "`Saved ${r.summary}, as “${r.name}” in your downloads.`")
     t = sub(t, "render(); refresh();\n", "window.modkitStart = () => { render(); refresh(); };\n", name="start")
+    # ours: a device the page doesn't treat as the 2C or its dongle (u2w.js): the Ultimate 2 Wireless in a build with it,
+    # or a device the core refuses; the 2C's cards are hidden then and nothing of the 2C's runs for it
+    t = sub(t, "function render() {\n", "function render() {\n  if (window.modkitOther && window.modkitOther({ st, fw, busy, reading, tab })) return;\n", name="other device")
     # ours (modkit-13): the Settings card (options.js) and the review follow every render
     t = sub(t, "  settingsRender();\n", "  settingsRender();\n  window.modkitOptions({ fw, busy: off, dongle: dongleOnly });\n", name="options render")
     # one name for every mode (ours, main.js): sent with each install; the field shows the name the firmware holds
-    t = sub(t, "names: names(), base,", "names: names(), name: window.modkitName(), base,", count=2, name="name controller")
+    # upstream 1.4 has its own one name (#cname, nameBody); ours is chosen in Settings (main.js), so its field goes (below)
+    t = sub(t, "...nameBody(names()), base,", "names: names(), name: window.modkitName(), base,", count=2, name="name controller")
     t = sub(t, "names: dongleNames(),", "names: dongleNames(), name: window.modkitName(),", count=2, name="name dongle")
     t = sub(t, "  nameBoxes().forEach(showHeld);\n", "  nameBoxes().forEach(showHeld);\n  window.modkitNameHeld(fw);\n", name="name held")
     t = sub(t, "    dongleNameBoxes().forEach(showHeld);", "    dongleNameBoxes().forEach(showHeld); window.modkitNameHeld(fw);", name="dongle name held")
@@ -345,14 +442,14 @@ def settings_js():
     t = sub(t, '  place($("live-left"), e.lx, e.ly); place($("live-right"), e.rx, e.ry);\n',
             '  place($("live-left"), e.lx, e.ly); place($("live-right"), e.rx, e.ry);\n  window.modkitLive(e);\n', name="live buttons")
     t = sub(t, '  if (b) b.postMessage({ op: "stop" });\n}', '  if (b) b.postMessage({ op: "stop" });\n  window.modkitLive(null);\n}', name="live off")
-    t = sub(t, "Move a stick or press a trigger to see it here.", "Move a stick or press a button to see it here.", name="live note")
+    t = sub(t, "Move a stick or trigger to see it here.", "Move a stick or press a button to see it here.", name="live note")
     # the toolkit's note is for its Mac app ("${SYSTEM}" read "This browser" mid-sentence, and the Xbox 360 tweak is the
     # one that hides the controller from this page); browsers show a gamepad only after it has been used (re-test 2026-12-17)
-    t = sub(t, "If nothing moves, ${SYSTEM} isn't seeing the controller by cable as a game controller, which is what the Xbox 360 tweak is for.",
+    t = sub(t, "If nothing moves, ${SYSTEM} doesn't recognise the controller by cable. The Xbox 360 tweak fixes that.",
             "If nothing moves, press a button once: browsers show a controller only after it has been used.", name="live note why")
     # SInput sends L4 and R4 as paddles, and L4 + R4 leaves the ring alone there (F3, Louis 2026-12-16)
-    t = sub(t, "Over Bluetooth, games don't see them unless you map them. Pressing L4 and R4 together changes the Home ring's brightness, and games also receive the buttons you mapped to them.",
-            "In Xbox mode over Bluetooth, games don't see them unless you map them; SInput mode also sends them as paddles. Pressing L4 and R4 together changes the Home ring's brightness, except in SInput mode, and games also receive the buttons you mapped to them.",
+    t = sub(t, "Over Bluetooth, games only see them if you map them. Pressing both together changes the Home ring's brightness, and games still receive the buttons you mapped.",
+            "In Xbox mode over Bluetooth, games only see them if you map them; SInput mode also sends them as paddles. Pressing both together changes the Home ring's brightness, except in SInput mode, and games still receive the buttons you mapped.",
             name="l4 r4 text")
     # main.js loads this script after the page has loaded (the Rust core comes first), so DOMContentLoaded has already
     # fired and its listeners never ran: Save, Reset and the Home ring buttons did nothing (re-test 2026-12-17)
@@ -376,9 +473,9 @@ def diagnostics_js():
     t = sub(t, 'const SYSTEM = navigator.platform.startsWith("Linux") ? "Linux" : "macOS";', 'const SYSTEM = "This browser";', name="system")
     t = sub(t, 'const bridge = () => nativeBridge() || (navigator.platform.startsWith("Linux") ? linuxBridge : null);',
             "const bridge = () => window.gamepadBridge;   // the Gamepad API, in gamepad.js", name="bridge")
-    t = sub(t, 'none: "No controller found. Connect the controller by Bluetooth or cable to test it.",',
+    t = sub(t, 'none: "No controller found. Connect it by Bluetooth or cable to test it.",',
             'none: "No controller found. Connect the controller by Bluetooth, cable or 2.4 GHz, then press a button: browsers show a gamepad only once it has been used.",', name="none")
-    t = sub(t, "background: `The controller test is paused, because ${SYSTEM} only sends controller input to the app in front.`,",
+    t = sub(t, "background: `The controller test is paused because ${SYSTEM} only sends its input to the app in front.`,",
             'background: "The controller test is paused, because browsers only send controller input to the tab in front.",', name="background")
     (WEB / "diagnostics.js").write_text(t, encoding="utf-8", newline="")
 

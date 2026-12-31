@@ -5,26 +5,75 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-Catalog from padok/8bitdo-ultimate-2c-toolkit, branch modkit, at a963ed0 (arithon v1.3.1 and arithon's main up to 41ab882,
-with our four open pull requests on top).
+## [0.1.4] - 2026-12-31
+
+There is no 0.1.3: its test versions went into this one. Catalog from padok/8bitdo-ultimate-2c-toolkit, branch
+`modkit` at a1de23e: arithon's release 1.4.1 with our open work on top.
 
 ### Added
 
-- The catalog's source is our toolkit fork's `modkit` branch: arithon's latest release with our open pull requests
-  on top (`tools/rebuild_modkit_branch.sh` rebuilds it). `tools/upstream.json` pins the commit and the release it sits
-  on; `tools/fork_sync.py` reads and moves the pin. The Fork sync workflow (daily and by hand) re-exports the catalog
-  and goldens when the branch moves, runs the whole check and opens a pull request (a draft with the log when the check
-  fails); it never merges. A new arithon release opens an issue. See docs/fork-sync.md.
-- `tools/upstream_watch.py` reports a new arithon release and `--release-check` lists only those; `--mark` records
-  the release too and never moves the catalog's pin.
+- **8BitDo Ultimate 2 over Bluetooth**, now the SteamOS / Steam preset's mode instead of SInput: over Bluetooth the 2C
+  is an 8BitDo Ultimate 2 Wireless (2dc8:6012) for Steam's 8BitDo driver, with rumble (Vibration strength) and the four
+  paddles (R4 P1, star P2, L4 P3, square P4). Steam knows it by its Bluetooth address, so each controller keeps its own
+  layout. Pairing again gives a new address, so the layout is chosen again. Steam shows a gyro that does nothing (the
+  2C has none). Unofficial: not made or approved by 8BitDo. **Tried on a Steam Deck with two 2Cs:** each came back with
+  its own layout in 13 of 13 connects, after a Deck restart and a Steam account switch; rumble, the four paddles and the
+  battery level work. Windows, and Linux without Steam: not tried.
+- **Star and square as paddles** (Settings, for the Bluetooth modes with paddles). On, the default, is as before: over
+  Bluetooth star and square are only the paddles P2 and P4. Off keeps 8BitDo's jobs over Bluetooth too: star + a button
+  sets turbo, square + L4 or R4 + buttons maps that paddle, and square + the paddle alone clears its mapping; Steam then
+  has two paddles. **Off tried on a Steam Deck with 8BitDo Ultimate 2 over Bluetooth;** with SInput and the Elite
+  Series 2 only in the toolkit's emulator.
+- **Charge only when plugged in while off** (experimental, off, in no preset): with the cable in, a switched-off
+  controller only charges until Home is pressed, so a charger doesn't wake a sleeping Steam Deck or computer. The red
+  charging light works as before, and with Battery alerts the Home ring breathes while charging. The pair button starts
+  it ready to pair; unplugging turns it off again. A cable into the Deck or its dock can still wake it. **Tried on one
+  controller with a separate charger and a sleeping Steam Deck.**
+- **Unfiltered stick movement** (off, in no preset; toolkit 1.4): every stick reading as it is, like firmware 1.06.
+  Instead of Finer stick movement: ticking one unticks the other. Tried on a Steam Deck.
+- **Xbox Elite Series 2 over Bluetooth** (experimental, off, in no preset): with the Xbox mode, the 2C can be an Xbox
+  Elite Series 2 (045e:0b22), with its four paddles as separate buttons in Steam. The report map is sibwase's (MIT).
+  Checked in the toolkit's emulator and against SDL's Xbox driver; **not tried on a controller yet.**
+- The catalog's source is our toolkit fork's `modkit` branch: arithon's latest release with our open work on top.
+  `tools/upstream.json` pins the commit; the Fork sync workflow re-exports the catalog and goldens when the branch moves
+  and opens a pull request. See docs/fork-sync.md.
+- Groundwork for the **8BitDo Ultimate 2 Wireless, switched off in this version**: one that is connected is told in
+  plain words that it isn't supported, and nothing is read from it or written to it. The switch is in the WebAssembly
+  core; no address or setting turns it on. The 2C's install now also asks the bootloader's identity before its first
+  erase, and every 2C and dongle call in update mode refuses an Ultimate 2 Wireless. The groundwork comes from
+  sibwase's 8BitDo-Ultimate2-Patcher (MIT, a fork of ClosetPie107's; catalog/u2w-NOTICE.md). Not tested on hardware.
 - CREDITS.md.
 
 ### Changed
 
-- The catalog at a963ed0: the battery alerts' breathing ring as installed before SInput's paddles is recognised
-  (older, updated in place). Checked by the toolkit's tests, not yet on hardware.
-- `tools/make_golden.py` writes identified names sorted, so the golden no longer depends on Python's hash seed.
+- **Finer stick movement** is toolkit 1.4's new filter: it follows the stick instead of jumping in steps of 21 or more,
+  with a margin of 12 against noise at rest. Tried by its author in the Xbox mode on a Mac, and on a Steam Deck with
+  8BitDo Ultimate 2 over Bluetooth; not with SInput.
+- **SInput gamepad over Bluetooth** is now named **Steam over Bluetooth**. It stays a choice, experimental. Someone with
+  it installed keeps it: the page starts from what's installed. Changing the Bluetooth mode says to pair again.
+- Options that replace each other say so the same way ("Instead of …").
+- The page's texts as toolkit 1.4.1 words them, shorter and plainer, where they fit this page.
+- Emptying the controller's name puts 8BitDo's back by cable too; names chosen per mode by toolkit 1.3.1 stay on an
+  update until a name is typed; a name typed for the controller no longer goes to a dongle plugged in next.
+- With reduced motion asked for by the system, the busy dot no longer pulses and the switches don't slide.
+- Installs from 0.1.0 to 0.1.2 are recognised, and offered the update where their firmware changed.
 
+### Fixed
+
+- **SInput: controllers not recognised after a Steam Deck restart** (in every version up to 0.1.2). The Deck reads the
+  controller's description again after a restart, and the answer was lost while the controller sent its reports. The
+  answer now waits for room and goes first. Checked in the toolkit's emulator against 8BitDo's own Bluetooth code;
+  **this restart not repeated on a Deck with SInput.** In the Ultimate 2 mode a restart was tried and works.
+- SInput sends its features reply only once the Bluetooth connection's packet size (MTU) fits it (arithon's review).
+- With Home hold and restart, star and square count as other input.
+- After an install with SInput, the firmware summary left SInput out of its count and of Show Details.
+- A controller unplugged while Install checks it gave an error with two full stops.
+
+### Known issues
+
+- SInput: Steam keeps the layouts of two 2Cs by the order they connect in, so they can swap, and now and then Steam uses
+  its generic mapping on a reconnect. Use 8BitDo Ultimate 2 over Bluetooth on a Steam Deck instead. The 0.1.0 notes said
+  each 2C keeps its own layout with SInput; that was wrong.
 
 ## [0.1.2] - 2026-12-23
 

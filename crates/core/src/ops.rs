@@ -45,8 +45,13 @@ pub enum Mode {
 
 pub type Progress<'a> = &'a mut dyn FnMut(&str, usize, usize);
 
+/// The error, then "Nothing was written." (one full stop between them, whether the error ends with one or not).
+pub fn nothing_written_msg(e: &str) -> String {
+    format!("{}. Nothing was written.", e.trim_end_matches('.'))
+}
+
 fn nothing_written(e: ProtocolError) -> OpError {
-    OpError(format!("{e}. Nothing was written."))
+    OpError(nothing_written_msg(&e.0))
 }
 
 /// n bytes by either channel.
@@ -242,7 +247,7 @@ pub async fn check_unit<L: Link>(l: &mut L, lay: &Layout, backup: &[u8], mode: M
         if e.0.ends_with("Nothing was written.") || e.0.ends_with("written to it.") {
             e
         } else {
-            OpError(format!("{}. Nothing was written.", e.0))
+            OpError(nothing_written_msg(&e.0))
         }
     })
 }
@@ -262,9 +267,9 @@ pub async fn check_no_pending_update<L: Link>(
 async fn current_app<L: Link>(l: &mut L, lay: &Layout, mode: Mode) -> Result<Vec<u8>, OpError> {
     match mode {
         Mode::Boot => boot::read(l, lay.BASE, lay.APP_SIZE as usize, &mut |_, _| {}).await.map_err(nothing_written),
-        Mode::Cable => read_quiet(l, mode, lay.BASE, lay.APP_SIZE as usize)
-            .await
-            .map_err(|e| OpError(format!("{e}. Nothing was written."))),
+        Mode::Cable => {
+            read_quiet(l, mode, lay.BASE, lay.APP_SIZE as usize).await.map_err(|e| OpError(nothing_written_msg(&e.0)))
+        }
     }
 }
 
@@ -383,9 +388,7 @@ pub async fn plan_restore<L: Link>(
     let mut others = vec![];
     if matches!(source, RestoreSource::Backup { .. }) {
         let (lo, hi) = (lay.BANK_A_ERASE_END, lay.CONFIG_START);
-        let now = read_quiet(l, mode, lo, (hi - lo) as usize)
-            .await
-            .map_err(|e| OpError(format!("{e}. Nothing was written.")))?;
+        let now = read_quiet(l, mode, lo, (hi - lo) as usize).await.map_err(|e| OpError(nothing_written_msg(&e.0)))?;
         for a in (lo..hi).step_by(lay.SECTOR as usize) {
             if (BATTLOG.0..BATTLOG.1).contains(&a) {
                 continue;
@@ -452,6 +455,10 @@ pub async fn apply<L: Link>(
     wrote: &mut bool,
 ) -> Result<(), OpError> {
     check_ranges(lay, plan)?;
+    // The plan may have been made by cable, and the page reconnects to whatever is in update mode: the 2C's dongle and
+    // the Ultimate 2 Wireless show up there with the same 2dc8:3208. Ask before the first erase.
+    let who = boot::identify(l).await;
+    check_device(l, Mode::Boot, who).await?;
     let mut sectors = plan.other_sectors.clone();
     sectors.sort_unstable();
     sectors.dedup();
