@@ -5,7 +5,7 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-Catalog from the toolkit's local branch pr/charge-wake at 5260f06 (pr/elite-slots 88dfe52 + the ring fix + charging until Home).
+Catalog from the toolkit's local branch pr/release-014 at a1de23e (pr/charge-wake 713bcd7 = pr/elite-slots 88dfe52 + the ring fix + charging until Home, with pr/u2-identity's bt_u2 46414a6, plus the star and square option).
 
 ### Fixed
 
@@ -24,18 +24,35 @@ Catalog from the toolkit's local branch pr/charge-wake at 5260f06 (pr/elite-slot
 
 ### Changed
 
-- Charge only has been tried on one controller (0.1.5-u2id, 2026-12-30): it charges and doesn't call the host. Its
-  help and switch say so; it stays off and in no preset.
-### Added (test version 0.1.5-u2id only, not for 0.1.4)
+- Charge only has been tried on one controller (0.1.5-u2id, 2026-12-30): it charged, but a controller fully off,
+  plugged into a separate charger, still woke a sleeping Steam Deck. The fix above isn't tried on a controller yet;
+  the help and switch say so, and it stays off and in no preset.
+- The SteamOS / Steam preset installs 8BitDo Ultimate 2 over Bluetooth instead of SInput (Steam over Bluetooth).
+  SInput stays a choice, experimental, with its known issues: two controllers can swap layouts, and Steam's SDL
+  sometimes uses a generic mapping on a reconnect. The texts no longer say star and square are always only paddles.
 
-- **8BitDo Ultimate 2 over Bluetooth** (experimental, off, in no preset): over Bluetooth the 2C is an 8BitDo Ultimate 2
-  Wireless (2dc8:6012) for Steam's 8BitDo driver, with rumble (Vibration strength) and the four paddles as SInput's
-  (R4 P1, star P2, L4 P3, square P4; star and square only paddles). Why: Steam never asks an SInput controller for its
-  serial, so two SInput 2Cs swap layouts by connection order; Steam knows an Ultimate 2 Wireless by its Bluetooth
-  address (on Linux, BlueZ's HID uniq), as it did for one on Louis's Deck 7 times out of 7. Steam shows a gyro that stays
-  still (the 2C has none). One Bluetooth mode at a time; the name ending is "(U2)". Catalog and goldens from toolkit
-  branch pr/u2-identity 46414a6 (local). Tested with SDL's own 8BitDo driver code (Steam's 3b2bc951 and c53ff74f2) and
-  stock's ATT server in the toolkit's emulator; **not tried on a controller yet.**
+### Added
+
+- **Star and square as paddles** (Settings, with Steam over Bluetooth, 8BitDo Ultimate 2 over Bluetooth or the Xbox
+  Elite Series 2): On, the default, is as before: over Bluetooth star and square are the paddles P2 and P4, with no
+  turbo and no mappings there. Off keeps 8BitDo's jobs over Bluetooth too: star + a button sets turbo, square + L4 or
+  R4 + buttons maps that paddle, and the turbo and mappings set act; star and square are then never sent as paddles,
+  and a mapped L4 or R4 sends its mapping instead of its paddle. Firmware without the option reads as On, so installs
+  from 0.1.0-0.1.3 and the test versions don't change, and their builds are byte-identical. Toolkit recipes
+  bt_sinput_jobs, bt_u2_jobs, bt_elite_jobs. Checked in the toolkit's emulator against the Xbox mode (turbo, mappings,
+  the light and vibration feedback of the chords); **Off not yet tried on a controller.**
+- **8BitDo Ultimate 2 over Bluetooth**, now the SteamOS / Steam preset's mode instead of SInput: over Bluetooth the 2C
+  is an 8BitDo Ultimate 2 Wireless (2dc8:6012) for Steam's 8BitDo driver, with rumble (Vibration strength) and the four
+  paddles (R4 P1, star P2, L4 P3, square P4). Steam knows an Ultimate 2 Wireless by its Bluetooth address, so each
+  controller keeps its own layout; with SInput two 2Cs swap layouts by connection order. Pairing again gives a new
+  address, so the layout is chosen again. Steam shows a gyro that does nothing (the 2C has none). Unofficial: not made
+  or approved by 8BitDo. One Bluetooth mode at a time; the name ending is "(U2)". **Tried on a Steam Deck with two 2Cs
+  (0.1.5-u2id, 2026-12-30):** each came back with its own layout in 13 of 13 connects, both orders, after a Deck restart
+  and a Steam account switch, never a generic mapping; rumble, the four paddles and the battery level work. Not
+  experimental any more. Windows (with or without Steam) and Linux without Steam: not tried.
+- Someone with SInput installed keeps it: the page starts from what's installed. Choosing the preset (or another
+  Bluetooth mode) shows a note in the review to pair the controller again. Each Bluetooth mode's switch says what
+  ticking it replaces.
 
 ## [0.1.4] - not released yet (release candidate 0.1.4-rc3, 2026-12-26)
 

@@ -85,7 +85,7 @@ def page():
     # SInput is offered here; before it, ours (modkit-35): the Xbox mode as an Elite Series 2, named as on the Ultimate 2 Wireless
     t = sub(t, '<label class="tw" id="sinput-tw" hidden>', ELITE_ROW + '\n        <label class="tw" id="sinput-tw">', name="sinput")
     # ours (modkit-42): right after SInput, the 2C as an 8BitDo Ultimate 2 Wireless, off, in no preset
-    t, found = re.subn(r'(<label class="tw" id="sinput-tw">.*?</label>)', lambda m: m.group(1) + "\n        " + U2_ROW, t, count=1, flags=re.S)
+    t, found = re.subn(r'(<label class="tw" id="sinput-tw">.*?</label>)', lambda m: m.group(1) + "\n        " + U2_ROW + JOBS_ROWS, t, count=1, flags=re.S)
     if found != 1:
         sys.exit("SInput row not found")
     # ours (one feature list, Louis 2026-12-25): named for what it gives, as on the Ultimate 2 Wireless; the help names SInput
@@ -93,8 +93,16 @@ def page():
     # ours (audit F1): the page always offers SInput, so the toolkit's "installed by name from the command line" is wrong here
     t = sub(t, "Steam's SInput driver reads the controller over Bluetooth, with rumble. Installed by name from the command line; shown here when installed, so an install from this page keeps it.",
             "Steam's SInput driver reads the controller over Bluetooth, with rumble and the four paddles (R4 P1, star P2, L4 P3, square P4). "
-            "Star and square are only paddles there: they don't start, stop or fire turbo and don't change mappings; Xbox mode keeps its turbo settings. "
-            "Needs Steam (or another SDL 3 program): without it, Windows sees a generic gamepad that Xbox-only games don't see.", name="sinput help")
+            "Needs Steam (or another SDL 3 program): without it, Windows sees a generic gamepad that Xbox-only games don't see. "
+            "Steam doesn't tell two of them apart, so their layouts can swap, and after a reconnect Steam sometimes uses a generic mapping; "
+            "8BitDo Ultimate 2 over Bluetooth has neither problem. "
+            "Star and square keep turbo and mappings instead of being paddles with Star and square as paddles, in Settings.", name="sinput help")
+    # ours (modkit-45): each Bluetooth mode's note says what ticking it does (MODES in app.js: one at a time)
+    t = sub(t, '<em class="note">Instead of Xbox Series X|S controller over Bluetooth.</em>',
+            '<em class="note">Instead of Xbox Series X|S controller over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.</em>', name="sinput note")
+    t = sub(t, "<span>Xbox Series X|S controller over Bluetooth<small>macOS and its games recognise the controller over Bluetooth.</small>",
+            "<span>Xbox Series X|S controller over Bluetooth<small>macOS and its games recognise the controller over Bluetooth.</small>"
+            '<em class="note">Instead of Steam over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.</em>', name="xbox note")
     t = sub(t, "for example with the right stick to move the mouse in Steam. It needs the Controller settings tweak.</li>",
             "for example with the right stick to move the mouse in Steam. Chosen in Settings and installed with the firmware, so it works in every mode. "
             "It needs the Controller settings tweak. The controller still turns off after about 10 seconds of Home, whatever is chosen.</li>", name="hold help")
@@ -104,7 +112,7 @@ def page():
     t, found = re.subn("(" + re.escape(multi) + r".*?</label>)", lambda m: m.group(1) + "\n        " + CHARGE_ROW, t, count=1, flags=re.S)
     if found != 1:
         sys.exit("multi_host switch not found")
-    t, found = re.subn(r"(    <li><b>Several Bluetooth devices\.</b>[^\n]*</li>\n)", lambda m: m.group(1) + CHARGE_HELP, t, count=1)
+    t, found = re.subn(r"(    <li><b>Several Bluetooth devices\.</b>[^\n]*</li>\n)", lambda m: m.group(1) + CHARGE_HELP + PADDLES_HELP, t, count=1)
     if found != 1:
         sys.exit("Several Bluetooth devices' help not found")
     # OS-neutral wording
@@ -146,14 +154,29 @@ def page():
 
 ELITE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_elite"><span class="sw"></span><span>Xbox Elite Series 2 over Bluetooth (experimental)'
              "<small>With the Xbox mode: the controller is an Xbox Elite Series 2, and the paddles are separate buttons in Steam "
-             "(R4 P1, star P2, L4 P3, square P4). Star and square are only paddles over Bluetooth then: no turbo, no mappings. "
-             "Pair again after changing it. Not tried on a controller yet.</small></span></label>")
+             "(R4 P1, star P2, L4 P3, square P4; or star and square keep turbo and mappings: Star and square as paddles, in Settings). "
+             "Pair again after changing it. Not tried on a controller yet.</small>"
+             '<em class="note">Needs Xbox Series X|S controller over Bluetooth.</em></span></label>')
 
-U2_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_u2"><span class="sw"></span><span>8BitDo Ultimate 2 over Bluetooth (experimental)'
-          "<small>For Steam: Steam shows it as an 8BitDo Ultimate 2 and keeps each controller's own layout, so two of them "
-          "no longer swap places. Rumble and the four paddles as with Steam over Bluetooth (R4 P1, star P2, L4 P3, square P4); "
-          "star and square are only paddles then. Steam shows a motion sensor that stays still: this controller has none. "
-          "Pair it again after changing it, and again whenever Steam forgets it. Not tried on a controller yet.</small></span></label>")
+U2_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_u2"><span class="sw"></span><span>8BitDo Ultimate 2 over Bluetooth'
+          "<small>For Steam and other SDL programs: Steam shows an 8BitDo Ultimate 2 and keeps each controller's own layout, so two of them "
+          "don't swap places. Rumble and the four paddles (R4 P1, star P2, L4 P3, square P4; or star and square keep turbo and mappings: "
+          "Star and square as paddles, in Settings); the gyro Steam shows does nothing, as this controller has none. "
+          "Pair it again after changing it. Pairing it again gives it a new id in Steam, so choose its layout again. "
+          "For other games, the Xbox mode. Unofficial: not made or approved by 8BitDo. Tried on a Steam Deck with two controllers.</small>"
+          '<em class="note">Instead of Xbox Series X|S controller over Bluetooth or Steam over Bluetooth.</em></span></label>')
+
+# ours (modkit-45): the switches Star and square as paddles sets (options.js), hidden as Rumble's two
+JOBS_ROWS = "".join(
+    f'\n        <label class="tw" hidden><input type="checkbox" class="tweak" value="{key}"><span class="sw"></span><span>Star and square keep turbo and mappings ({mode}, experimental)'
+    "<small>Chosen in Settings: Star and square as paddles, Off.</small></span></label>"
+    for key, mode in (("bt_sinput_jobs", "SInput"), ("bt_u2_jobs", "Ultimate 2"), ("bt_elite_jobs", "Elite Series 2")))
+
+PADDLES_HELP = ("    <li><b>Star and square as paddles.</b> In Settings, with Steam over Bluetooth, 8BitDo Ultimate 2 over Bluetooth or the Elite Series 2. "
+                "On (the default): over Bluetooth star and square are the paddles P2 and P4, so Steam has four paddles; they don't set turbo "
+                "or map buttons there, and turbo or mappings set by cable don't act over Bluetooth. By cable and over the dongle they work as before. "
+                "Off: star + a button sets turbo and square + L4 or R4 + buttons maps that paddle, over Bluetooth too, as 8BitDo's firmware does; "
+                "Steam then has two paddles, R4 P1 and L4 P3, and a mapped one sends its mapping instead. Off is only tried in an emulator so far.</li>\n")
 CHARGE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="charge_only"><span class="sw"></span><span>Charge only when plugged in while off (experimental)'
               "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. Tried on one controller so far.</small></span></label>")
 
@@ -269,7 +292,7 @@ HELP_PRESETS = '''    <section data-hsec="presets" hidden>
   <h4>Presets</h4>
   <p>A preset only ticks tweaks: check them and change anything before installing. <b>Tested</b> means someone installed exactly this and used it on that system. <b>Expected</b> means each tweak is known to work there, but this combination hasn't been tried yet.</p>
   <ul>
-    <li><b>SteamOS</b>, also Steam on Windows (tested on a Steam Deck from this page, Dec 2026): SInput over Bluetooth, for Steam's own SInput driver with rumble, gyro and the four paddles; finer sticks; Home held 6 s to turn off; faster reconnect; battery alerts.</li>
+    <li><b>SteamOS</b>, also Steam on Windows (tested on a Steam Deck from this page, Dec 2026): 8BitDo Ultimate 2 over Bluetooth, so Steam keeps each controller's own layout, with rumble and the four paddles; finer sticks; Home held 6 s to turn off; faster reconnect; battery alerts. Steam on Windows is expected to work the same way, but nobody has tried it yet. With SInput installed, the page keeps it until you choose this preset or another mode; after the change, pair the controller again.</li>
     <li><b>Windows</b> (expected; nobody has tried the Xbox mode on Windows yet): Xbox Series X|S over Bluetooth with rumble, battery alerts, the fixes. For games without Steam; with Steam, use the SteamOS preset.</li>
     <li><b>macOS</b> (tested by the toolkit's author, not here): the toolkit's own choice, with dimmer LEDs and processor rest.</li>
     <li><b>Android</b> (expected; its parts were tried by the toolkit's author on an Android TV, the set as a whole not): Xbox over Bluetooth with rumble and long rumble, battery alerts, the fixes. For a TV without Xbox support, the dongle's D-input mode is the other way.</li>
@@ -333,6 +356,12 @@ def app_js():
     t = sub(t, "  if (!xbox.checked) rumble.checked = false;\n",
             '  const elite = tweakBoxes().find((x) => x.value === "bt_elite");\n  if (!xbox.checked) rumble.checked = elite.checked = false;\n', name="elite off")
     t = sub(t, "(x === rumble && !xbox.checked)", "((x === rumble || x === elite) && !xbox.checked)", name="elite needs xbox")
+    # ours (modkit-45): Star and square as paddles Off is the ticked mode's _jobs switch; it moves with the mode, and goes
+    # when no mode with paddles is ticked (the core refuses a _jobs without its mode)
+    t = sub(t, "  if (!xbox.checked) rumble.checked = elite.checked = false;\n",
+            "  if (!xbox.checked) rumble.checked = elite.checked = false;\n"
+            '  const jobs = tweakBoxes().filter((x) => x.value.endsWith("_jobs")), jobsOff = jobs.some((x) => x.checked);\n'
+            "  jobs.forEach((x) => (x.checked = jobsOff && tweakBoxes().some((m) => m.checked && m.value === x.value.slice(0, -5))));\n", name="jobs follow")
     # Home hold time needs Controller settings: upstream has it since 1.4.0 (our audit F4, arithon's #30)
     # ours (modkit-31): Charge only needs the Home ring's code (requires_group ring), as the toolkit's recipe says
     t = sub(t, '"cpu_rest", "home_hold"];', '"cpu_rest", "home_hold", "charge_only"];', name="charge ring code")

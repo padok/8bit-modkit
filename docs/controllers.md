@@ -16,17 +16,30 @@ or 1.03 (dongle) first; Restore can also install 1.09 over an unknown version, a
 
 | Mode | For | Rumble | Status |
 |---|---|---|---|
-| **SInput** (experimental; the tweak *Steam over Bluetooth*) | Steam: SteamOS / Steam Deck, Steam on Windows and Linux, other SDL 3 programs | built in, with the Vibration strength | tested on a Steam Deck from this page |
+| **8BitDo Ultimate 2** (*8BitDo Ultimate 2 over Bluetooth*, the SteamOS / Steam preset's) | Steam and other SDL programs: Steam shows an 8BitDo Ultimate 2 Wireless and keeps each controller's own layout; the four paddles (R4 P1, star P2, L4 P3, square P4) | built in, with the Vibration strength | tested on a Steam Deck with two controllers (Dec 2026); Windows not tried |
+| **SInput** (experimental; the tweak *Steam over Bluetooth*) | Steam: SteamOS / Steam Deck, Steam on Windows and Linux, other SDL 3 programs | built in, with the Vibration strength | tested on a Steam Deck from this page; two controllers can swap layouts |
 | **Xbox Series X\|S** | Windows, macOS, Android, Linux and their games | with *Rumble over Bluetooth*; *Long rumble* for Android and Linux | tested on macOS and an Android TV by the toolkit's author; Windows expected |
-| **Xbox Elite Series 2** (experimental; *Xbox Elite Series 2 over Bluetooth*, with the Xbox mode) | Steam on Windows and Linux: the four paddles as separate buttons (R4 P1, star P2, L4 P3, square P4); star and square are only paddles over Bluetooth then | as the Xbox mode | not tried on a controller yet |
-| **8BitDo Ultimate 2** (experimental; *8BitDo Ultimate 2 over Bluetooth*, test version 0.1.5-u2id only) | Steam: Steam shows an 8BitDo Ultimate 2 Wireless and keeps each controller's layout; the four paddles as with SInput (R4 P1, star P2, L4 P3, square P4) | built in, with the Vibration strength | not tried on a controller yet |
+| **Xbox Elite Series 2** (experimental; *Xbox Elite Series 2 over Bluetooth*, with the Xbox mode) | Steam on Windows and Linux: the four paddles as separate buttons (R4 P1, star P2, L4 P3, square P4) | as the Xbox mode | not tried on a controller yet |
 | 8BitDo's own (no tweak) | as stock | off over Bluetooth, as stock | stock |
 
-SInput gives Steam the right mapping, rumble, gyro and four paddles: R4 P1, star P2, L4 P3, square P4 (star and
-square are the extra buttons below Select and Start). Without Steam, Windows sees a generic gamepad that Xbox-only
-games don't see; use the Xbox mode there. Steam on a Steam Deck still falls back to a generic mapping now and then on
-reconnect with SInput (once in 13 reconnects in December 2026; Steam's SDL build, the fix is in SDL after 3.4.0);
-turning the controller off and on again helps.
+The Ultimate 2 mode and SInput give Steam the right mapping, rumble and four paddles: R4 P1, star P2, L4 P3, square P4
+(star and square are the extra buttons below Select and Start). In the Ultimate 2 mode Steam also shows a gyro, which
+does nothing: the 2C has none. Pairing again gives the controller a new id in Steam, so choose its layout again.
+With *Star and square as paddles* (Settings, On by default) star and square are only paddles over Bluetooth: no turbo
+and no mappings there. Off, they keep 8BitDo's jobs (star + a button: turbo; square + L4 or R4 + buttons: map that
+paddle) and Steam has two paddles, R4 and L4. Off is the same in the Elite mode; it is only tried in an emulator so far.
+
+The Ultimate 2 mode outside Steam (from the code, none of it tried): programs with SDL 3's 8BitDo driver read it as
+Steam does; older SDL builds without that driver see a generic gamepad. On Linux a game without SDL gets the kernel's
+generic HID gamepad: buttons and sticks are there, their layout is up to the game. On Windows without Steam it is a
+generic HID gamepad that Xbox-only (XInput) games don't see; use the Xbox mode there. Steam on Windows should work as
+on a Steam Deck.
+
+With SInput, Steam doesn't tell two controllers apart: their layouts can swap by the order they connect in. Without
+Steam, Windows sees a generic gamepad that Xbox-only games don't see; use the Xbox mode there. Steam on a Steam Deck
+still falls back to a generic mapping now and then on reconnect with SInput (once in 13 reconnects in December 2026;
+Steam's SDL build, the fix is in SDL after 3.4.0); turning the controller off and on again helps. Neither has happened
+with the Ultimate 2 mode (13 of 13 connects in December 2026).
 
 The sticks: *Finer stick movement* (on in the presets) replaces 8BitDo's filter, which moves the reported position in
 steps, with one that follows the stick; it works the same in the Xbox and SInput modes. Its 1.4 form has been tried by

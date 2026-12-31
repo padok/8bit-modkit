@@ -435,3 +435,27 @@ test("the Ultimate 2 mode and another Bluetooth mode can't be installed together
     assert.equal(r.end.type, "error", other);
   }
 });
+
+test("Star and square as paddles Off (modkit-45): installs as the mode's _jobs, reads back, moves from Ultimate 2 to SInput and back, then On", needStock, async () => {
+  await fresh();
+  await backup();
+  const install = async (tweaks) => {
+    const r = await runJob(backend, "/api/patch", { tweaks, names: {}, base: "backup", write: true });
+    assert.equal(r.end.type, "done", `${tweaks}: ${r.end.message}`);
+    return (await backend.api("GET", "/api/firmware")).recipes;
+  };
+  let got = await install(["bt_u2", "ring_normal", "settings"]);
+  assert.ok(got.includes("bt_u2") && !got.some((k) => k.endsWith("_jobs")), `On, the default: ${got}`);
+  got = await install(["bt_u2", "bt_u2_jobs", "ring_normal", "settings"]);
+  assert.ok(got.includes("bt_u2") && got.includes("bt_u2_jobs") && !got.includes("bt_sinput_jobs"), `Off read back: ${got}`);
+  got = await install(["bt_sinput", "bt_sinput_jobs", "ring_normal", "settings"]);
+  assert.ok(got.includes("bt_sinput") && got.includes("bt_sinput_jobs") && !got.includes("bt_u2") && !got.includes("bt_u2_jobs"), `SInput, Off: ${got}`);
+  got = await install(["bt_u2", "ring_normal", "settings"]);
+  assert.ok(got.includes("bt_u2") && !got.some((k) => k.endsWith("_jobs")), `back to the Ultimate 2, On: ${got}`);
+  got = await install(["bt_xbox", "bt_elite", "bt_elite_jobs", "bt_rumble", "ring_normal"]);
+  assert.ok(got.includes("bt_elite") && got.includes("bt_elite_jobs"), `the Elite, Off: ${got}`);
+  for (const bad of [["bt_u2_jobs"], ["bt_sinput", "bt_u2_jobs"], ["bt_xbox", "bt_elite_jobs"]]) {
+    const r = await runJob(backend, "/api/patch", { tweaks: bad, names: {}, base: "backup", write: false });
+    assert.equal(r.end.type, "error", `${bad} is refused`);
+  }
+});

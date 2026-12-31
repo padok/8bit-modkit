@@ -173,6 +173,8 @@ function render() {
   const long = tweakBoxes().find((x) => x.value === "bt_rumble_long");
   const elite = tweakBoxes().find((x) => x.value === "bt_elite");
   if (!xbox.checked) rumble.checked = elite.checked = false;
+  const jobs = tweakBoxes().filter((x) => x.value.endsWith("_jobs")), jobsOff = jobs.some((x) => x.checked);
+  jobs.forEach((x) => (x.checked = jobsOff && tweakBoxes().some((m) => m.checked && m.value === x.value.slice(0, -5))));
   if (!rumble.checked) long.checked = false;
   const hold = tweakBoxes().find((x) => x.value === "home_hold"), sets = tweakBoxes().find((x) => x.value === "settings");
   if (!sets.checked) hold.checked = false;   // it needs Controller settings, as Rumble needs the Xbox mode

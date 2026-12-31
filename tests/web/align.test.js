@@ -90,16 +90,20 @@ test("the Ultimate 2 Wireless's name: alone, with a tweak, and kept from what th
 });
 
 test("the Ultimate 2 mode (modkit-42): one switch right after SInput, off, in plain words; one Bluetooth mode at a time", () => {
-  assert.equal(label2c("bt_u2"), "8BitDo Ultimate 2 over Bluetooth (experimental)");
+  assert.equal(label2c("bt_u2"), "8BitDo Ultimate 2 over Bluetooth", "not experimental since modkit-45");
   const s = html.indexOf('value="bt_sinput"'), u = html.indexOf('value="bt_u2"'), r = html.indexOf('value="bt_rumble"');
   assert.ok(s > 0 && s < u && u < r);
   assert.doesNotMatch(html, /value="bt_u2" checked/);
   const help = /value="bt_u2".*?<small>(.*?)<\/small>/s.exec(html)[1];
-  assert.match(help, /^For Steam: /);
-  assert.match(help, /Steam shows it as an 8BitDo Ultimate 2/);
+  assert.match(help, /^For Steam and other SDL programs: /);
+  assert.match(help, /Steam shows an 8BitDo Ultimate 2 and keeps each controller's own layout/);
   assert.match(help, /R4 P1, star P2, L4 P3, square P4/);
-  assert.match(help, /Pair it again after changing it/);
-  assert.match(help, /Not tried on a controller yet\.$/);
+  assert.match(help, /the gyro Steam shows does nothing/);
+  assert.match(help, /Pairing it again gives it a new id in Steam, so choose its layout again\./);
+  assert.match(help, /For other games, the Xbox mode\./);
+  assert.match(help, /[Uu]nofficial: not made or approved by 8BitDo\./);
+  assert.match(help, /Tried on a Steam Deck with two controllers\.$/);
+  assert.doesNotMatch(help, /Not tried on a controller yet/);
   assert.doesNotMatch(help, /command line|--/);
   const app = readFileSync(join(WEB, "app.js"), "utf8");
   assert.match(app, /const MODES = \["bt_xbox", "bt_sinput", "bt_u2"\];/);
@@ -109,7 +113,8 @@ test("the Ultimate 2 mode (modkit-42): one switch right after SInput, off, in pl
   assert.match(app, /\.\.\.\(on\.includes\("bt_u2"\) \? \{ bt_u2: "" \} : \{\}\)/, "an emptied name puts the mode's own back, as SInput's");
 });
 
-test("no preset ticks the Ultimate 2 mode (modkit-42)", async () => {
+test("the SteamOS / Steam preset ticks the Ultimate 2 mode, no other preset does (modkit-45)", async () => {
   const main = readFileSync(join(WEB, "main.js"), "utf8");
-  assert.doesNotMatch(main, /bt_u2/);
+  assert.equal(main.match(/bt_u2/g).length, 1);
+  assert.match(main, /\{ name: "SteamOS",[^\n]*"bt_u2"/);
 });

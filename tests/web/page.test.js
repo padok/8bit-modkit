@@ -12,7 +12,35 @@ const app = readFileSync(join(WEB, "app.js"), "utf8");
 
 test("SInput's help says what it gives and needs, not the toolkit's command-line note (audit F1)", () => {
   assert.doesNotMatch(html, /Installed by name from the command line/);
-  assert.match(html, /value="bt_sinput".*?with rumble and the four paddles \(R4 P1, star P2, L4 P3, square P4\)\. Star and square are only paddles there: they don't start, stop or fire turbo and don't change mappings; Xbox mode keeps its turbo settings\. Needs Steam/s);
+  assert.match(html, /value="bt_sinput".*?with rumble and the four paddles \(R4 P1, star P2, L4 P3, square P4\)\. Needs Steam/s);
+});
+
+test("SInput's known issues are SInput's only; star and square as paddles is a choice in Settings, never 'always' (modkit-45)", () => {
+  const help = (k) => new RegExp(`value="${k}".*?<small>(.*?)</small>`, "s").exec(html)[1];
+  assert.match(help("bt_sinput"), /Steam doesn't tell two of them apart, so their layouts can swap, and after a reconnect Steam sometimes uses a generic mapping/);
+  assert.doesNotMatch(help("bt_u2"), /swap places when|generic mapping/);
+  for (const k of ["bt_sinput", "bt_u2", "bt_elite"]) {
+    assert.match(help(k), /Star and square as paddles, in Settings/, k);
+    assert.doesNotMatch(help(k), /only paddles/, k);
+  }
+  assert.doesNotMatch(html, /[Ss]tar and square are (only|always) paddles/);
+  for (const k of ["bt_sinput_jobs", "bt_u2_jobs", "bt_elite_jobs"]) assert.match(html, new RegExp(`<label class="tw" hidden><input type="checkbox" class="tweak" value="${k}">`), k);
+  assert.match(html, /<li><b>Star and square as paddles\.<\/b>[^\n]*On \(the default\)[^\n]*Off[^\n]*<\/li>/);
+});
+
+test("each Bluetooth mode's note says what the page does when it is ticked (modkit-45)", () => {
+  const note = (k) => new RegExp(`value="${k}".*?<em class="note">(.*?)</em>`, "s").exec(html.split("</label>").find((l) => l.includes(`value="${k}"`)) + "</label>")?.[1];
+  assert.equal(note("bt_xbox"), "Instead of Steam over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.");
+  assert.equal(note("bt_sinput"), "Instead of Xbox Series X|S controller over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.");
+  assert.equal(note("bt_u2"), "Instead of Xbox Series X|S controller over Bluetooth or Steam over Bluetooth.");
+  assert.equal(note("bt_elite"), "Needs Xbox Series X|S controller over Bluetooth.");
+  assert.match(app, /const MODES = \["bt_xbox", "bt_sinput", "bt_u2"\];/);
+  assert.match(app, /if \(!xbox\.checked\) rumble\.checked = elite\.checked = false;/);
+});
+
+test("the paddles' choice follows the Bluetooth mode: Off moves with it, and goes when no mode with paddles is ticked (modkit-45)", () => {
+  assert.match(app, /const jobs = tweakBoxes\(\)\.filter\(\(x\) => x\.value\.endsWith\("_jobs"\)\), jobsOff = jobs\.some\(\(x\) => x\.checked\);/);
+  assert.match(app, /jobs\.forEach\(\(x\) => \(x\.checked = jobsOff && tweakBoxes\(\)\.some\(\(m\) => m\.checked && m\.value === x\.value\.slice\(0, -5\)\)\)\);/);
 });
 
 test("Battery alerts' help says the ring breathes, unlike the pairing blink (Louis 2026-12-17)", () => {
@@ -54,9 +82,11 @@ test("presets say who tested them; Sticks keep it awake joins SteamOS only after
   const main = readFileSync(join(WEB, "main.js"), "utf8");
   const steam = main.match(/\{ name: "SteamOS",[^\n]*\}/)[0];
   assert.match(steam, /label: "SteamOS \/ Steam", state: "tested"/);
+  assert.match(steam, /on: \["bt_u2", "stick_precision", "settings", "home_hold", "idle_reconnect", "battery_alerts"\]/, "modkit-45: the Ultimate 2 mode, not SInput");
+  assert.doesNotMatch(steam, /bt_sinput|_jobs/);
   assert.doesNotMatch(steam, /idle_sticks/);
   assert.match(main, /\{ name: "macOS", state: "tested by the toolkit"/);
-  assert.match(html, /<b>SteamOS<\/b>, also Steam on Windows \(tested on a Steam Deck from this page, Dec 2026\)/);
+  assert.match(html, /<b>SteamOS<\/b>, also Steam on Windows \(tested on a Steam Deck from this page, Dec 2026\): 8BitDo Ultimate 2 over Bluetooth/);
   assert.match(html, /<b>macOS<\/b> \(tested by the toolkit's author, not here\)/);
   assert.match(html, /<b>Windows<\/b> \(expected; nobody has tried the Xbox mode on Windows yet\)/);
 });

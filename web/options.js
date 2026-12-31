@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The Settings card (3) and the review (4) of the Firmware tab (ours, modkit-13), drawn from options-model.js on every
 // render of app.js. A choice goes where the install reads it: the Home hold into its .tname box, rumble into the two
-// hidden switches bt_rumble and bt_rumble_long; the name is main.js's field. Nothing here talks to a device.
+// hidden switches bt_rumble and bt_rumble_long, Star and square as paddles into the mode's hidden _jobs switch; the name
+// is main.js's field. Nothing here talks to a device.
 import * as core from "./pkg/modkit_web.js";
-import { optionGroups, reviewChanges, tweakNotes, NOTE_KEYS, HOLD_TIMES, HOLD_STOCK, parseHold, holdText, RUMBLE, rumbleKeys } from "./options-model.js";
+import { optionGroups, reviewChanges, tweakNotes, NOTE_KEYS, HOLD_TIMES, HOLD_STOCK, parseHold, holdText, RUMBLE, rumbleKeys, PADDLES, paddlesKeys } from "./options-model.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -38,15 +39,23 @@ function nameRow(r) {
   return [now, ...short];
 }
 
-function rumbleRow(r) {
-  const seg = el("div", { className: "seg" }, ...RUMBLE.map((o) => {
-    const b = el("button", { type: "button", textContent: o.label, onclick: () => setRumble(o.value) });
-    b.dataset.opt = `rumble-${o.value}`; setOn(b, o.value === r.next);
+function setPaddles(choice) {
+  const on = boxes(false).filter((x) => x.checked).map((x) => x.value);
+  for (const [key, off] of Object.entries(paddlesKeys(choice, on))) box(key).checked = off;
+  changed("bt_u2_jobs");
+}
+
+function segRow(r, choices, set, opt) {
+  const seg = el("div", { className: "seg" }, ...choices.map((o) => {
+    const b = el("button", { type: "button", textContent: o.label, onclick: () => set(o.value) });
+    b.dataset.opt = `${opt}-${o.value}`; setOn(b, o.value === r.next);
     return b;
   }));
   seg.setAttribute("role", "group"); seg.setAttribute("aria-label", r.label);
   return [seg];
 }
+const rumbleRow = (r) => segRow(r, RUMBLE, setRumble, "rumble");
+const paddlesRow = (r) => segRow(r, PADDLES, setPaddles, "paddles");
 
 function holdRow(r) {
   const h = parseHold(r.next), times = HOLD_TIMES.includes(h.time) ? HOLD_TIMES : [...HOLD_TIMES, h.time];   // a time chosen elsewhere, as by the command line
@@ -60,7 +69,7 @@ function holdRow(r) {
   return [sel, label];
 }
 
-const DRAW = { name: nameRow, rumble: rumbleRow, hold: holdRow };
+const DRAW = { name: nameRow, rumble: rumbleRow, paddles: paddlesRow, hold: holdRow };
 function row(r) {
   if (r.kind === "info") return el("p", { className: "optinfo", textContent: r.text });
   const cls = "optrow" + (r.changed && r.installed !== null ? " chg" : "") + (r.fits === false ? " bad" : "");

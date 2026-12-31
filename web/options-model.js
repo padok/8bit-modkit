@@ -33,12 +33,25 @@ export const rumbleOf = (keys) => (keys.includes("bt_rumble_long") ? "long" : ke
 export const rumbleKeys = (choice) => ({ bt_rumble: choice !== "off", bt_rumble_long: choice === "long" });
 const rumbleLabel = (v) => RUMBLE.find((r) => r.value === v).label;
 
+/** Star and square as paddles (modkit-45, Louis 2026-12-30): one choice for the Bluetooth modes with paddles, on by
+ *  default. Off ticks the mode's hidden _jobs recipe: star and square keep their turbo and mapping jobs over Bluetooth. */
+export const PADDLES = [
+  { value: "on", label: "On" },
+  { value: "off", label: "Off" },
+];
+const PADDLE_MODES = ["bt_sinput", "bt_u2", "bt_elite"];
+export const paddlesOf = (keys) => (PADDLE_MODES.some((m) => keys.includes(`${m}_jobs`)) ? "off" : "on");
+/** The three _jobs switches for a choice: only the ticked mode's, and only for off. */
+export const paddlesKeys = (choice, keys) => Object.fromEntries(PADDLE_MODES.map((m) => [`${m}_jobs`, choice === "off" && keys.includes(m)]));
+const paddlesLabel = (v) => PADDLES.find((p) => p.value === v).label;
+const PADDLES_ON = "Paddles: R4 P1, star P2, L4 P3, square P4. Over Bluetooth star and square then set no turbo and map nothing.";
+const PADDLES_OFF = "Paddles: R4 P1 and L4 P3. Star sets turbo and square maps L4 or R4, as by cable.";
+
 const NAME_LABEL = { bt_xbox: "Bluetooth name", bt_sinput: "Bluetooth name", bt_u2: "Bluetooth name", cable_360: "Cable name", cable_name: "Cable name",
   dongle_360: "Dongle name", dongle_dinput: "D-input name" };
 const CONTROLLER_GROUPS = ["bt_xbox", "bt_sinput", "bt_u2", "cable_360", "cable_name", "home_hold", "settings"];
 const DONGLE_GROUPS = ["dongle_360", "dongle_dinput"];
-const STEAM_INFO = [{ kind: "info", text: "Rumble: built in, at the vibration strength set in the Tuning tab." },
-  { kind: "info", text: "Paddles: R4 P1, star P2, L4 P3, square P4." }];
+const RUMBLE_INFO = { kind: "info", text: "Rumble: built in, at the vibration strength set in the Tuning tab." };
 const CABLE_NAME_TITLE = "Name over cable";   // the catalog's title; it has no switch of its own
 const NOT = { false: "Not installed", null: "Not read" };
 
@@ -52,6 +65,7 @@ function holding(fw, dongle) {
     name: (k) => (on(k) ? (names[k] && names[k].held) || (names[k] && names[k].default) || "" : false),
     hold: on("home_hold") ? holdText(parseHold(names.home_hold && names.home_hold.held)) : false,
     rumble: dongle ? "off" : rumbleOf(fw.recipes || []),
+    paddles: (mode) => (on(mode) ? paddlesOf(fw.recipes || []) : false),   // without the option, as before it: on
   };
 }
 
@@ -81,10 +95,16 @@ export function optionGroups(s) {
   const shown = (key) => key === "cable_name"
     ? s.on.length > 0 && !s.on.includes("cable_360") && (!!s.name.trim() || !!(has && has.on("cable_name")))
     : s.on.includes(key);
+  const paddles = (mode) => {
+    const next = paddlesOf(s.on);
+    return [row("paddles", "Star and square as paddles", has ? has.paddles(mode) : null, next, paddlesLabel),
+      { kind: "info", text: next === "on" ? PADDLES_ON : PADDLES_OFF }];
+  };
   const rows = {
-    bt_xbox: () => [name("bt_xbox"), row("rumble", "Rumble over Bluetooth", has ? has.rumble : null, rumbleOf(s.on), rumbleLabel)],
-    bt_sinput: () => [name("bt_sinput"), ...STEAM_INFO],
-    bt_u2: () => [name("bt_u2"), ...STEAM_INFO],   // the same rumble and paddles as SInput's (firmware-src/u2.c)
+    bt_xbox: () => [name("bt_xbox"), row("rumble", "Rumble over Bluetooth", has ? has.rumble : null, rumbleOf(s.on), rumbleLabel),
+      ...(s.on.includes("bt_elite") ? paddles("bt_elite") : [])],
+    bt_sinput: () => [name("bt_sinput"), RUMBLE_INFO, ...paddles("bt_sinput")],
+    bt_u2: () => [name("bt_u2"), RUMBLE_INFO, ...paddles("bt_u2")],   // the same rumble and paddles as SInput's (firmware-src/u2.c)
     cable_360: () => [name("cable_360")],
     cable_name: () => [name("cable_name")],
     home_hold: () => [row("hold", "Home hold time", has ? has.hold : null, holdText(parseHold(s.hold)), holdShown)],
@@ -122,7 +142,16 @@ export const CABLE_360_NOTE = "With this, the cable connection becomes an Xbox 3
 const NOTES = { cable_360: CABLE_360_NOTE };
 export const NOTE_KEYS = Object.keys(NOTES);
 
+/** What the controller is over Bluetooth: each mode, and the Elite apart from the Xbox mode; "" for 8BitDo's own. */
+const btIdentity = (keys) => (keys.includes("bt_elite") ? "bt_elite" : ["bt_xbox", "bt_sinput", "bt_u2"].find((k) => keys.includes(k)) || "");
+/** modkit-45: the review's note when the install changes what the controller is over Bluetooth, from a preset or a switch. */
+export const PAIR_NOTE = "The controller becomes a different controller over Bluetooth: remove it from your device's Bluetooth list and pair it again. Steam then sees a new controller, so choose its layout again.";
+
 /** The notes of the ticked controller tweaks, for under their switches and the review: [{key, text}]. */
 export function tweakNotes(s) {
-  return s.dongle ? [] : Object.entries(NOTES).filter(([key]) => s.on.includes(key)).map(([key, text]) => ({ key, text }));
+  if (s.dongle) return [];
+  const notes = Object.entries(NOTES).filter(([key]) => s.on.includes(key)).map(([key, text]) => ({ key, text }));
+  const fw = s.fw && s.fw.known && s.fw.device !== "dongle" ? s.fw : null;
+  if (fw && btIdentity(fw.recipes || []) !== btIdentity(s.on)) notes.push({ key: "pair", text: PAIR_NOTE });
+  return notes;
 }
