@@ -33,7 +33,7 @@ pub const NEED_BACKUP: &str =
     "Back up this controller first: the backup given isn't a copy of what's on it now. Nothing was written.";
 
 fn nothing_written(e: ProtocolError) -> OpError {
-    OpError(format!("{e}. Nothing was written."))
+    OpError(crate::ops::nothing_written_msg(&e.0))
 }
 
 /// Go on only with the Ultimate 2 Wireless's bootloader: its identity is asked, never assumed.
