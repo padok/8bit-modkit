@@ -362,8 +362,17 @@ impl<'c> Firmware<'c> {
             let s: Vec<&str> = r.edits.iter().filter(|e| not_present(&e.superseded_by)).map(&edit_state).collect();
             s.iter().all(|x| matches!(*x, "new" | "any")) && !(!s.is_empty() && s.iter().all(|x| *x == "any"))
         };
-        let present: BTreeSet<&str> =
-            covered_out(self, self.cat.recipes.iter().filter(|r| holds(r)).map(|r| r.key.as_str()).collect());
+        // a tweak that needs one another of its group's options rules out isn't there either: bt_u2_jobs's code is
+        // bt_sinput_jobs's too, at the same place
+        let present: BTreeSet<&str> = covered_out(
+            self,
+            self.cat
+                .recipes
+                .iter()
+                .filter(|r| holds(r) && !excluded(self, &r.key, &chosen, &present))
+                .map(|r| r.key.as_str())
+                .collect(),
+        );
         for k in &present {
             let r = self.cat.recipe(k).unwrap();
             if r.requires.iter().any(|n| !present.contains(n.as_str())) {

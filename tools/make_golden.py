@@ -49,6 +49,10 @@ CASES = [
     (["bt_u2"], {}),
     (["bt_u2", "cable_360", "ring_normal"], {"bt_u2": "Mariah's 2C (U2)", "cable_360": "Mariah's 2C (XUSB)"}),
     (["bt_u2", "stick_precision", "ring_normal", "settings", "home_hold", "fixes", "battery_alerts"], {"home_hold": "6.0 s, restart"}),
+    # Star and square as paddles turned off: they keep their turbo and mapping jobs, in each mode with paddles
+    (["bt_u2", "bt_u2_jobs", "stick_precision", "ring_normal", "settings", "home_hold", "fixes", "battery_alerts"], {"home_hold": "6.0 s, restart"}),
+    (["bt_sinput", "bt_sinput_jobs", "ring_normal"], {}),
+    (["bt_xbox", "bt_elite", "bt_elite_jobs", "bt_rumble", "cable_360"], {}),
 ]
 out = []
 for keys, names in CASES:
@@ -64,7 +68,8 @@ for keys, names in ([["ring_normal", "home_hold"], {}], [["bt_xbox", "bt_sinput"
                     [["ring_1", "settings", "home_hold"], {"home_hold": "9.9 s"}], [["bt_rumble"], {}],
                     [["bt_xbox"], {"bt_xbox": "\u00e4" * 14}], [["bt_xbox"], {"bt_xbox": "pad \U0001f3ae"}],
                     [["cable_360"], {"cable_360": "\u00e4" * 38}], [["cable_360"], {"cable_360": "\u00e4" * 39}],
-                    [["cable_360", "cable_name"], {}], [["cable_name"], {"cable_name": "\u00e4" * 39}]):
+                    [["cable_360", "cable_name"], {}], [["cable_name"], {"cable_name": "\u00e4" * 39}],
+                    [["bt_u2_jobs"], {}], [["bt_sinput", "bt_u2_jobs"], {}], [["bt_xbox", "bt_elite_jobs"], {}]):
     try:
         recipes.build(stock, keys, names=names)
         errors.append({"keys": keys, "names": names, "error": None})

@@ -940,6 +940,130 @@
      "home_hold": "6.0 s, restart"
     }
    }
+  },
+  {
+   "chosen": [
+    "bt_u2",
+    "bt_u2_jobs",
+    "stick_precision",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "fixes",
+    "battery_alerts"
+   ],
+   "keys": [
+    "bt_u2",
+    "bt_u2_jobs",
+    "stick_precision",
+    "ring_normal",
+    "settings",
+    "home_hold",
+    "fixes",
+    "battery_alerts",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {
+    "home_hold": "6.0 s, restart"
+   },
+   "sha256": "1f89e6f2c11b32f198f5dba2acb23ce5071e881edc5c60684d8d2166de9aa94e",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_alerts",
+     "battery_table",
+     "ble_interval",
+     "bt_u2",
+     "bt_u2_jobs",
+     "fixes",
+     "home_hold",
+     "ota_block",
+     "ring_normal",
+     "settings",
+     "stick_precision"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_u2": "8BitDo Ultimate 2C (U2)",
+     "home_hold": "6.0 s, restart"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_sinput",
+    "bt_sinput_jobs",
+    "ring_normal"
+   ],
+   "keys": [
+    "bt_sinput",
+    "bt_sinput_jobs",
+    "ring_normal",
+    "ota_block",
+    "ble_interval",
+    "battery_table"
+   ],
+   "names": {},
+   "sha256": "29bc9912efedcac46a586ceb875a35b9092cb08505b4288f7c172df20aec5b4d",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_sinput",
+     "bt_sinput_jobs",
+     "ota_block",
+     "ring_normal"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_sinput": "8BitDo Ultimate 2C (SInput)"
+    }
+   }
+  },
+  {
+   "chosen": [
+    "bt_xbox",
+    "bt_elite",
+    "bt_elite_jobs",
+    "bt_rumble",
+    "cable_360"
+   ],
+   "keys": [
+    "bt_xbox",
+    "bt_elite",
+    "bt_elite_jobs",
+    "bt_rumble",
+    "cable_360",
+    "ble_interval",
+    "battery_table",
+    "bt_plain_icon"
+   ],
+   "names": {},
+   "sha256": "06c7091157349d8c1acce4025ee747f9f085159055648c58ff9f15b22b486956",
+   "identify": {
+    "known": true,
+    "recipes": [
+     "battery_table",
+     "ble_interval",
+     "bt_elite",
+     "bt_elite_jobs",
+     "bt_plain_icon",
+     "bt_rumble",
+     "bt_xbox",
+     "cable_360"
+    ],
+    "outdated": false,
+    "older": false,
+    "names": {
+     "bt_xbox": "8BitDo Ultimate 2C (X/S)",
+     "cable_360": "8BitDo Ultimate 2C Wireless Controller"
+    }
+   }
   }
  ],
  "errors": [
@@ -1071,6 +1195,29 @@
     "cable_name": "äääääääääääääääääääääääääääääääääääääää"
    },
    "error": "The name over cable must be 1 to 38 characters of letters, digits, spaces and punctuation, without spaces at either end."
+  },
+  {
+   "keys": [
+    "bt_u2_jobs"
+   ],
+   "names": {},
+   "error": "bt_u2_jobs needs bt_u2"
+  },
+  {
+   "keys": [
+    "bt_sinput",
+    "bt_u2_jobs"
+   ],
+   "names": {},
+   "error": "bt_u2_jobs needs bt_u2"
+  },
+  {
+   "keys": [
+    "bt_xbox",
+    "bt_elite_jobs"
+   ],
+   "names": {},
+   "error": "bt_elite_jobs needs bt_elite"
   }
  ],
  "older_ring": [
