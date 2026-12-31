@@ -30,6 +30,7 @@ Catalog from the toolkit's local branch pr/release-014 at a1de23e (pr/charge-wak
   of …") as the Bluetooth modes do. Where it's chosen, the page now says what isn't tried on a controller (Star and
   square as paddles Off, this version of Charge only) and no longer says the 1.4 Finer stick movement is untried on a
   Steam Deck (Louis used it with the Ultimate 2 mode).
+- With reduced motion asked for by the system, the busy dot no longer pulses and the switches don't slide.
 - Charge only has been tried on one controller (0.1.5-u2id, 2026-12-30): it charged, but a controller fully off,
   plugged into a separate charger, still woke a sleeping Steam Deck. The fix above isn't tried on a controller yet;
   the help and switch say so, and it stays off and in no preset.
