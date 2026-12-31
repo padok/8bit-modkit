@@ -152,6 +152,12 @@ test("Charge only: a switch off on a fresh page, in no preset, marked experiment
   assert.match(li[0], /tried on one controller/);
   assert.match(li[0], /Home ring breathes while charging/);   // modkit-43: no connecting blink while only charging
   assert.doesNotMatch(tweaks, /value="charge_only">.*Not tried on a controller yet/);
+  // modkit-44 (Louis 2026-12-30): every start with the cable in only charges until Home, whatever ran before
+  assert.match(li[0], /every start with the cable in only charges until you press Home/);
+  assert.doesNotMatch(li[0], /Plugging in a controller that is on changes nothing, and holding Home while plugging in starts it normally/);
+  assert.match(li[0], /goes back to only charging/);
+  assert.match(li[0], /red charging light/);
+  assert.match(li[0], /woke a sleeping Steam Deck/);
 });
 
 test("Charge only brings the Home ring's code, as it needs (requires_group ring)", () => {

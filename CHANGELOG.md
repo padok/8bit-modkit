@@ -5,10 +5,18 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased]
 
-Catalog from the toolkit's local branch pr/charge-ring at a40dabf (pr/elite-slots 88dfe52 + the ring fix).
+Catalog from the toolkit's local branch pr/charge-wake at 5260f06 (pr/elite-slots 88dfe52 + the ring fix + charging until Home).
 
 ### Fixed
 
+- **Charge only**: every start with the cable in only charges until Home is pressed, whatever ran before, and nothing
+  can switch Bluetooth advertising on before that (the check is in the advertising switch itself). A controller fully
+  off, plugged into a separate charger, still woke a sleeping Steam Deck (Louis, 2026-12-30): the previous version
+  trusted a value kept from the last start. Home counts only after it was let go once. While in use on the cable in
+  the Bluetooth position, what would turn it off on the battery (the host went to sleep or ended the link, Home held,
+  the search or idle time over) now goes back to only charging instead of calling the host again. The red charging
+  light is the original's. Firmware with the earlier Charge only is recognised and offered the update; only images
+  with Charge only change. Checked in the toolkit's emulator; **not yet tried on a controller.**
 - **Charge only**: while only charging, the Home ring no longer blinks as if it were connecting. It breathes while
   charging with Battery alerts, and stays dark without them or when full. Firmware with the first Charge only is
   recognised and offered the update. Only images with Charge only change; the presets' images are identical.
