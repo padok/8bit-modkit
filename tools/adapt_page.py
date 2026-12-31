@@ -103,6 +103,13 @@ def page():
     t = sub(t, "<span>Xbox Series X|S controller over Bluetooth<small>macOS and its games recognise the controller over Bluetooth.</small>",
             "<span>Xbox Series X|S controller over Bluetooth<small>macOS and its games recognise the controller over Bluetooth.</small>"
             '<em class="note">Instead of Steam over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.</em>', name="xbox note")
+    # ours (audit modkit-46): the two stick filters replace each other as the Bluetooth modes do (STICKS in app.js, the
+    # catalog's group "sticks"), so they say it the same way, in the note
+    t = sub(t, "<span>Finer stick movement<small>Slow stick movements are smooth instead of advancing in small jumps.</small>",
+            "<span>Finer stick movement<small>Slow stick movements are smooth instead of advancing in small jumps.</small>"
+            '<em class="note">Instead of Unfiltered stick movement.</em>', name="finer note")
+    t = sub(t, "<small>Sends every stick reading as it is, like firmware 1.06. Turns off Finer stick movement.</small>",
+            '<small>Sends every stick reading as it is, like firmware 1.06.</small><em class="note">Instead of Finer stick movement.</em>', name="raw note")
     t = sub(t, "for example with the right stick to move the mouse in Steam. It needs the Controller settings tweak.</li>",
             "for example with the right stick to move the mouse in Steam. Chosen in Settings and installed with the firmware, so it works in every mode. "
             "It needs the Controller settings tweak. The controller still turns off after about 10 seconds of Home, whatever is chosen.</li>", name="hold help")
@@ -178,7 +185,7 @@ PADDLES_HELP = ("    <li><b>Star and square as paddles.</b> In Settings, with St
                 "Off: star + a button sets turbo and square + L4 or R4 + buttons maps that paddle, over Bluetooth too, as 8BitDo's firmware does; "
                 "Steam then has two paddles, R4 P1 and L4 P3, and a mapped one sends its mapping instead. Off is only tried in an emulator so far.</li>\n")
 CHARGE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="charge_only"><span class="sw"></span><span>Charge only when plugged in while off (experimental)'
-              "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. Tried on one controller so far.</small></span></label>")
+              "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. This version isn't tried on a controller yet.</small></span></label>")
 
 CHARGE_HELP = ("    <li><b>Charge only when plugged in while off (experimental).</b> A switched-off controller turns itself on when a cable or charger is plugged in, "
                "and in the Bluetooth position it then calls the last device it was paired with, which can wake a sleeping Steam Deck or computer. "
@@ -297,7 +304,7 @@ HELP_PRESETS = '''    <section data-hsec="presets" hidden>
     <li><b>macOS</b> (tested by the toolkit's author, not here): the toolkit's own choice, with dimmer LEDs and processor rest.</li>
     <li><b>Android</b> (expected; its parts were tried by the toolkit's author on an Android TV, the set as a whole not): Xbox over Bluetooth with rumble and long rumble, battery alerts, the fixes. For a TV without Xbox support, the dongle's D-input mode is the other way.</li>
   </ul>
-  <p>Finer stick movement changed in 1.4: its author tried the new one in the Xbox mode on a Mac; nobody has tried it with SInput yet. The SteamOS test above used the one before.</p>
+  <p>Finer stick movement changed in 1.4: its author tried the new one in the Xbox mode on a Mac, and it is in the SteamOS test above, with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck; nobody has tried it with SInput yet.</p>
   <p>SInput needs Steam or another SDL 3 program. SDL's connection fixes for SInput over Bluetooth are in SDL after release 3.4.0 (commit <code>ddfe1bed</code>); until Steam ships them, a reconnect may need Steam to restart.</p>
     </section>
 '''

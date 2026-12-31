@@ -42,8 +42,9 @@ Steam's SDL build, the fix is in SDL after 3.4.0); turning the controller off an
 with the Ultimate 2 mode (13 of 13 connects in December 2026).
 
 The sticks: *Finer stick movement* (on in the presets) replaces 8BitDo's filter, which moves the reported position in
-steps, with one that follows the stick; it works the same in the Xbox and SInput modes. Its 1.4 form has been tried by
-the toolkit's author in the Xbox mode on a Mac, not yet with SInput. *Unfiltered stick movement* sends every reading
+steps, with one that follows the stick; it works the same in the Xbox, SInput and Ultimate 2 modes. Its 1.4 form has
+been tried by the toolkit's author in the Xbox mode on a Mac and in the Ultimate 2 mode on a Steam Deck (December 2026),
+not yet with SInput. *Unfiltered stick movement* sends every reading
 as it is, like firmware 1.06; it is off and in no preset, and only one of the two can be installed.
 
 ## By cable
@@ -53,7 +54,8 @@ It is off unless you tick it, and no preset turns it on: an Xbox 360 pad isn't a
 it the Tuning tab can't reach the controller by cable. To tune it later, install again without this tweak. Without it
 the controller keeps 8BitDo's cable mode, and a name you choose still applies there.
 
-**Charge only when plugged in while off** (experimental, not yet tried on a controller): a switched-off controller turns
+**Charge only when plugged in while off** (experimental; its first version was tried on one controller and still woke
+a sleeping Steam Deck, this one isn't tried on a controller yet): a switched-off controller turns
 itself on when a cable or charger is plugged in, and in the Bluetooth position it then calls the last host, which wakes
 a sleeping Steam Deck or computer. With this tweak such a start only charges. Press Home to start it with Bluetooth;
 hold the pair button to start it ready to pair; unplug it and it turns off again. A cable into the Steam Deck or its

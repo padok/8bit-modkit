@@ -38,6 +38,26 @@ test("each Bluetooth mode's note says what the page does when it is ticked (modk
   assert.match(app, /if \(!xbox\.checked\) rumble\.checked = elite\.checked = false;/);
 });
 
+test("every pair of switches that replace each other says so the same way: 'Instead of' in the note (audit modkit-46)", () => {
+  const row = (k) => html.split("</label>").find((l) => l.includes(`value="${k}"`));
+  const notes = (k) => [...row(k).matchAll(/<em class="note">(.*?)<\/em>/g)].map((m) => m[1]);
+  // Finer and Unfiltered stick movement: one group in the catalog, one at most on the page (STICKS), as the Bluetooth modes
+  assert.deepEqual(notes("stick_precision"), ["Instead of Unfiltered stick movement."]);
+  assert.deepEqual(notes("stick_raw"), ["Instead of Finer stick movement.", "A stick held still trembles slightly."]);
+  assert.doesNotMatch(row("stick_raw"), /Turns off Finer stick movement/);
+  assert.match(app, /const STICKS = \["stick_precision", "stick_raw"\];/);
+});
+
+test("what isn't tried on a controller says so where it is chosen; what Louis tried doesn't say it's untried (audit modkit-46)", () => {
+  const small = (k) => new RegExp(`value="${k}".*?<small>(.*?)</small>`, "s").exec(html)[1];
+  // Charge only: the first version was tried (and woke the Deck); this one isn't
+  assert.doesNotMatch(small("charge_only"), /Tried on one controller so far\.$/);
+  assert.match(small("charge_only"), /This version isn't tried on a controller yet\.$/);
+  assert.match(small("bt_u2"), /Tried on a Steam Deck with two controllers\./);
+  assert.doesNotMatch(small("bt_u2"), /experimental|Not tried/);
+  assert.match(small("bt_elite"), /Not tried on a controller yet\./);
+});
+
 test("the paddles' choice follows the Bluetooth mode: Off moves with it, and goes when no mode with paddles is ticked (modkit-45)", () => {
   assert.match(app, /const jobs = tweakBoxes\(\)\.filter\(\(x\) => x\.value\.endsWith\("_jobs"\)\), jobsOff = jobs\.some\(\(x\) => x\.checked\);/);
   assert.match(app, /jobs\.forEach\(\(x\) => \(x\.checked = jobsOff && tweakBoxes\(\)\.some\(\(m\) => m\.checked && m\.value === x\.value\.slice\(0, -5\)\)\)\);/);
@@ -93,7 +113,7 @@ test("presets say who tested them; Sticks keep it awake joins SteamOS only after
 
 test("Finer and Unfiltered stick movement: ticking one unticks the other, as the core refuses both (1.4)", () => {
   assert.match(html, /value="stick_precision" checked>.*?Finer stick movement/s);
-  assert.match(html, /value="stick_raw">.*?Unfiltered stick movement<small>[^<]*Turns off Finer stick movement\./s);
+  assert.match(html, /value="stick_raw">.*?Unfiltered stick movement<small>[^<]*<\/small><em class="note">Instead of Finer stick movement\./s);
   assert.match(app, /const STICKS = \["stick_precision", "stick_raw"\];/);
   assert.match(app, /if \(x\.checked && STICKS\.includes\(x\.value\)\) tweakBoxes\(\)\.forEach\(\(o\) => \{ if \(o !== x && STICKS\.includes\(o\.value\)\) o\.checked = false; \}\);/);
 });
@@ -104,7 +124,7 @@ test("presets use 1.4's Finer stick movement where Finer was, and say who tried 
   assert.match(preset("SteamOS"), /"stick_precision"/);
   assert.match(preset("macOS"), /"stick_precision"/);   // the toolkit's own choice, which has it since 1.4
   for (const n of ["SteamOS", "Windows", "macOS", "Android"]) assert.doesNotMatch(preset(n), /stick_raw/);
-  assert.match(html, /Finer stick movement changed in 1\.4: its author tried the new one in the Xbox mode on a Mac; nobody has tried it with SInput yet\./);
+  assert.match(html, /Finer stick movement changed in 1\.4: its author tried the new one in the Xbox mode on a Mac, and it is in the SteamOS test above, with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck; nobody has tried it with SInput yet\./);
 });
 
 test("the footer leads owners to recovery, the FAQ, the changes and the issue forms", () => {

@@ -189,7 +189,7 @@ test("Star and square as paddles: read back on or off; firmware without the opti
 test("Star and square as paddles off: the info says what star and square do instead", () => {
   const info = (on) => groups({ on }).find((g) => g.key === "bt_u2").rows.filter((r) => r.kind === "info").map((r) => r.text);
   assert.ok(info(["bt_u2"]).includes("Paddles: R4 P1, star P2, L4 P3, square P4. Over Bluetooth star and square then set no turbo and map nothing."));
-  assert.ok(info(["bt_u2", "bt_u2_jobs"]).includes("Paddles: R4 P1 and L4 P3. Star sets turbo and square maps L4 or R4, as by cable."));
+  assert.ok(info(["bt_u2", "bt_u2_jobs"]).includes("Paddles: R4 P1 and L4 P3. Star sets turbo and square maps L4 or R4, as by cable. Not tried on a controller yet."));
 });
 
 test("a change of Bluetooth identity says to pair again (modkit-45): a preset or a switch, from what's installed", () => {

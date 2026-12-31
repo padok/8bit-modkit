@@ -21,9 +21,15 @@ Catalog from the toolkit's local branch pr/release-014 at a1de23e (pr/charge-wak
   charging with Battery alerts, and stays dark without them or when full. Firmware with the first Charge only is
   recognised and offered the update. Only images with Charge only change; the presets' images are identical.
   Checked in the toolkit's emulator (stock's main loop around it); **not yet tried on a controller.**
+- A controller unplugged while Install checks it said "…didn't answer at 0x6000.. Nothing was written."; one full
+  stop now (audit, 0.1.4-rc7).
 
 ### Changed
 
+- Audit (0.1.4-rc7): Finer and Unfiltered stick movement, which replace each other, say so in their note ("Instead
+  of …") as the Bluetooth modes do. Where it's chosen, the page now says what isn't tried on a controller (Star and
+  square as paddles Off, this version of Charge only) and no longer says the 1.4 Finer stick movement is untried on a
+  Steam Deck (Louis used it with the Ultimate 2 mode).
 - Charge only has been tried on one controller (0.1.5-u2id, 2026-12-30): it charged, but a controller fully off,
   plugged into a separate charger, still woke a sleeping Steam Deck. The fix above isn't tried on a controller yet;
   the help and switch say so, and it stays off and in no preset.
@@ -66,7 +72,8 @@ these commits (and Fork sync re-export from it) before this is merged.
 - **Finer stick movement** is new in 1.4: a filter that follows the stick in place of 8BitDo's (which jumps in steps of
   21 or more), with a margin of 12 against noise at rest. SInput reports the same values as the Xbox mode, so it gets
   the finer positions too (checked in the toolkit's emulator). Its author tried the new filter in the Xbox mode on a
-  Mac; **nobody has tried it with SInput or on a Steam Deck yet.**
+  Mac, and Louis used it with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck (2026-12-30); **nobody has tried it
+  with SInput yet.**
 - **Unfiltered stick movement** (new, off, in no preset): every stick reading as it is, like firmware 1.06. Only one of
   the two stick tweaks: ticking one unticks the other, and the core refuses both.
 - Finer stick movement as 1.3.1 and 0.1.0 to 0.1.2 installed it is recognised and offered an update, like the other
