@@ -50,9 +50,9 @@ test("every pair of switches that replace each other says so the same way: 'Inst
 
 test("what isn't tried on a controller says so where it is chosen; what Louis tried doesn't say it's untried (audit modkit-46)", () => {
   const small = (k) => new RegExp(`value="${k}".*?<small>(.*?)</small>`, "s").exec(html)[1];
-  // Charge only: the first version was tried (and woke the Deck); this one isn't
-  assert.doesNotMatch(small("charge_only"), /Tried on one controller so far\.$/);
-  assert.match(small("charge_only"), /This version isn't tried on a controller yet\.$/);
+  // Charge only and paddles Off: Louis tried both with 0.1.4-rc7 (2026-12-31)
+  assert.match(small("charge_only"), /Tried on one controller so far\.$/);
+  assert.match(html, /To clear a mapping, hold square \+ that paddle without another button\. Off has been tried with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck/);
   assert.match(small("bt_u2"), /Tried on a Steam Deck with two controllers\./);
   assert.doesNotMatch(small("bt_u2"), /experimental|Not tried/);
   assert.match(small("bt_elite"), /Not tried on a controller yet\./);
@@ -207,7 +207,7 @@ test("Charge only: a switch off on a fresh page, in no preset, marked experiment
   assert.doesNotMatch(li[0], /Plugging in a controller that is on changes nothing, and holding Home while plugging in starts it normally/);
   assert.match(li[0], /goes back to only charging/);
   assert.match(li[0], /red charging light/);
-  assert.match(li[0], /woke a sleeping Steam Deck/);
+  assert.match(li[0], /left a sleeping Steam Deck asleep/);
 });
 
 test("Charge only brings the Home ring's code, as it needs (requires_group ring)", () => {

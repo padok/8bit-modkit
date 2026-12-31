@@ -183,9 +183,10 @@ PADDLES_HELP = ("    <li><b>Star and square as paddles.</b> In Settings, with St
                 "On (the default): over Bluetooth star and square are the paddles P2 and P4, so Steam has four paddles; they don't set turbo "
                 "or map buttons there, and turbo or mappings set by cable don't act over Bluetooth. By cable and over the dongle they work as before. "
                 "Off: star + a button sets turbo and square + L4 or R4 + buttons maps that paddle, over Bluetooth too, as 8BitDo's firmware does; "
-                "Steam then has two paddles, R4 P1 and L4 P3, and a mapped one sends its mapping instead. Off is only tried in an emulator so far.</li>\n")
+                "Steam then has two paddles, R4 P1 and L4 P3, and a mapped one sends its mapping instead. To clear a mapping, hold square + that paddle without another button. "
+                "Off has been tried with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck; in the other two modes only in an emulator so far.</li>\n")
 CHARGE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="charge_only"><span class="sw"></span><span>Charge only when plugged in while off (experimental)'
-              "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. This version isn't tried on a controller yet.</small></span></label>")
+              "<small>A switched-off controller plugged in to charge only charges, without calling the device it's paired with. Press Home to start it. Tried on one controller so far.</small></span></label>")
 
 CHARGE_HELP = ("    <li><b>Charge only when plugged in while off (experimental).</b> A switched-off controller turns itself on when a cable or charger is plugged in, "
                "and in the Bluetooth position it then calls the last device it was paired with, which can wake a sleeping Steam Deck or computer. "
@@ -194,7 +195,7 @@ CHARGE_HELP = ("    <li><b>Charge only when plugged in while off (experimental).
                "Plugged in while you play, nothing changes; when it would have turned off on the battery (the device went to sleep, Home held, or the idle time ran out) it goes back to only charging instead of calling the device again. "
                "Holding the pair button while it only charges starts it with Bluetooth, ready to pair. The 2.4 GHz position is unchanged. "
                "Plugged into a Steam Deck or its dock, the cable itself can still wake it. "
-               "It has been tried on one controller so far: it charges, but with the previous version a controller plugged into a separate charger still woke a sleeping Steam Deck; this version isn't tried yet, so it's off and no preset turns it on.</li>\n")
+               "It has been tried on one controller so far: plugged into a separate charger it left a sleeping Steam Deck asleep. It's off, and no preset turns it on.</li>\n")
 
 NAME_FIELD = '''<div class="gname" id="gname-box">
         <label for="gname">Controller name</label>

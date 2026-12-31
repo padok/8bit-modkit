@@ -27,7 +27,8 @@ The Ultimate 2 mode and SInput give Steam the right mapping, rumble and four pad
 does nothing: the 2C has none. Pairing again gives the controller a new id in Steam, so choose its layout again.
 With *Star and square as paddles* (Settings, On by default) star and square are only paddles over Bluetooth: no turbo
 and no mappings there. Off, they keep 8BitDo's jobs (star + a button: turbo; square + L4 or R4 + buttons: map that
-paddle) and Steam has two paddles, R4 and L4. Off is the same in the Elite mode; it is only tried in an emulator so far.
+paddle; square + the paddle alone clears its mapping) and Steam has two paddles, R4 and L4. Off has been tried with the
+Ultimate 2 mode on a Steam Deck; with SInput and the Elite mode it's the same, but only tried in an emulator so far.
 
 The Ultimate 2 mode outside Steam (from the code, none of it tried): programs with SDL 3's 8BitDo driver read it as
 Steam does; older SDL builds without that driver see a generic gamepad. On Linux a game without SDL gets the kernel's
@@ -54,8 +55,8 @@ It is off unless you tick it, and no preset turns it on: an Xbox 360 pad isn't a
 it the Tuning tab can't reach the controller by cable. To tune it later, install again without this tweak. Without it
 the controller keeps 8BitDo's cable mode, and a name you choose still applies there.
 
-**Charge only when plugged in while off** (experimental; its first version was tried on one controller and still woke
-a sleeping Steam Deck, this one isn't tried on a controller yet): a switched-off controller turns
+**Charge only when plugged in while off** (experimental; tried on one controller: a separate charger left a
+sleeping Steam Deck asleep): a switched-off controller turns
 itself on when a cable or charger is plugged in, and in the Bluetooth position it then calls the last host, which wakes
 a sleeping Steam Deck or computer. With this tweak such a start only charges. Press Home to start it with Bluetooth;
 hold the pair button to start it ready to pair; unplug it and it turns off again. A cable into the Steam Deck or its

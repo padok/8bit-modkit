@@ -45,7 +45,7 @@ export const paddlesOf = (keys) => (PADDLE_MODES.some((m) => keys.includes(`${m}
 export const paddlesKeys = (choice, keys) => Object.fromEntries(PADDLE_MODES.map((m) => [`${m}_jobs`, choice === "off" && keys.includes(m)]));
 const paddlesLabel = (v) => PADDLES.find((p) => p.value === v).label;
 const PADDLES_ON = "Paddles: R4 P1, star P2, L4 P3, square P4. Over Bluetooth star and square then set no turbo and map nothing.";
-const PADDLES_OFF = "Paddles: R4 P1 and L4 P3. Star sets turbo and square maps L4 or R4, as by cable. Not tried on a controller yet.";
+const PADDLES_OFF = "Paddles: R4 P1 and L4 P3. Star sets turbo and square maps L4 or R4, as by cable.";
 
 const NAME_LABEL = { bt_xbox: "Bluetooth name", bt_sinput: "Bluetooth name", bt_u2: "Bluetooth name", cable_360: "Cable name", cable_name: "Cable name",
   dongle_360: "Dongle name", dongle_dinput: "D-input name" };
