@@ -31,6 +31,9 @@ export const RUMBLE = [
 ];
 export const rumbleOf = (keys) => (keys.includes("bt_rumble_long") ? "long" : keys.includes("bt_rumble") ? "on" : "off");
 export const rumbleKeys = (choice) => ({ bt_rumble: choice !== "off", bt_rumble_long: choice === "long" });
+/** The Rumble choice to keep while the Bluetooth mode passes through modes without it: the one now with Xbox (or the Elite),
+ *  else the one kept before; null when Xbox was never chosen. */
+export const btRumbleKeep = (keys, kept) => (keys.includes("bt_xbox") ? rumbleOf(keys) : kept);
 const rumbleLabel = (v) => RUMBLE.find((r) => r.value === v).label;
 
 /** Star and square as paddles (modkit-45, Louis 2026-12-30): one choice for the Bluetooth modes with paddles, on by

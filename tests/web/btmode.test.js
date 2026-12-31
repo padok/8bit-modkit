@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { WEB } from "./env.js";
-import { BT_MODES, BT_KEYS, BT_PAIR, btModeOf, btModeKeys, btTitle, btLabel, btTitles, btChip, btChange, optionGroups, rumbleKeys, paddlesKeys, tweakNotes } from "../../web/options-model.js";
+import { BT_MODES, BT_KEYS, BT_PAIR, btModeOf, btModeKeys, btTitle, btLabel, btTitles, btChip, btChange, btRumbleKeep, optionGroups, rumbleKeys, paddlesKeys, tweakNotes } from "../../web/options-model.js";
 
 const CAT = JSON.parse(readFileSync(join(WEB, "..", "catalog", "u2c.json"), "utf8"));
 const RECIPES = CAT.recipes.map(({ key, requires, group, name }) => ({ key, requires, group, name }));
@@ -168,4 +168,16 @@ test("the review names the change of choice; the pair note is the one for a chan
   assert.equal(btChange({ dongle: true, on: ["dongle_360"], fw: null }), null);
   for (const [on, inst] of [[["bt_u2"], ["bt_sinput"]], [["bt_xbox", "bt_elite"], ["bt_xbox"]], [[], ["bt_u2"]]])
     assert.deepEqual(tweakNotes({ dongle: false, on, fw: fw(inst) }).map((n) => n.key), ["pair"], `${inst} -> ${on}`);
+});
+
+test("Rumble comes back when the choice passes through a mode without it and returns to Xbox or Elite", () => {
+  const long = ["bt_xbox", "bt_rumble", "bt_rumble_long"];
+  const kept = btRumbleKeep(long, null);                         // leaving Xbox
+  assert.equal(kept, "long");
+  assert.equal(btRumbleKeep(["bt_sinput"], kept), "long");       // passing through SInput, Ultimate 2, 8BitDo's own
+  assert.equal(btRumbleKeep([], kept), "long");
+  assert.equal(btRumbleKeep(["bt_xbox"], kept), "off");          // Rumble Off chosen with Xbox stays Off
+  assert.equal(btRumbleKeep(["bt_u2"], null), null);             // never with Xbox: the choice adds nothing
+  const src = readFileSync(join(WEB, "btmode.js"), "utf8");
+  assert.match(src, /if \(back && keptRumble\)/);
 });

@@ -4,15 +4,20 @@
 // where they were; a choice ticks the same hidden switches (options-model.js btModeKeys), so the install, the presets
 // and reading a controller go on as before. Radio buttons: Tab reaches the choice, the arrow keys move within it.
 // Nothing here talks to a device.
-import { BT_MODES, BT_KEYS, BT_PAIR, btModeOf, btModeKeys, btTitle } from "./options-model.js";
+import { BT_MODES, BT_KEYS, BT_PAIR, btModeOf, btModeKeys, btRumbleKeep, btTitle, rumbleKeys } from "./options-model.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const box = (key) => document.querySelector(`.tweak[value="${key}"]`);
 const ticked = () => [...document.querySelectorAll(".tweak")].filter((x) => x.checked).map((x) => x.value);
 
+let keptRumble = null;   // Rumble as it was with Xbox, for when the arrow keys pass through other modes and come back
+
 function choose(value) {
+  const before = ticked(), back = !before.includes("bt_xbox") && btModeKeys(value).bt_xbox;
+  keptRumble = btRumbleKeep(before, keptRumble);
   for (const [key, on] of Object.entries(btModeKeys(value))) box(key).checked = on;
+  if (back && keptRumble) for (const [key, on] of Object.entries(rumbleKeys(keptRumble))) box(key).checked = on;
   // app.js renders as for a switch: Rumble and the Elite go without Xbox, Star and square's switch follows the mode.
   // Not one of app.js's MODES, so its one-at-a-time rule leaves the keys as set here.
   box("bt_elite").dispatchEvent(new Event("change", { bubbles: true }));
