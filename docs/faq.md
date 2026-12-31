@@ -29,8 +29,8 @@ checksum. This project never includes, hosts or downloads it.
 isn't there on another computer. The page reminds you after every backup until you save or dismiss it.
 
 **Steam shows a PlayStation layout or wrong buttons after a reconnect (SInput).** Steam's SDL build sometimes falls back
-to a generic mapping on reconnect with SInput; turn the controller off and on again, or use *8BitDo Ultimate 2 over
-Bluetooth* (the SteamOS / Steam preset), which hasn't had this. The fix is in SDL after 3.4.0.
+to a generic mapping on reconnect with SInput; turn the controller off and on again, or use the Bluetooth mode *8BitDo
+Ultimate 2* (the SteamOS / Steam preset), which hasn't had this. The fix is in SDL after 3.4.0.
 
 **The controller turns off when I hold Home with the stick (Steam's mouse).** Use the Home hold time tweak with
 "restart": other input while Home is held starts the time again. The hardware still turns off after about 10 seconds
@@ -43,7 +43,7 @@ then add it back if you want it. No preset ticks it.
 **Two 2Cs in Steam swap or replace each other.** Give each its own name (Settings card, Controller name) and install
 again: with different names Steam lists them as two controllers. In SInput mode Steam still keeps their layouts by the
 order they connect in, not per controller: the first 2C to connect gets the first layout. Switch them on in the same
-order, or give both the same layout. Better: *8BitDo Ultimate 2 over Bluetooth* (the SteamOS / Steam preset): Steam
+order, or give both the same layout. Better: the Bluetooth mode *8BitDo Ultimate 2* (the SteamOS / Steam preset): Steam
 then sees an 8BitDo Ultimate 2 Wireless, a controller it knows by its Bluetooth address, so each 2C keeps its own
 layout (tried on a Steam Deck with two 2Cs). Pairing again gives the controller a new address, so Steam treats it
 as new and its layout has to be chosen again.
@@ -51,7 +51,7 @@ as new and its layout has to be chosen again.
 **Diagnostics' vibration test does nothing by cable on Windows.** Chrome can't make the 2C vibrate by cable there;
 Windows' own Xbox driver and games can. Over Bluetooth, or in a game, it vibrates as set in the Tuning tab.
 
-**Do I have to pair again?** After changing a Bluetooth tweak (mode or name), yes: remove the controller from the
+**Do I have to pair again?** After changing the Bluetooth mode or name, yes: remove the controller from the
 system's Bluetooth devices and pair it again.
 
 **My controller isn't supported.** Open a "new controller" issue with what it is and its firmware version.

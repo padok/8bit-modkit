@@ -27,7 +27,7 @@ async function fresh() {
 const switches = (rumble, more = []) => { const k = rumbleKeys(rumble); return ["bt_xbox", ...(k.bt_rumble ? ["bt_rumble"] : []), ...(k.bt_rumble_long ? ["bt_rumble_long"] : []), "settings", "home_hold", ...more]; };
 const body = (on, hold, name, write) => ({ tweaks: [...on, "ring_normal", "ble_interval", "battery_table", "ota_block", "bt_plain_icon"],
   names: { home_hold: hold }, name, base: "backup", write, device: "controller" });
-const card = (fw, on, hold, name) => optionGroups({ dongle: false, fw, on, name, hold, slots: core.name_preview(name).slots, titles: {} });
+const card = (fw, on, hold, name) => optionGroups({ dongle: false, fw, on, name, hold, slots: core.name_preview(name).slots, titles: {}, recipes: backend.CAT.recipes });
 
 test("an install with the card's values reads back as installed, and nothing is left to change", needStock, async () => {
   const sim = await fresh();

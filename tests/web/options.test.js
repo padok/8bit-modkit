@@ -3,6 +3,9 @@
 // tweaks, each with what is installed and what the install will write. Pure functions, no controller needed.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { WEB } from "./env.js";
 import { HOLD_TIMES, parseHold, holdText, holdShown, RUMBLE, rumbleOf, rumbleKeys, PADDLES, paddlesOf, paddlesKeys, optionGroups, reviewChanges, sentName, typedStays, tweakNotes, PAIR_NOTE } from "../../web/options-model.js";
 
 const TITLES = { bt_xbox: "Xbox Series X|S controller over Bluetooth", bt_sinput: "Steam over Bluetooth (experimental)",
@@ -15,7 +18,9 @@ const DEFAULT = { bt_xbox: "8BitDo Ultimate 2C (X/S)", bt_sinput: "8BitDo Ultima
 const slots = (name) => Object.keys(SUFFIX).map((key) => ({ key, text: name ? name + SUFFIX[key] : DEFAULT[key], fits: true, short: null }));
 const fwWith = (recipes, held = {}) => ({ known: true, recipes,
   names: Object.fromEntries([...Object.keys(SUFFIX).filter((k) => !k.startsWith("dongle")), "home_hold"].map((k) => [k, { default: k === "home_hold" ? "2.5 s" : DEFAULT[k], held: held[k] ?? null }])) });
-const groups = (over) => optionGroups({ dongle: false, on: [], titles: TITLES, name: "", slots: slots(""), fw: null, hold: "", ...over });
+// the catalog's rules decide what sits under the Bluetooth mode (modkit-47)
+const RECIPES = JSON.parse(readFileSync(join(WEB, "..", "catalog", "u2c.json"), "utf8")).recipes.map(({ key, requires, name }) => ({ key, requires, name }));
+const groups = (over) => optionGroups({ dongle: false, on: [], titles: TITLES, recipes: RECIPES, name: "", slots: slots(""), fw: null, hold: "", ...over });
 const keysOf = (gs) => gs.map((g) => g.key);
 const row = (gs, key, kind) => gs.find((g) => g.key === key).rows.find((r) => r.kind === kind);
 
@@ -53,7 +58,7 @@ test("each option shows only under its ticked tweak, in the order of the tweaks"
   assert.deepEqual(keysOf(groups({ on: ["bt_sinput", "cable_360", "settings", "home_hold"] })), ["bt_sinput", "cable_360", "home_hold", "settings"]);
   assert.deepEqual(keysOf(groups({ on: ["bt_xbox"] })), ["bt_xbox"]);
   const gs = groups({ on: ["bt_xbox", "home_hold", "settings"] });
-  assert.equal(gs[0].title, TITLES.bt_xbox);
+  assert.equal(gs[0].title, "Bluetooth mode: Xbox");   // modkit-47: the group is the Bluetooth mode
   assert.deepEqual(gs[0].rows.map((r) => r.kind), ["name", "rumble"]);
   assert.deepEqual(gs.find((g) => g.key === "home_hold").rows.map((r) => r.kind), ["hold"]);
   assert.deepEqual(gs.find((g) => g.key === "settings").rows, [{ kind: "info", text: "Fine-tuning is in the Tuning tab, by cable, without reinstalling." }]);
@@ -150,7 +155,7 @@ test("the Ultimate 2 mode (modkit-42) has its own group: its Bluetooth name, the
   const u2slots = [...slots("Pad"), { key: "bt_u2", text: "Pad (U2)", fits: true, short: null }];
   const gs = groups({ on: ["bt_u2", "cable_360", "settings"], titles: { ...TITLES, bt_u2: "8BitDo Ultimate 2 over Bluetooth" }, name: "Pad", slots: u2slots });
   assert.deepEqual(keysOf(gs), ["bt_u2", "cable_360", "settings"]);
-  assert.equal(gs[0].title, "8BitDo Ultimate 2 over Bluetooth");
+  assert.equal(gs[0].title, "Bluetooth mode: 8BitDo Ultimate 2");
   assert.deepEqual(gs[0].rows.map((r) => r.kind), ["name", "info", "paddles", "info"]);
   assert.equal(row(gs, "bt_u2", "name").label, "Bluetooth name");
   assert.equal(row(gs, "bt_u2", "name").next, "Pad (U2)");

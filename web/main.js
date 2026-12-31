@@ -29,6 +29,7 @@ function load(src) {
 
 await backend.ready();
 window.modkitCore = core;
+window.modkitRecipes = () => backend.CAT.recipes;   // the catalog's rules, for what sits under the Bluetooth mode (options.js)
 await import("./options.js");   // the Settings card and the review (ours): app.js draws them on every render
 for (const s of ["diagnostics.js", "settings.js", "app.js"]) await load(s);
 $("version").textContent = "v" + backend.VERSION;

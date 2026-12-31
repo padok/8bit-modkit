@@ -91,7 +91,7 @@ export async function loadBackendWith(pkg) {
   const from = join(WEB, pkg);
   if (!existsSync(join(from, "modkit_web_bg.wasm"))) throw new Error(`web/${pkg} is missing: run python tools/build_web.py --${pkg.slice(4)} first`);
   const dir = mkdtempSync(join(tmpdir(), "modkit-web-"));
-  for (const f of ["backend.js", "hid.js", "store.js", "remind.js"]) copyFileSync(join(WEB, f), join(dir, f));
+  for (const f of ["backend.js", "hid.js", "store.js", "remind.js", "options-model.js"]) copyFileSync(join(WEB, f), join(dir, f));
   cpSync(from, join(dir, "pkg"), { recursive: true });
   const backend = await import(pathToFileURL(join(dir, "backend.js")).href);
   await backend.ready();

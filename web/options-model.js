@@ -47,9 +47,50 @@ const paddlesLabel = (v) => PADDLES.find((p) => p.value === v).label;
 const PADDLES_ON = "Paddles: R4 P1, star P2, L4 P3, square P4. Over Bluetooth star and square then set no turbo and map nothing.";
 const PADDLES_OFF = "Paddles: R4 P1 and L4 P3. Star sets turbo and square maps L4 or R4, as by cable.";
 
+/** Bluetooth mode (modkit-47, Louis 2026-12-31): one choice in place of the switches Xbox, Elite, SInput and Ultimate 2.
+ *  Page only: each choice ticks the same recipe keys the switches did (hidden switches, as Rumble's), so the catalog,
+ *  the core and the firmware bytes are unchanged. The Elite is the Xbox mode with separate paddles: both keys. */
+export const BT_MODES = [
+  { value: "xbox", label: "Xbox", keys: ["bt_xbox"],
+    who: "Windows, macOS, Android and their games recognise it as an Xbox Series X|S controller." },
+  { value: "elite", label: "Xbox Elite", experimental: true, keys: ["bt_xbox", "bt_elite"],
+    who: "The Xbox mode as an Xbox Elite Series 2, for Steam on Windows and Linux: the four paddles are separate buttons. Not tried on a controller yet." },
+  { value: "sinput", label: "Steam (SInput)", experimental: true, keys: ["bt_sinput"],
+    who: "For Steam and other SDL 3 programs, with rumble and the four paddles. Two of them can swap layouts in Steam; 8BitDo Ultimate 2 doesn't." },
+  { value: "u2", label: "8BitDo Ultimate 2", keys: ["bt_u2"],
+    who: "For Steam and other SDL programs: it keeps each controller's own layout, with rumble and the four paddles. Tried on a Steam Deck." },
+  { value: "stock", label: "8BitDo's own", keys: [],
+    who: "As without tweaks: 8BitDo's own Bluetooth controller, with no rumble over Bluetooth." },
+];
+export const BT_KEYS = ["bt_xbox", "bt_elite", "bt_sinput", "bt_u2"];
+export const BT_PAIR = "After changing it, remove the controller from your device's Bluetooth list and pair it again.";
+const btMode = (value) => BT_MODES.find((m) => m.value === value);
+/** The choice a set of keys is: the mode whose keys are all there, the one with most keys first (the Elite before Xbox);
+ *  8BitDo's own when none is. Any reading names one, also a combination the page would not make. */
+export const btModeOf = (keys) => ([...BT_MODES].sort((a, b) => b.keys.length - a.keys.length)
+  .find((m) => m.keys.length && (m.keys.every((k) => keys.includes(k)) || (m.value === "elite" && keys.includes("bt_elite")))) || btMode("stock")).value;
+/** The four mode switches for a choice: {bt_xbox, bt_elite, bt_sinput, bt_u2: ticked}. */
+export const btModeKeys = (value) => Object.fromEntries(BT_KEYS.map((k) => [k, btMode(value).keys.includes(k)]));
+export const btLabel = (value) => `${btMode(value).label}${btMode(value).experimental ? " (experimental)" : ""}`;
+export const btTitle = (value) => `Bluetooth mode: ${btLabel(value)}`;
+/** Titles for read firmware ([{key, title}], in the keys' order): the mode's keys become one entry, named as the choice. */
+export function btTitles(keys, titleOf) {
+  const mode = btModeOf(keys), main = mode === "elite" ? "bt_elite" : btMode(mode).keys[0];
+  return keys.filter((k) => !BT_KEYS.includes(k) || k === main).map((k) => ({ key: k, title: k === main ? btTitle(mode) : titleOf(k) }));
+}
+/** The read firmware's one chip for the Bluetooth mode. */
+export const btChip = (keys) => (btModeOf(keys) === "stock" ? { key: "bt_mode", title: "Bluetooth mode", on: false } : { key: "bt_mode", title: btTitle(btModeOf(keys)), on: true });
+/** The review's line when the install changes the choice; null when it stays (from: null when nothing was read). */
+export function btChange(s) {
+  if (s.dongle) return null;
+  const fw = s.fw && s.fw.known && s.fw.device !== "dongle" ? s.fw : null;
+  const from = fw ? btModeOf(fw.recipes || []) : null, to = btModeOf(s.on);
+  return from === to ? null : { what: "Bluetooth mode", from: from && btLabel(from), to: btLabel(to) };
+}
+
 const NAME_LABEL = { bt_xbox: "Bluetooth name", bt_sinput: "Bluetooth name", bt_u2: "Bluetooth name", cable_360: "Cable name", cable_name: "Cable name",
   dongle_360: "Dongle name", dongle_dinput: "D-input name" };
-const CONTROLLER_GROUPS = ["bt_xbox", "bt_sinput", "bt_u2", "cable_360", "cable_name", "home_hold", "settings"];
+const CONTROLLER_GROUPS = ["bt_mode", "cable_360", "cable_name", "home_hold", "settings"];
 const DONGLE_GROUPS = ["dongle_360", "dongle_dinput"];
 const RUMBLE_INFO = { kind: "info", text: "Rumble: built in, at the vibration strength set in the Tuning tab." };
 const CABLE_NAME_TITLE = "Name over cable";   // the catalog's title; it has no switch of its own
@@ -92,19 +133,28 @@ export function optionGroups(s) {
     const next = s.keepNames && typeof installed === "string" ? installed : x.text;
     return { ...row("name", NAME_LABEL[key], installed, next, (v) => v), fits: x.fits !== false, short: x.short || null };
   };
+  const mode = btModeOf(s.on), modeKeys = btMode(mode).keys;
   const shown = (key) => key === "cable_name"
     ? s.on.length > 0 && !s.on.includes("cable_360") && (!!s.name.trim() || !!(has && has.on("cable_name")))
-    : s.on.includes(key);
-  const paddles = (mode) => {
+    : key === "bt_mode" ? mode !== "stock" : s.on.includes(key);
+  const paddles = (key) => {
     const next = paddlesOf(s.on);
-    return [row("paddles", "Star and square as paddles", has ? has.paddles(mode) : null, next, paddlesLabel),
+    return [row("paddles", "Star and square as paddles", has ? has.paddles(key) : null, next, paddlesLabel),
       { kind: "info", text: next === "on" ? PADDLES_ON : PADDLES_OFF }];
   };
+  // under the Bluetooth mode, what the catalog's rules allow with the chosen mode's keys: its name (the recipe that has
+  // one), Rumble (bt_rumble's requires), Star and square as paddles (a _jobs recipe of the mode); built-in rumble otherwise
+  const recipe = (k) => (s.recipes || []).find((r) => r.key === k);
+  const fits = (r) => !!r && r.requires.every((q) => modeKeys.includes(q));
+  const bt = () => {
+    const named = modeKeys.find((k) => recipe(k) && recipe(k).name);
+    const jobs = (s.recipes || []).find((r) => r.key.endsWith("_jobs") && modeKeys.includes(r.key.slice(0, -5)) && fits(r));
+    return [...(named ? [name(named)] : []),
+      fits(recipe("bt_rumble")) ? row("rumble", "Rumble over Bluetooth", has ? has.rumble : null, rumbleOf(s.on), rumbleLabel) : RUMBLE_INFO,
+      ...(jobs ? paddles(jobs.key.slice(0, -5)) : [])];
+  };
   const rows = {
-    bt_xbox: () => [name("bt_xbox"), row("rumble", "Rumble over Bluetooth", has ? has.rumble : null, rumbleOf(s.on), rumbleLabel),
-      ...(s.on.includes("bt_elite") ? paddles("bt_elite") : [])],
-    bt_sinput: () => [name("bt_sinput"), RUMBLE_INFO, ...paddles("bt_sinput")],
-    bt_u2: () => [name("bt_u2"), RUMBLE_INFO, ...paddles("bt_u2")],   // the same rumble and paddles as SInput's (firmware-src/u2.c)
+    bt_mode: bt,
     cable_360: () => [name("cable_360")],
     cable_name: () => [name("cable_name")],
     home_hold: () => [row("hold", "Home hold time", has ? has.hold : null, holdText(parseHold(s.hold)), holdShown)],
@@ -112,8 +162,10 @@ export function optionGroups(s) {
     dongle_360: () => [name("dongle_360")],
     dongle_dinput: () => [name("dongle_dinput")],
   };
-  return (s.dongle ? DONGLE_GROUPS : CONTROLLER_GROUPS).filter(shown)
-    .map((key) => ({ key, title: (s.titles || {})[key] || (key === "cable_name" ? CABLE_NAME_TITLE : key), rows: rows[key]() }));
+  // the Bluetooth group keeps its mode's key (bt_xbox for Xbox and the Elite), as before the choice
+  const groupOf = (key) => key !== "bt_mode" ? { key, title: (s.titles || {})[key] || (key === "cable_name" ? CABLE_NAME_TITLE : key) }
+    : { key: modeKeys[0], title: btTitle(mode), mode, installedMode: has ? btModeOf(s.fw.recipes || []) : null };
+  return (s.dongle ? DONGLE_GROUPS : CONTROLLER_GROUPS).filter(shown).map((key) => ({ ...groupOf(key), rows: rows[key]() }));
 }
 optionGroups.empty = "No settings for the chosen tweaks.";
 
@@ -142,8 +194,8 @@ export const CABLE_360_NOTE = "With this, the cable connection becomes an Xbox 3
 const NOTES = { cable_360: CABLE_360_NOTE };
 export const NOTE_KEYS = Object.keys(NOTES);
 
-/** What the controller is over Bluetooth: each mode, and the Elite apart from the Xbox mode; "" for 8BitDo's own. */
-const btIdentity = (keys) => (keys.includes("bt_elite") ? "bt_elite" : ["bt_xbox", "bt_sinput", "bt_u2"].find((k) => keys.includes(k)) || "");
+/** What the controller is over Bluetooth: the Bluetooth mode (the Elite apart from Xbox, 8BitDo's own when none). */
+const btIdentity = btModeOf;
 /** modkit-45: the review's note when the install changes what the controller is over Bluetooth, from a preset or a switch. */
 export const PAIR_NOTE = "The controller becomes a different controller over Bluetooth: remove it from your device's Bluetooth list and pair it again. Steam then sees a new controller, so choose its layout again.";
 

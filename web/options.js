@@ -4,7 +4,8 @@
 // hidden switches bt_rumble and bt_rumble_long, Star and square as paddles into the mode's hidden _jobs switch; the name
 // is main.js's field. Nothing here talks to a device.
 import * as core from "./pkg/modkit_web.js";
-import { optionGroups, reviewChanges, tweakNotes, NOTE_KEYS, HOLD_TIMES, HOLD_STOCK, parseHold, holdText, RUMBLE, rumbleKeys, PADDLES, paddlesKeys } from "./options-model.js";
+import { optionGroups, reviewChanges, tweakNotes, NOTE_KEYS, HOLD_TIMES, HOLD_STOCK, parseHold, holdText, RUMBLE, rumbleKeys, PADDLES, paddlesKeys, btChange } from "./options-model.js";
+import { drawMode } from "./btmode.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -18,7 +19,7 @@ let shown = { fw: null, busy: false, dongle: false };
 
 function state() {
   const all = boxes(shown.dongle), name = $("gname").value;
-  return { dongle: shown.dongle, fw: shown.fw, name, slots: core.name_preview(name).slots, hold: holdBox().value,
+  return { dongle: shown.dongle, fw: shown.fw, name, recipes: window.modkitRecipes ? window.modkitRecipes() : [], slots: core.name_preview(name).slots, hold: holdBox().value,
     keepNames: !!(window.modkitKeepNames && window.modkitKeepNames()),
     on: all.filter((x) => x.checked).map((x) => x.value), titles: Object.fromEntries(all.map((x) => [x.value, titleOf(x)])) };
 }
@@ -78,14 +79,16 @@ function row(r) {
 
 function review(s, groups) {
   const item = (what, text) => el("li", {}, el("span", { textContent: what }), el("b", { textContent: text }));
-  const ticked = boxes(s.dongle).filter((x) => x.checked && !x.closest(".tw").hidden).map(titleOf);
+  // the Bluetooth mode by its choice's name (btmode.js); its switches are hidden
+  const ticked = [...(s.dongle ? [] : window.modkitBtTitles()), ...boxes(s.dongle).filter((x) => x.checked && !x.closest(".tw").hidden).map(titleOf)];
   const none = s.dongle ? "None: the original firmware 1.03" : "None";
   $("review-list").replaceChildren(item("Tweaks", ticked.length ? ticked.join(", ") : none),
-    ...reviewChanges(groups).map((c) => item(c.what, c.from === null ? c.to : `${c.from} → ${c.to}`)),
+    ...[btChange(s), ...reviewChanges(groups)].filter(Boolean).map((c) => item(c.what, c.from === null ? c.to : `${c.from} → ${c.to}`)),
     ...tweakNotes(s).map((n) => item("Note", n.text)));
 }
 
 function draw() {
+  if (!shown.dongle) drawMode(shown.busy);
   const s = state(), groups = optionGroups(s), list = $("options-groups");
   const focus = list.contains(document.activeElement) ? document.activeElement.dataset.opt : null;   // a redraw keeps the keyboard where it was
   list.replaceChildren(...groups.map((g) => el("div", { className: "optg" }, el("h3", { textContent: g.title }), ...g.rows.map(row))));

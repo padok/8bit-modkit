@@ -14,6 +14,12 @@ Take ideas from other projects (arithon's toolkit, SDL, others) and implement th
 Don't keep another project's format, data or quirks only for parity. The firmware bytes a tweak writes are the
 exception: they must stay identical to the toolkit's builds (the golden tests check that).
 
+Where the page knowingly differs from the toolkit's page, it is written here:
+
+- **Bluetooth mode** (0.1.5, Louis 2026-12-31): one choice (Xbox, Xbox Elite, Steam (SInput), 8BitDo Ultimate 2,
+  8BitDo's own) in place of the toolkit's switch per mode. `adapt_page.py` hides those switches and fails if one
+  changes upstream; `web/btmode.js` draws the choice, which ticks the same recipe keys (`tests/web/btmode.test.js`).
+
 ## Hard rules
 
 - **Never commit, host or ship 8BitDo firmware or any bytes of it**: no images, no .dat files, no backups, no fragments
@@ -40,7 +46,7 @@ exception: they must stay identical to the toolkit's builds (the golden tests ch
 | `crates/core/tests` | golden (against the toolkit, needs stock), sim (simulated devices), synthetic, catalog_clean (no stock bytes) |
 | `crates/web` | modkit-web: WebAssembly bindings for the page |
 | `catalog/` | `u2c.json`, `u2c-dongle.json`: the recipes, exported from the toolkit; `u2w.json` (+ `u2w-NOTICE.md`): the Ultimate 2 Wireless's, from sibwase's patcher via `tools/export_u2w_catalog.py` (never by hand) |
-| `web/` | the site: `main.js` starts it, `backend.js` answers the page's calls, `hid.js` WebHID, `store.js` backups (IndexedDB), `remind.js` save reminders, `live.js` the Live View buttons, `glyphs/` their glyphs (Kenney, CC0), `modkit.css`; `dev/` local-only simulators |
+| `web/` | the site: `main.js` starts it, `backend.js` answers the page's calls, `hid.js` WebHID, `store.js` backups (IndexedDB), `remind.js` save reminders, `btmode.js` the Bluetooth mode choice, `live.js` the Live View buttons, `glyphs/` their glyphs (Kenney, CC0), `modkit.css`; `dev/` local-only simulators |
 | `tests/web` | node tests of the page's flows, store, page and HID lock |
 | `tests/tools` | Python tests of the tools (no network) |
 | `tools/` | `build_web.py` (wasm), `adapt_page.py`, `build_site.py` (the Pages folder, scanned), `export_catalog.py`, `make_golden.py`, `make_dongle_golden.py`, `export_u2w_catalog.py` + `make_u2w_golden.py` (Ultimate 2 Wireless, with `u2w_ref.py`), `import_glyphs.py`, `serve.py`, `upstream_watch.py` (what's new in the repos we take from, `upstream.json`), `fork_sync.py` (the catalog's pin), `rebuild_modkit_branch.sh` (the toolkit fork's `modkit` branch) |
