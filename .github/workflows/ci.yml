@@ -16,7 +16,7 @@ jobs:
       - name: Rust (the version in rust-toolchain.toml)
         run: rustup toolchain install && rustc --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
+      - uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2
         with:
           tool: wasm-bindgen-cli@0.2.130
       # 8BitDo's firmware 1.09 bank A for the golden, flow and site-scan checks: from two repository secrets (xz,
