@@ -3,7 +3,7 @@
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions:
 [Semantic Versioning](https://semver.org/). Each release names the toolkit commit its catalog comes from.
 
-## [Unreleased]
+## [0.1.5] - 2027-01-02
 
 Page only: the catalog, the core and the firmware the page writes are 0.1.4's, byte for byte.
 
