@@ -74,14 +74,15 @@ def page():
         sys.exit("cname field not found")
     t = cards(t)
     # ours (Louis 2026-12-17): with the Xbox 360 cable mode the cable is an XUSB pad, not HID, so the Tuning tab can't
-    # reach the controller by cable. Off on a fresh page, and a note under the switch while it's ticked (options.js)
-    t = sub(t, '<input type="checkbox" class="tweak" value="cable_360" checked>', '<input type="checkbox" class="tweak" value="cable_360">', name="360 off")
-    t, found = re.subn(r'(<input type="checkbox" class="tweak" value="cable_360">.*?</label>)',
-                       lambda m: m.group(1) + '\n        <p class="tweak-note" id="note-cable_360" role="note" hidden>' + cable_360_note() + "</p>", t, count=1, flags=re.S)
+    # reach the controller by cable: off on a fresh page. Since 2027-01-02 the USB mode choice (web/btmode.js, drawn in
+    # #usb-mode) takes the switch's place, as the Bluetooth mode does for its four; the switch stays, hidden
+    t, found = re.subn(r'<label class="tw">(<input type="checkbox" class="tweak" value="cable_360") checked>',
+                       r'<div class="btmode" id="usb-mode"></div>\n        <label class="tw" hidden>\1>', t, count=1)
     if found != 1:
-        sys.exit("cable_360 switch not found")
+        sys.exit("cable_360 switch not found (the USB mode choice takes its place)")
     t = sub(t, "Windows may show the old name until you remove the controller in Device Manager.</li>",
             "Windows may show the old name until you remove the controller in Device Manager. " + cable_360_note() + " No preset turns it on.</li>", name="360 help")
+    t = sub(t, "    <li><b>Xbox 360 controller over cable.</b>", usb_mode_help() + "    <li><b>USB mode: Xbox 360.</b>", name="usb help")
     # SInput is offered here; before it, ours (modkit-35): the Xbox mode as an Elite Series 2, named as on the Ultimate 2 Wireless
     t = sub(t, '<label class="tw" id="sinput-tw" hidden>', ELITE_ROW + '\n        <label class="tw" id="sinput-tw">', name="sinput")
     # ours (modkit-42): right after SInput, the 2C as an 8BitDo Ultimate 2 Wireless, off, in no preset
@@ -97,12 +98,7 @@ def page():
             "Steam doesn't tell two of them apart, so their layouts can swap, and after a reconnect Steam sometimes uses a generic mapping; "
             "8BitDo Ultimate 2 over Bluetooth has neither problem. "
             "Star and square keep turbo and mappings instead of being paddles with Star and square as paddles, in Settings.", name="sinput help")
-    # ours (modkit-45): each Bluetooth mode's note says what ticking it does (MODES in app.js: one at a time)
-    t = sub(t, '<em class="note">Instead of Xbox Series X|S controller over Bluetooth.</em>',
-            '<em class="note">Instead of Xbox Series X|S controller over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.</em>', name="sinput note")
-    t = sub(t, "<span>Xbox Series X|S controller over Bluetooth<small>macOS and its games recognise the controller over Bluetooth.</small>",
-            "<span>Xbox Series X|S controller over Bluetooth<small>macOS and its games recognise the controller over Bluetooth.</small>"
-            '<em class="note">Instead of Steam over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.</em>', name="xbox note")
+    t = bt_mode_choice(t)
     # ours (audit modkit-46): the two stick filters replace each other as the Bluetooth modes do (STICKS in app.js, the
     # catalog's group "sticks"), so they say it the same way, in the note
     t = sub(t, "<span>Finer stick movement<small>Slow stick movements are smooth instead of advancing in small jumps.</small>",
@@ -120,6 +116,10 @@ def page():
     if found != 1:
         sys.exit("multi_host switch not found")
     t, found = re.subn(r"(    <li><b>Several Bluetooth devices\.</b>[^\n]*</li>\n)", lambda m: m.group(1) + CHARGE_HELP + PADDLES_HELP, t, count=1)
+    # ours (modkit-47): the Bluetooth mode in Help, before its Xbox choice, and Rumble named by it
+    if found == 1:
+        t = sub(t, "    <li><b>Xbox Series X|S controller over Bluetooth.</b>", bt_mode_help() + "    <li><b>Bluetooth mode: Xbox.</b>", name="bt help")
+        t = sub(t, "It needs the Xbox Series X|S tweak.", "It needs the Bluetooth mode Xbox or Xbox Elite.", name="rumble help")
     if found != 1:
         sys.exit("Several Bluetooth devices' help not found")
     # OS-neutral wording
@@ -159,11 +159,55 @@ def page():
     (WEB / "index.html").write_text(t, encoding="utf-8", newline="")
 
 
+# ours (modkit-47, Louis 2026-12-31): one Bluetooth mode choice in place of the switches Xbox, Elite, SInput and Ultimate 2,
+# a known departure from the toolkit's page (AGENTS.md, The clean way). The switches stay, hidden, without their notes:
+# the choice (web/btmode.js, drawn in #bt-mode where they were) ticks them, and the install reads them as before.
+BT_ROWS = ("bt_xbox", "bt_elite", "bt_sinput", "bt_u2")
+
+
+def bt_mode_choice(t):
+    for i, key in enumerate(BT_ROWS):
+        row = re.compile(r'<label class="tw"( id="sinput-tw")?>(<input type="checkbox" class="tweak" value="' + key
+                         + r'"[^>]*><span class="sw"></span><span>[^<]*<small>[^<]*</small>)(<em class="note">[^<]*</em>)?(</span></label>)')
+        t, found = row.subn(lambda m: ('<div class="btmode" id="bt-mode"></div>\n        ' if i == 0 else "")
+                            + f'<label class="tw"{m.group(1) or ""} hidden>{m.group(2)}{m.group(4)}', t, count=1)
+        if found != 1:
+            sys.exit(f"the {key} switch not found (the Bluetooth mode choice takes its place)")
+    return t
+
+
+def bt_modes():
+    """The choices as web/options-model.js has them: [(label, experimental, who)] (one text, two places, as CABLE_360_NOTE)."""
+    js = (WEB / "options-model.js").read_text(encoding="utf-8")
+    found = re.findall(r'\{ value: "(\w+)", label: "([^"]+)",( experimental: true,)? keys: \[[^\]]*\],\s*who: "([^"]+)" \}',js[:js.index("export const USB_MODES")])
+    if [f[0] for f in found] != ["xbox", "elite", "sinput", "u2", "stock"]:
+        sys.exit("BT_MODES not found in web/options-model.js")
+    return [(label, bool(exp), who) for _, label, exp, who in found]
+
+
+def bt_mode_help():
+    items = "".join(f"<li><b>{label}</b>{' (experimental)' if exp else ''}. {who}</li>" for label, exp, who in bt_modes())
+    return ("    <li><b>Bluetooth mode.</b> One choice for what the controller is over Bluetooth:<ul>" + items + "</ul>"
+            "Under it in Settings: the Bluetooth name, and what fits the mode (Rumble with Xbox and Xbox Elite, Star and square as"
+            " paddles with the three modes that have paddles). After changing it, remove the controller from your device's Bluetooth"
+            " list and pair it again. The toolkit's page has a switch for each mode instead.</li>\n")
+
+
+def usb_mode_help():
+    js = (WEB / "options-model.js").read_text(encoding="utf-8")
+    found = re.findall(r'\{ value: "(stock|x360)", label: "([^"]+)", keys: \[[^\]]*\],\s*who: "([^"]+)" \}', js[js.index("export const USB_MODES"):])
+    if [f[0] for f in found] != ["stock", "x360"]:
+        sys.exit("USB_MODES not found in web/options-model.js")
+    items = "".join(f"<li><b>{label}</b>. {who}</li>" for _, label, who in found)
+    return ("    <li><b>USB mode.</b> One choice for what the controller is by cable:<ul>" + items + "</ul>"
+            "The toolkit's page has a switch for Xbox 360 instead.</li>\n")
+
+
 ELITE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_elite"><span class="sw"></span><span>Xbox Elite Series 2 over Bluetooth (experimental)'
              "<small>With the Xbox mode: the controller is an Xbox Elite Series 2, and the paddles are separate buttons in Steam "
              "(R4 P1, star P2, L4 P3, square P4; or star and square keep turbo and mappings: Star and square as paddles, in Settings). "
              "Pair again after changing it. Not tried on a controller yet.</small>"
-             '<em class="note">Needs Xbox Series X|S controller over Bluetooth.</em></span></label>')
+             '</span></label>')
 
 U2_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_u2"><span class="sw"></span><span>8BitDo Ultimate 2 over Bluetooth'
           "<small>For Steam and other SDL programs: Steam shows an 8BitDo Ultimate 2 and keeps each controller's own layout, so two of them "
@@ -171,7 +215,7 @@ U2_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_u2">
           "Star and square as paddles, in Settings); the gyro Steam shows does nothing, as this controller has none. "
           "Pair it again after changing it. Pairing it again gives it a new id in Steam, so choose its layout again. "
           "For other games, the Xbox mode. Unofficial: not made or approved by 8BitDo. Tried on a Steam Deck with two controllers.</small>"
-          '<em class="note">Instead of Xbox Series X|S controller over Bluetooth or Steam over Bluetooth.</em></span></label>')
+          '</span></label>')
 
 # ours (modkit-45): the switches Star and square as paddles sets (options.js), hidden as Rumble's two
 JOBS_ROWS = "".join(
@@ -179,7 +223,7 @@ JOBS_ROWS = "".join(
     "<small>Chosen in Settings: Star and square as paddles, Off.</small></span></label>"
     for key, mode in (("bt_sinput_jobs", "SInput"), ("bt_u2_jobs", "Ultimate 2"), ("bt_elite_jobs", "Elite Series 2")))
 
-PADDLES_HELP = ("    <li><b>Star and square as paddles.</b> In Settings, with Steam over Bluetooth, 8BitDo Ultimate 2 over Bluetooth or the Elite Series 2. "
+PADDLES_HELP = ("    <li><b>Star and square as paddles.</b> In Settings, with the Bluetooth mode Steam (SInput), 8BitDo Ultimate 2 or Xbox Elite. "
                 "On (the default): over Bluetooth star and square are the paddles P2 and P4, so Steam has four paddles; they don't set turbo "
                 "or map buttons there, and turbo or mappings set by cable don't act over Bluetooth. By cable and over the dongle they work as before. "
                 "Off: star + a button sets turbo and square + L4 or R4 + buttons maps that paddle, over Bluetooth too, as 8BitDo's firmware does; "
@@ -300,12 +344,12 @@ HELP_PRESETS = '''    <section data-hsec="presets" hidden>
   <h4>Presets</h4>
   <p>A preset only ticks tweaks: check them and change anything before installing. <b>Tested</b> means someone installed exactly this and used it on that system. <b>Expected</b> means each tweak is known to work there, but this combination hasn't been tried yet.</p>
   <ul>
-    <li><b>SteamOS</b>, also Steam on Windows (tested on a Steam Deck from this page, Dec 2026): 8BitDo Ultimate 2 over Bluetooth, so Steam keeps each controller's own layout, with rumble and the four paddles; finer sticks; Home held 6 s to turn off; faster reconnect; battery alerts. Steam on Windows is expected to work the same way, but nobody has tried it yet. With SInput installed, the page keeps it until you choose this preset or another mode; after the change, pair the controller again.</li>
-    <li><b>Windows</b> (expected; nobody has tried the Xbox mode on Windows yet): Xbox Series X|S over Bluetooth with rumble, battery alerts, the fixes. For games without Steam; with Steam, use the SteamOS preset.</li>
+    <li><b>SteamOS</b>, also Steam on Windows (tested on a Steam Deck from this page, Dec 2026): Bluetooth mode 8BitDo Ultimate 2, so Steam keeps each controller's own layout, with rumble and the four paddles; finer sticks; Home held 6 s to turn off; faster reconnect; battery alerts. Steam on Windows is expected to work the same way, but nobody has tried it yet. With Steam (SInput) installed, the page keeps it until you choose this preset or another Bluetooth mode; after the change, pair the controller again.</li>
+    <li><b>Windows</b> (expected; nobody has tried the Xbox mode on Windows yet): Bluetooth mode Xbox with rumble, battery alerts, the fixes. For games without Steam; with Steam, use the SteamOS preset.</li>
     <li><b>macOS</b> (tested by the toolkit's author, not here): the toolkit's own choice, with dimmer LEDs and processor rest.</li>
-    <li><b>Android</b> (expected; its parts were tried by the toolkit's author on an Android TV, the set as a whole not): Xbox over Bluetooth with rumble and long rumble, battery alerts, the fixes. For a TV without Xbox support, the dongle's D-input mode is the other way.</li>
+    <li><b>Android</b> (expected; its parts were tried by the toolkit's author on an Android TV, the set as a whole not): Bluetooth mode Xbox with rumble and long rumble, battery alerts, the fixes. For a TV without Xbox support, the dongle's D-input mode is the other way.</li>
   </ul>
-  <p>Finer stick movement changed in 1.4: its author tried the new one in the Xbox mode on a Mac, and it is in the SteamOS test above, with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck; nobody has tried it with SInput yet.</p>
+  <p>Finer stick movement changed in 1.4: its author tried the new one in the Xbox mode on a Mac, and it is in the SteamOS test above, with the Bluetooth mode 8BitDo Ultimate 2 on a Steam Deck; nobody has tried it with Steam (SInput) yet.</p>
   <p>SInput needs Steam or another SDL 3 program. SDL's connection fixes for SInput over Bluetooth are in SDL after release 3.4.0 (commit <code>ddfe1bed</code>); until Steam ships them, a reconnect may need Steam to restart.</p>
     </section>
 '''
@@ -360,6 +404,12 @@ def app_js():
   } catch (e) { line(e.message, true); end = { type: "error", message: started ? LOST : e.message }; }
 ''')
     t = sub(t, '  $("sinput-tw").hidden = !fw.recipes.includes("bt_sinput");   // experimental: not offered, but kept when installed\n', "", name="sinput hide")
+    # ours (modkit-47): the confirm dialog names the Bluetooth mode once, by the choice (btmode.js), not its switches
+    t = sub(t, "const tweakTitles = () => [...tweakBoxes().filter((x) => x.checked).map(",
+            "const tweakTitles = () => [...window.modkitModeTitles(), ...tweakBoxes().filter((x) => x.checked && !window.modkitModeHidden(x.value)).map(", name="bt titles")
+    # the read firmware's tweaks as backend.js titles them (the Elite and Xbox one entry): counted and ordered by those
+    t = sub(t, "${fw.recipes.length} ${fw.recipes.length === 1 ?", "${(fw.titles || fw.recipes).length} ${(fw.titles || fw.recipes).length === 1 ?", count=2, name="bt count")
+    t = sub(t, "tweakOrder(fw.recipes[i] || \"\")", "tweakOrder((fw.title_keys || fw.recipes)[i] || \"\")", name="bt order")
     # ours (modkit-35): the Elite is the Xbox mode with separate paddles (bt_elite needs bt_xbox), so it goes with it as Rumble does
     t = sub(t, "  if (!xbox.checked) rumble.checked = false;\n",
             '  const elite = tweakBoxes().find((x) => x.value === "bt_elite");\n  if (!xbox.checked) rumble.checked = elite.checked = false;\n', name="elite off")

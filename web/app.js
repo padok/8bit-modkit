@@ -81,7 +81,7 @@ const showHeld = (b) => {   // the name the firmware holds goes in its box only 
 };
 const nameOf = (box) => (oneName() && box.dataset.for in ENDINGS && oneName() + ENDINGS[box.dataset.for]) || box.value.trim() || (box.dataset.held || box.tagName === "SELECT" ? box.dataset.default : box.placeholder);   // what it will be called
 const names = () => chosenNames(nameBoxes(), tweaks());
-const tweakTitles = () => [...tweakBoxes().filter((x) => x.checked).map((x) => x.parentElement.lastElementChild.firstChild.textContent
+const tweakTitles = () => [...window.modkitModeTitles(), ...tweakBoxes().filter((x) => x.checked && !window.modkitModeHidden(x.value)).map((x) => x.parentElement.lastElementChild.firstChild.textContent
     + (nameBoxes().some((b) => b.dataset.for === x.value) ? `: “${nameOf(nameBoxes().find((b) => b.dataset.for === x.value))}”` : "")),
   ...(ringKept || needsRingCode() ? [`Home ring: ${RING_NAMES[ringKept || "ring_normal"]}`] : [])];
 
@@ -242,7 +242,7 @@ const VERSION_FROM = { "update record": "The update record", "bank A hash": "The
 const WHO = { 0x301b: "The controller", 0x301c: "The 2.4 GHz dongle" };  // the problem report keeps the number
 const tweakOrder = (key) => key.startsWith("ring") ? Infinity : tweakBoxes().findIndex((x) => x.value === (key === "fixes" ? "idle_sticks" : key));  // as the toggles (Fixes at its first part), the Home ring last
 const firmwareName = () => !fw.known ? "Unknown" : fw.device === "dongle" ? (fw.tweaks.some((t) => t.on) ? `Dongle ${fw.version.toFixed(2)} with ${fw.tweaks.filter((t) => t.on).map((t) => t.title).join(", ")}` : `Original dongle ${fw.version.toFixed(2)}`)
-  : fw.recipes.length ? `1.09 with ${fw.recipes.length} ${fw.recipes.length === 1 ? "tweak" : "tweaks"}${fw.titles && fw.titles.length ? `: ${fw.titles.join(", ")}` : ""}` : "Original 1.09";
+  : fw.recipes.length ? `1.09 with ${(fw.titles || fw.recipes).length} ${(fw.titles || fw.recipes).length === 1 ? "tweak" : "tweaks"}${fw.titles && fw.titles.length ? `: ${fw.titles.join(", ")}` : ""}` : "Original 1.09";
 const dongleOn = () => fw.tweaks.filter((t) => t.on);
 function details() {
   const box = $("details-body"), inUpdateMode = !!st && st.devices.some((d) => d.mode === "boot");
@@ -257,8 +257,8 @@ function details() {
     ["Firmware", !fw.known ? (v ? `Unrecognised ${v}` : "Unknown") : dongleOn().length ? [`${v} with ${dongleOn().length} ${dongleOn().length === 1 ? "tweak" : "tweaks"}`, ...dongleOn().map((t) => t.title)] : `Original ${v}`],
     ["Identified from", fw.known ? "The installed firmware" : v ? "The dongle's update record" : "Nothing it holds"]] : null;
   if (rows) return detailRows(box, rows);
-  const titles = (fw.titles || []).map((t, i) => [tweakOrder(fw.recipes[i] || ""), t]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-  return detailRows(box, [["Firmware", !fw.known ? "Unknown" : fw.recipes.length ? [`1.09 with ${fw.recipes.length} ${fw.recipes.length === 1 ? "tweak" : "tweaks"}`, ...titles] : "Original 1.09"],
+  const titles = (fw.titles || []).map((t, i) => [tweakOrder((fw.title_keys || fw.recipes)[i] || ""), t]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  return detailRows(box, [["Firmware", !fw.known ? "Unknown" : fw.recipes.length ? [`1.09 with ${(fw.titles || fw.recipes).length} ${(fw.titles || fw.recipes).length === 1 ? "tweak" : "tweaks"}`, ...titles] : "Original 1.09"],
     ["Identified from", VERSION_FROM[fw.version_from] || fw.version_from],
     ["Pending update", fw.pending ? "Yes. It could replace the tweaks the next time the controller starts." : "None"],
     ["Device in update mode", !inUpdateMode ? "Only available in update mode" : id == null ? "No answer" : WHO[id] || "An unknown device"]]);

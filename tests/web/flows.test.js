@@ -223,8 +223,11 @@ test("installed experimental tweaks (SInput, Charge only) are listed and counted
   const inst = await runJob(backend, "/api/patch", { tweaks: steam, names: { home_hold: "6.0 s, restart" }, base: "backup", write: true });
   assert.equal(inst.end.type, "done", inst.end.message);
   assert.ok(core.identify(sim.flash).state.recipes.includes("charge_only"));
-  const on = (await backend.api("GET", "/api/firmware")).tweaks.filter((t) => t.on).map((t) => t.key);
-  for (const k of ["bt_sinput", "charge_only", "settings", "home_hold", "idle_reconnect", "ring"]) assert.ok(on.includes(k), `${k} in ${on.join()}`);
+  const read = await backend.api("GET", "/api/firmware"), on = read.tweaks.filter((t) => t.on).map((t) => t.key);
+  for (const k of ["bt_mode", "charge_only", "settings", "home_hold", "idle_reconnect", "ring"]) assert.ok(on.includes(k), `${k} in ${on.join()}`);
+  // modkit-47: SInput is listed as the Bluetooth mode it is, by the choice's name, in the chips and the titles
+  assert.equal(read.tweaks.find((t) => t.key === "bt_mode").title, "Bluetooth mode: Steam (SInput) (experimental)");
+  assert.ok(read.titles.includes("Bluetooth mode: Steam (SInput) (experimental)") && read.recipes.includes("bt_sinput"), read.titles.join());
 });
 
 test("the Xbox mode as an Elite Series 2: installed, read back, taken off again, and never alone or with SInput (modkit-35)", needStock, async () => {
@@ -234,8 +237,12 @@ test("the Xbox mode as an Elite Series 2: installed, read back, taken off again,
   const inst = await runJob(backend, "/api/patch", { tweaks: elite, base: "backup", write: true });
   assert.equal(inst.end.type, "done", inst.end.message);
   assert.deepEqual([...core.identify(sim.flash).state.recipes].sort(), [...elite, "ble_interval", "battery_table", "ota_block", "bt_plain_icon"].sort());
-  const on = (await backend.api("GET", "/api/firmware")).tweaks.filter((t) => t.on).map((t) => t.key);
-  assert.ok(on.includes("bt_elite") && on.includes("bt_xbox"), on.join());
+  const read = await backend.api("GET", "/api/firmware");
+  assert.ok(read.recipes.includes("bt_elite") && read.recipes.includes("bt_xbox"), read.recipes.join());
+  // modkit-47: one entry for the Elite and Xbox, named as the choice, in the chips and the titles (counted once)
+  assert.deepEqual(read.tweaks.filter((t) => t.key.startsWith("bt_") && t.key !== "bt_rumble" && t.key !== "bt_rumble_long"), [{ key: "bt_mode", title: "Bluetooth mode: Xbox Elite (experimental)", on: true }]);
+  assert.deepEqual(read.titles.filter((t) => /Xbox/.test(t)), ["Bluetooth mode: Xbox Elite (experimental)"]);
+  assert.equal(read.titles.length, read.title_keys.length);
   const off = await runJob(backend, "/api/patch", { tweaks: ["bt_xbox", "bt_rumble", "ring_normal"], base: "backup", write: true });
   assert.equal(off.end.type, "done", off.end.message);
   assert.ok(!core.identify(sim.flash).state.recipes.includes("bt_elite"));

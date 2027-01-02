@@ -4,15 +4,16 @@
 browser: nothing to install, on any system with a Chromium browser. Not affiliated with or endorsed by 8BitDo; 8BitDo is
 a trademark of its owner. No warranty: installing modified firmware probably voids the controller's warranty.
 
-**Use it: <https://padok.github.io/8bit-modkit/>** · Version 0.1.4 · [Changelog](CHANGELOG.md)
+**Use it: <https://padok.github.io/8bit-modkit/>** · Version 0.1.5 · [Changelog](CHANGELOG.md)
 
 What it does, for example:
 
-- **8BitDo Ultimate 2 over Bluetooth** (SteamOS on a Steam Deck; Steam on Windows expected): Steam sees an 8BitDo
+- One **Bluetooth mode** to choose. **8BitDo Ultimate 2** (SteamOS on a Steam Deck; Steam on Windows expected): Steam sees an 8BitDo
   Ultimate 2 and keeps each controller's own layout, with rumble and the four paddles (R4 P1, star P2, L4 P3, square
-  P4). Unofficial: not made or approved by 8BitDo. *Steam over Bluetooth* (SInput) stays as a choice, experimental.
-- An **Xbox Series X|S controller over Bluetooth** (Windows, macOS, Android, Linux) with rumble, an **Xbox 360 controller
-  by cable** (off unless you tick it: with it the Tuning tab can't reach the controller by cable), one **name** of your own for every mode, finer sticks, longer battery, Home held longer to turn off, and more.
+  P4). Unofficial: not made or approved by 8BitDo. Or **Xbox**, an Xbox Series X|S controller (Windows, macOS, Android,
+  Linux) with rumble; **Xbox Elite** and **Steam (SInput)**, both experimental; or 8BitDo's own.
+- A **USB mode** for the cable: 8BitDo's own, or an **Xbox 360** controller (with it the Tuning tab can't reach the
+  controller by cable), one **name** of your own for every mode, finer sticks, longer battery, Home held longer to turn off, and more.
 - **Presets** for SteamOS / Steam, Windows, macOS and Android; each says whether it was tested on that system or only
   expected to work.
 - The **dongle**: an Xbox 360 controller over 2.4 GHz, or a D-input mode for Android TVs.
@@ -26,7 +27,7 @@ What it does, for example:
    file. That file is what lets you go back to your own firmware on any computer.
 4. Tick the tweaks (or a preset), then **Check First** and **Install**. The app puts the controller in update mode by
    itself, checks it there against your backup before anything is erased, writes, reads everything back and restarts it.
-5. If you changed a Bluetooth tweak, remove the controller from your system's Bluetooth devices and pair it again.
+5. If you changed the Bluetooth mode or name, remove the controller from your system's Bluetooth devices and pair it again.
 
 The tweaks are added to 8BitDo's original firmware 1.09, taken from your own backup or from 8BitDo's firmware file that
 you choose. **No 8BitDo firmware is included, hosted or downloaded** by this project; the page checks the original by its

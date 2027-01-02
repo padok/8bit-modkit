@@ -3,7 +3,31 @@
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions:
 [Semantic Versioning](https://semver.org/). Each release names the toolkit commit its catalog comes from.
 
-## [Unreleased]
+## [0.1.5] - 2027-01-02
+
+Page only: the catalog, the core and the firmware the page writes are 0.1.4's, byte for byte.
+
+### Changed
+
+- **Bluetooth mode** is one choice in place of four switches (Louis, 2026-12-31): Xbox, Xbox Elite (experimental),
+  Steam (SInput) (experimental), 8BitDo Ultimate 2, or 8BitDo's own. Each says in one line who it's for, and "pair it
+  again after changing it" is said once, under the choice. The Elite is a mode of its own that includes Xbox, no longer
+  a switch that needs it; the three "Instead of …" notes are gone. Under it in Settings is only what fits the chosen
+  mode, by the catalog's rules: the Bluetooth name, Rumble with Xbox and the Elite, Star and square as paddles with the
+  Elite, Steam (SInput) and 8BitDo Ultimate 2. Each choice installs exactly the tweaks the old switches did, from every
+  combination they allowed (a test checks all of them). One difference: Star and square as paddles Off now carries
+  over to the Elite as it already did between Steam (SInput) and 8BitDo Ultimate 2. Rumble comes back as it was when
+  the choice returns to Xbox or the Elite; the old switches left it Off. The firmware read, the review,
+  the Install dialog and the report name the mode once ("Bluetooth mode: Xbox Elite (experimental)"), also for an
+  older install. This departs from the toolkit's page, which keeps a switch per mode. Not tried on a controller (no
+  firmware change); checked in headless Chrome with the simulator.
+- **USB mode** is a choice like the Bluetooth mode, in place of the switch Xbox 360 controller over cable (Louis,
+  2027-01-02): 8BitDo's own (the default) or Xbox 360. That the Tuning tab can't reach an Xbox 360 pad by cable is now
+  said before choosing it, no longer only after. It installs exactly the tweak the switch did, and the firmware read,
+  the review and the Install dialog name it "USB mode: Xbox 360". Checked in headless Chrome with the simulator.
+- The Save to Disk reminder is a bar of its own between the footer and the status bar, so it no longer covers the
+  footer links or the page (audit F8), at 1280x800 and on a phone. On a phone the status bar's message goes under the
+  status at full width.
 
 ## [0.1.4] - 2026-12-31
 

@@ -14,13 +14,16 @@ or 1.03 (dongle) first; Restore can also install 1.09 over an unknown version, a
 
 ## Bluetooth: one mode at a time
 
+The page's **Bluetooth mode** is one choice of these five (since 0.1.5; before, a switch for each). After changing
+it, remove the controller from your device's Bluetooth list and pair it again.
+
 | Mode | For | Rumble | Status |
 |---|---|---|---|
-| **8BitDo Ultimate 2** (*8BitDo Ultimate 2 over Bluetooth*, the SteamOS / Steam preset's) | Steam and other SDL programs: Steam shows an 8BitDo Ultimate 2 Wireless and keeps each controller's own layout; the four paddles (R4 P1, star P2, L4 P3, square P4) | built in, with the Vibration strength | tested on a Steam Deck with two controllers (Dec 2026); Windows not tried |
-| **SInput** (experimental; the tweak *Steam over Bluetooth*) | Steam: SteamOS / Steam Deck, Steam on Windows and Linux, other SDL 3 programs | built in, with the Vibration strength | tested on a Steam Deck from this page; two controllers can swap layouts |
-| **Xbox Series X\|S** | Windows, macOS, Android, Linux and their games | with *Rumble over Bluetooth*; *Long rumble* for Android and Linux | tested on macOS and an Android TV by the toolkit's author; Windows expected |
-| **Xbox Elite Series 2** (experimental; *Xbox Elite Series 2 over Bluetooth*, with the Xbox mode) | Steam on Windows and Linux: the four paddles as separate buttons (R4 P1, star P2, L4 P3, square P4) | as the Xbox mode | not tried on a controller yet |
-| 8BitDo's own (no tweak) | as stock | off over Bluetooth, as stock | stock |
+| **8BitDo Ultimate 2** (the SteamOS / Steam preset's) | Steam and other SDL programs: Steam shows an 8BitDo Ultimate 2 Wireless and keeps each controller's own layout; the four paddles (R4 P1, star P2, L4 P3, square P4) | built in, with the Vibration strength | tested on a Steam Deck with two controllers (Dec 2026); Windows not tried |
+| **Steam (SInput)** (experimental) | Steam: SteamOS / Steam Deck, Steam on Windows and Linux, other SDL 3 programs | built in, with the Vibration strength | tested on a Steam Deck from this page; two controllers can swap layouts |
+| **Xbox** (an Xbox Series X\|S controller) | Windows, macOS, Android, Linux and their games | with *Rumble over Bluetooth*; *Long rumble* for Android and Linux | tested on macOS and an Android TV by the toolkit's author; Windows expected |
+| **Xbox Elite** (experimental; the Xbox mode as an Xbox Elite Series 2) | Steam on Windows and Linux: the four paddles as separate buttons (R4 P1, star P2, L4 P3, square P4) | as the Xbox mode | not tried on a controller yet |
+| **8BitDo's own** | as stock | off over Bluetooth, as stock | stock |
 
 The Ultimate 2 mode and SInput give Steam the right mapping, rumble and four paddles: R4 P1, star P2, L4 P3, square P4
 (star and square are the extra buttons below Select and Start). In the Ultimate 2 mode Steam also shows a gyro, which
@@ -50,10 +53,10 @@ as it is, like firmware 1.06; it is off and in no preset, and only one of the tw
 
 ## By cable
 
-**Xbox 360 controller over cable** makes the cable connection a wired Xbox 360 pad (Windows, macOS, SteamOS, Linux).
-It is off unless you tick it, and no preset turns it on: an Xbox 360 pad isn't a device the browser can reach, so with
-it the Tuning tab can't reach the controller by cable. To tune it later, install again without this tweak. Without it
-the controller keeps 8BitDo's cable mode, and a name you choose still applies there.
+One **USB mode** to choose. **8BitDo's own**, the default, keeps 8BitDo's wired controller: the Tuning tab works by cable,
+and a name you choose applies there too. **Xbox 360** makes the cable connection a wired Xbox 360 pad (Windows, macOS,
+SteamOS, Linux). No preset chooses it: an Xbox 360 pad isn't a device the browser can reach, so with it the Tuning tab
+can't reach the controller by cable. To tune it later, install again with 8BitDo's own.
 
 **Charge only when plugged in while off** (experimental; tried on one controller: a separate charger left a
 sleeping Steam Deck asleep): a switched-off controller turns

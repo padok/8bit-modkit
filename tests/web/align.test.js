@@ -91,6 +91,7 @@ test("the Ultimate 2 Wireless's name: alone, with a tweak, and kept from what th
 
 test("the Ultimate 2 mode (modkit-42): one switch right after SInput, off, in plain words; one Bluetooth mode at a time", () => {
   assert.equal(label2c("bt_u2"), "8BitDo Ultimate 2 over Bluetooth", "not experimental since modkit-45");
+  // modkit-47: the switch is hidden; the Bluetooth mode choice offers it as "8BitDo Ultimate 2" (btmode.test.js)
   const s = html.indexOf('value="bt_sinput"'), u = html.indexOf('value="bt_u2"'), r = html.indexOf('value="bt_rumble"');
   assert.ok(s > 0 && s < u && u < r);
   assert.doesNotMatch(html, /value="bt_u2" checked/);

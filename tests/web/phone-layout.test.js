@@ -31,3 +31,20 @@ test("with reduced motion asked for, the busy dot doesn't pulse and the switches
   assert.match(m[1], /\.dock\.run \.st i\{[^}]*animation:\s*none/);
   assert.match(m[1], /\.sw,\s*\.sw::after\{[^}]*transition:\s*none/);
 });
+
+test("the Save to Disk reminder is a bar of its own above the status bar, so it covers neither the footer links nor the page (audit F8)", () => {
+  const r = rule(".reminders");
+  assert.doesNotMatch(r, /position:\s*(fixed|absolute|sticky)/, "not laid over the page");
+  assert.match(r, /flex:\s*none/, "a row of the page's column, as the footer and the status bar");
+  assert.match(r, /max-height:\s*\d+vh/, "and on a phone it can't take the whole screen");
+  // on a phone the status bar's message goes under the status, full width, instead of a narrow column half the screen high
+  assert.match(css, /@media \(max-width:560px\)\{[^@]*\.dock \.row\{[^}]*flex-wrap:\s*wrap/);
+  assert.match(css, /@media \(max-width:560px\)\{[^@]*\.dock \.msg\{[^}]*flex:\s*1 1 100%/);
+  const html = readFileSync(join(WEB, "index.html"), "utf8");
+  assert.ok(html.indexOf('class="legal"') < html.indexOf('id="reminders"') && html.indexOf('id="reminders"') < html.indexOf('id="dock"'), "between the footer and the status bar");
+});
+
+test("the Bluetooth mode choice spans the switch grid, and its focus shows (modkit-47)", () => {
+  assert.match(rule(".btmode"), /grid-column:\s*1\s*\/\s*-1/);
+  assert.match(rule(".btm-o:has(input:focus-visible)"), /outline:/);
+});

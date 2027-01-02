@@ -28,14 +28,39 @@ test("SInput's known issues are SInput's only; star and square as paddles is a c
   assert.match(html, /<li><b>Star and square as paddles\.<\/b>[^\n]*On \(the default\)[^\n]*Off[^\n]*<\/li>/);
 });
 
-test("each Bluetooth mode's note says what the page does when it is ticked (modkit-45)", () => {
-  const note = (k) => new RegExp(`value="${k}".*?<em class="note">(.*?)</em>`, "s").exec(html.split("</label>").find((l) => l.includes(`value="${k}"`)) + "</label>")?.[1];
-  assert.equal(note("bt_xbox"), "Instead of Steam over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.");
-  assert.equal(note("bt_sinput"), "Instead of Xbox Series X|S controller over Bluetooth or 8BitDo Ultimate 2 over Bluetooth.");
-  assert.equal(note("bt_u2"), "Instead of Xbox Series X|S controller over Bluetooth or Steam over Bluetooth.");
-  assert.equal(note("bt_elite"), "Needs Xbox Series X|S controller over Bluetooth.");
+test("one Bluetooth mode choice where the four switches were; the switches stay, hidden and without notes (modkit-47)", () => {
+  const row = (k) => html.split("</label>").find((l) => l.includes(`value="${k}"`));
+  const grid = html.indexOf('id="ctrl-tweaks"'), choice = html.indexOf('<div class="btmode" id="bt-mode"></div>');
+  assert.ok(grid > 0 && grid < choice && choice < html.indexOf('value="bt_xbox"'), "the choice comes first in the switch grid");
+  for (const k of ["bt_xbox", "bt_elite", "bt_sinput", "bt_u2"]) {
+    assert.match(row(k), /<label class="tw"( id="sinput-tw")? hidden><input type="checkbox" class="tweak" value="/, k);
+    assert.doesNotMatch(row(k), /<em class="note">/, `${k}: no 'Instead of' or 'Needs' note`);
+  }
+  assert.doesNotMatch(html, /Instead of (Xbox Series|Steam over Bluetooth)|Needs Xbox Series X\|S controller over Bluetooth\.<\/em><\/span><\/label>\n\s*<label class="tw" id="sinput/);
+  // app.js keeps its rules for the hidden switches, which the choice ticks
   assert.match(app, /const MODES = \["bt_xbox", "bt_sinput", "bt_u2"\];/);
   assert.match(app, /if \(!xbox\.checked\) rumble\.checked = elite\.checked = false;/);
+  // the confirm dialog, the firmware's count and its details name the mode once (btmode.js, backend.js)
+  assert.match(app, /const tweakTitles = \(\) => \[\.\.\.window\.modkitModeTitles\(\), \.\.\.tweakBoxes\(\)\.filter\(\(x\) => x\.checked && !window\.modkitModeHidden\(x\.value\)\)/);
+  assert.equal(app.split("(fw.titles || fw.recipes).length === 1").length, 3);
+  assert.match(app, /tweakOrder\(\(fw\.title_keys \|\| fw\.recipes\)\[i\]/);
+});
+
+test("Help has the Bluetooth mode with its five choices, named as on the page, and says it differs from the toolkit (modkit-47)", async () => {
+  const { BT_MODES } = await import("../../web/options-model.js");
+  const li = /<li><b>Bluetooth mode\.<\/b>(.*?)<\/li>\n/s.exec(html)[1];
+  for (const m of BT_MODES) assert.ok(li.includes(`<li><b>${m.label}</b>${m.experimental ? " (experimental)" : ""}. ${m.who}</li>`), m.value);
+  assert.match(li, /pair it again/);
+  assert.match(li, /The toolkit's page has a switch for each mode instead\./);
+  assert.match(html, /<li><b>Bluetooth mode: Xbox\.<\/b> macOS only recognises/);
+  assert.match(html, /It needs the Bluetooth mode Xbox or Xbox Elite\./);
+  assert.match(html, /<li><b>Star and square as paddles\.<\/b> In Settings, with the Bluetooth mode Steam \(SInput\), 8BitDo Ultimate 2 or Xbox Elite\./);
+});
+
+test("adapt_page.py fails loudly when a Bluetooth switch upstream changes (modkit-47)", () => {
+  const py = readFileSync(join(WEB, "..", "tools", "adapt_page.py"), "utf8");
+  assert.match(py, /if found != 1:\n\s+sys\.exit\(f"the \{key\} switch not found/);
+  assert.match(py, /sys\.exit\("BT_MODES not found in web\/options-model\.js"\)/);
 });
 
 test("every pair of switches that replace each other says so the same way: 'Instead of' in the note (audit modkit-46)", () => {
@@ -106,7 +131,7 @@ test("presets say who tested them; Sticks keep it awake joins SteamOS only after
   assert.doesNotMatch(steam, /bt_sinput|_jobs/);
   assert.doesNotMatch(steam, /idle_sticks/);
   assert.match(main, /\{ name: "macOS", state: "tested by the toolkit"/);
-  assert.match(html, /<b>SteamOS<\/b>, also Steam on Windows \(tested on a Steam Deck from this page, Dec 2026\): 8BitDo Ultimate 2 over Bluetooth/);
+  assert.match(html, /<b>SteamOS<\/b>, also Steam on Windows \(tested on a Steam Deck from this page, Dec 2026\): Bluetooth mode 8BitDo Ultimate 2,/);   // modkit-47: named as the choice
   assert.match(html, /<b>macOS<\/b> \(tested by the toolkit's author, not here\)/);
   assert.match(html, /<b>Windows<\/b> \(expected; nobody has tried the Xbox mode on Windows yet\)/);
 });
@@ -124,7 +149,7 @@ test("presets use 1.4's Finer stick movement where Finer was, and say who tried 
   assert.match(preset("SteamOS"), /"stick_precision"/);
   assert.match(preset("macOS"), /"stick_precision"/);   // the toolkit's own choice, which has it since 1.4
   for (const n of ["SteamOS", "Windows", "macOS", "Android"]) assert.doesNotMatch(preset(n), /stick_raw/);
-  assert.match(html, /Finer stick movement changed in 1\.4: its author tried the new one in the Xbox mode on a Mac, and it is in the SteamOS test above, with 8BitDo Ultimate 2 over Bluetooth on a Steam Deck; nobody has tried it with SInput yet\./);
+  assert.match(html, /Finer stick movement changed in 1\.4: its author tried the new one in the Xbox mode on a Mac, and it is in the SteamOS test above, with the Bluetooth mode 8BitDo Ultimate 2 on a Steam Deck; nobody has tried it with Steam \(SInput\) yet\./);
 });
 
 test("the footer leads owners to recovery, the FAQ, the changes and the issue forms", () => {
@@ -214,21 +239,10 @@ test("Charge only brings the Home ring's code, as it needs (requires_group ring)
   assert.match(app, /const RING_CODE_USERS = \[[^\]]*"charge_only"[^\]]*\];/);
 });
 
-test("the Xbox 360 cable switch carries its warning, and Help says the same", async () => {
-  const { CABLE_360_NOTE } = await import("../../web/options-model.js");
-  assert.match(CABLE_360_NOTE, /Xbox 360 pad.*Tuning tab can't reach the controller by cable.*install again without this tweak/s);
-  const row = html.match(/<label class="tw"><input type="checkbox" class="tweak" value="cable_360">.*?<\/label>\s*<p [^>]*>[^<]*<\/p>/s);
-  assert.ok(row, "a note right after the switch");
-  assert.match(row[0], /<p class="tweak-note" id="note-cable_360" role="note" hidden>/);
-  assert.ok(row[0].includes(CABLE_360_NOTE), "the same words as the review");
-  const help = html.match(/<li><b>Xbox 360 controller over cable\.<\/b>.*?<\/li>/s)[0];
-  assert.ok(help.includes(CABLE_360_NOTE), "and in Help");
-});
-
-test("the Settings card shows the cable note while the switch is ticked, and the review lists it", () => {
+test("the review lists the cable note; on the card the USB mode choice says it itself", () => {
   const opts = readFileSync(join(WEB, "options.js"), "utf8");
   assert.match(opts, /tweakNotes\(s\)/);
-  assert.match(opts, /note-\$\{/);
+  assert.doesNotMatch(opts, /note-\$\{/);
 });
 
 test("every element app.js reaches by id is in the page (1.4.1's #cname-preview was not: reading a controller with tweaks stopped halfway)", () => {
