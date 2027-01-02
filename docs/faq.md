@@ -36,9 +36,9 @@ Ultimate 2* (the SteamOS / Steam preset), which hasn't had this. The fix is in S
 "restart": other input while Home is held starts the time again. The hardware still turns off after about 10 seconds
 of Home held, whatever the firmware does.
 
-**The Tuning tab doesn't find my controller by cable.** With *Xbox 360 controller over cable* installed, the cable
-connection is an Xbox 360 pad, which the browser can't reach. Install again without that tweak to tune the controller,
-then add it back if you want it. No preset ticks it.
+**The Tuning tab doesn't find my controller by cable.** With the USB mode *Xbox 360* installed, the cable
+connection is an Xbox 360 pad, which the browser can't reach. Install again with the USB mode *8BitDo's own* to tune the
+controller, then change it back if you want it. No preset chooses Xbox 360.
 
 **Two 2Cs in Steam swap or replace each other.** Give each its own name (Settings card, Controller name) and install
 again: with different names Steam lists them as two controllers. In SInput mode Steam still keeps their layouts by the

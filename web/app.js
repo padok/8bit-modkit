@@ -81,7 +81,7 @@ const showHeld = (b) => {   // the name the firmware holds goes in its box only 
 };
 const nameOf = (box) => (oneName() && box.dataset.for in ENDINGS && oneName() + ENDINGS[box.dataset.for]) || box.value.trim() || (box.dataset.held || box.tagName === "SELECT" ? box.dataset.default : box.placeholder);   // what it will be called
 const names = () => chosenNames(nameBoxes(), tweaks());
-const tweakTitles = () => [...window.modkitBtTitles(), ...tweakBoxes().filter((x) => x.checked && !window.modkitBtHidden(x.value)).map((x) => x.parentElement.lastElementChild.firstChild.textContent
+const tweakTitles = () => [...window.modkitModeTitles(), ...tweakBoxes().filter((x) => x.checked && !window.modkitModeHidden(x.value)).map((x) => x.parentElement.lastElementChild.firstChild.textContent
     + (nameBoxes().some((b) => b.dataset.for === x.value) ? `: “${nameOf(nameBoxes().find((b) => b.dataset.for === x.value))}”` : "")),
   ...(ringKept || needsRingCode() ? [`Home ring: ${RING_NAMES[ringKept || "ring_normal"]}`] : [])];
 

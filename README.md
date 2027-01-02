@@ -12,8 +12,8 @@ What it does, for example:
   Ultimate 2 and keeps each controller's own layout, with rumble and the four paddles (R4 P1, star P2, L4 P3, square
   P4). Unofficial: not made or approved by 8BitDo. Or **Xbox**, an Xbox Series X|S controller (Windows, macOS, Android,
   Linux) with rumble; **Xbox Elite** and **Steam (SInput)**, both experimental; or 8BitDo's own.
-- An **Xbox 360 controller
-  by cable** (off unless you tick it: with it the Tuning tab can't reach the controller by cable), one **name** of your own for every mode, finer sticks, longer battery, Home held longer to turn off, and more.
+- A **USB mode** for the cable: 8BitDo's own, or an **Xbox 360** controller (with it the Tuning tab can't reach the
+  controller by cable), one **name** of your own for every mode, finer sticks, longer battery, Home held longer to turn off, and more.
 - **Presets** for SteamOS / Steam, Windows, macOS and Android; each says whether it was tested on that system or only
   expected to work.
 - The **dongle**: an Xbox 360 controller over 2.4 GHz, or a D-input mode for Android TVs.

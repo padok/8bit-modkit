@@ -53,10 +53,10 @@ as it is, like firmware 1.06; it is off and in no preset, and only one of the tw
 
 ## By cable
 
-**Xbox 360 controller over cable** makes the cable connection a wired Xbox 360 pad (Windows, macOS, SteamOS, Linux).
-It is off unless you tick it, and no preset turns it on: an Xbox 360 pad isn't a device the browser can reach, so with
-it the Tuning tab can't reach the controller by cable. To tune it later, install again without this tweak. Without it
-the controller keeps 8BitDo's cable mode, and a name you choose still applies there.
+One **USB mode** to choose. **8BitDo's own**, the default, keeps 8BitDo's wired controller: the Tuning tab works by cable,
+and a name you choose applies there too. **Xbox 360** makes the cable connection a wired Xbox 360 pad (Windows, macOS,
+SteamOS, Linux). No preset chooses it: an Xbox 360 pad isn't a device the browser can reach, so with it the Tuning tab
+can't reach the controller by cable. To tune it later, install again with 8BitDo's own.
 
 **Charge only when plugged in while off** (experimental; tried on one controller: a separate charger left a
 sleeping Steam Deck asleep): a switched-off controller turns

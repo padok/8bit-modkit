@@ -4,8 +4,8 @@
 // hidden switches bt_rumble and bt_rumble_long, Star and square as paddles into the mode's hidden _jobs switch; the name
 // is main.js's field. Nothing here talks to a device.
 import * as core from "./pkg/modkit_web.js";
-import { optionGroups, reviewChanges, tweakNotes, NOTE_KEYS, HOLD_TIMES, HOLD_STOCK, parseHold, holdText, RUMBLE, rumbleKeys, PADDLES, paddlesKeys, btChange } from "./options-model.js";
-import { drawMode } from "./btmode.js";
+import { optionGroups, reviewChanges, tweakNotes, HOLD_TIMES, HOLD_STOCK, parseHold, holdText, RUMBLE, rumbleKeys, PADDLES, paddlesKeys, btChange, usbChange } from "./options-model.js";
+import { drawModes } from "./btmode.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -79,16 +79,16 @@ function row(r) {
 
 function review(s, groups) {
   const item = (what, text) => el("li", {}, el("span", { textContent: what }), el("b", { textContent: text }));
-  // the Bluetooth mode by its choice's name (btmode.js); its switches are hidden
-  const ticked = [...(s.dongle ? [] : window.modkitBtTitles()), ...boxes(s.dongle).filter((x) => x.checked && !x.closest(".tw").hidden).map(titleOf)];
+  // the Bluetooth and USB mode by their choices' names (btmode.js); their switches are hidden
+  const ticked = [...(s.dongle ? [] : window.modkitModeTitles()), ...boxes(s.dongle).filter((x) => x.checked && !x.closest(".tw").hidden).map(titleOf)];
   const none = s.dongle ? "None: the original firmware 1.03" : "None";
   $("review-list").replaceChildren(item("Tweaks", ticked.length ? ticked.join(", ") : none),
-    ...[btChange(s), ...reviewChanges(groups)].filter(Boolean).map((c) => item(c.what, c.from === null ? c.to : `${c.from} → ${c.to}`)),
+    ...[btChange(s), usbChange(s), ...reviewChanges(groups)].filter(Boolean).map((c) => item(c.what, c.from === null ? c.to : `${c.from} → ${c.to}`)),
     ...tweakNotes(s).map((n) => item("Note", n.text)));
 }
 
 function draw() {
-  if (!shown.dongle) drawMode(shown.busy);
+  if (!shown.dongle) drawModes(shown.busy);
   const s = state(), groups = optionGroups(s), list = $("options-groups");
   const focus = list.contains(document.activeElement) ? document.activeElement.dataset.opt : null;   // a redraw keeps the keyboard where it was
   list.replaceChildren(...groups.map((g) => el("div", { className: "optg" }, el("h3", { textContent: g.title }), ...g.rows.map(row))));
@@ -96,8 +96,6 @@ function draw() {
   if (focus) list.querySelector(`[data-opt="${focus}"]`)?.focus();
   $("options-empty").hidden = groups.length > 0;
   $("gname-box").hidden = !groups.some((g) => g.rows.some((r) => r.kind === "name"));
-  const notes = tweakNotes(s).map((n) => n.key);   // a ticked tweak's warning shows under its switch (adapt_page.py)
-  for (const key of NOTE_KEYS) { const p = document.getElementById(`note-${key}`); if (p) p.hidden = !notes.includes(key); }
   review(s, groups);
 }
 

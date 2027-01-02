@@ -6,7 +6,7 @@ import init, * as core from "./pkg/modkit_web.js";
 import * as hid from "./hid.js";
 import * as store from "./store.js";
 import * as remind from "./remind.js";
-import { BT_KEYS, btTitles, btChip } from "./options-model.js";
+import { BT_KEYS, btTitles, btChip, usbChip } from "./options-model.js";
 
 export let VERSION = "", CAT = null, DONGLE = null, U2W = null;
 export async function ready() {
@@ -151,7 +151,7 @@ async function firmware() {
         ...((ts) => ({ titles: ts.map((x) => x.title), title_keys: ts.map((x) => x.key) }))(btTitles(keys, (k) => recipe(k).title)),
         names: Object.fromEntries(CAT.recipes.filter((r) => r.name).map((r) => [r.key, { label: r.name.label, default: r.name.default, max: r.name.max_len, held: st.names[r.key] }])),
         tweaks: [btChip(keys), ...CAT.recipes.filter((r) => !BT_KEYS.includes(r.key) && core.shown([r.key]).length && r.group !== "ring" && r.key !== "fixes" && (!r.experimental || keys.includes(r.key)))   // experimental ones when installed, as the toolkit's server; the Bluetooth mode as one chip
-          .map((r) => ({ key: r.key, title: r.title, on: keys.includes(r.key) || (r.group === "idle" && keys.includes("fixes")) })),
+          .map((r) => r.key === "cable_360" ? usbChip(keys) : ({ key: r.key, title: r.title, on: keys.includes(r.key) || (r.group === "idle" && keys.includes("fixes")) })),
           { key: "ring", title: ring[0] || "Home ring: normal", on: ring.length > 0 }],
       };
     });

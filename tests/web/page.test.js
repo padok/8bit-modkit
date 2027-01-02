@@ -41,7 +41,7 @@ test("one Bluetooth mode choice where the four switches were; the switches stay,
   assert.match(app, /const MODES = \["bt_xbox", "bt_sinput", "bt_u2"\];/);
   assert.match(app, /if \(!xbox\.checked\) rumble\.checked = elite\.checked = false;/);
   // the confirm dialog, the firmware's count and its details name the mode once (btmode.js, backend.js)
-  assert.match(app, /const tweakTitles = \(\) => \[\.\.\.window\.modkitBtTitles\(\), \.\.\.tweakBoxes\(\)\.filter\(\(x\) => x\.checked && !window\.modkitBtHidden\(x\.value\)\)/);
+  assert.match(app, /const tweakTitles = \(\) => \[\.\.\.window\.modkitModeTitles\(\), \.\.\.tweakBoxes\(\)\.filter\(\(x\) => x\.checked && !window\.modkitModeHidden\(x\.value\)\)/);
   assert.equal(app.split("(fw.titles || fw.recipes).length === 1").length, 3);
   assert.match(app, /tweakOrder\(\(fw\.title_keys \|\| fw\.recipes\)\[i\]/);
 });
@@ -239,21 +239,10 @@ test("Charge only brings the Home ring's code, as it needs (requires_group ring)
   assert.match(app, /const RING_CODE_USERS = \[[^\]]*"charge_only"[^\]]*\];/);
 });
 
-test("the Xbox 360 cable switch carries its warning, and Help says the same", async () => {
-  const { CABLE_360_NOTE } = await import("../../web/options-model.js");
-  assert.match(CABLE_360_NOTE, /Xbox 360 pad.*Tuning tab can't reach the controller by cable.*install again without this tweak/s);
-  const row = html.match(/<label class="tw"><input type="checkbox" class="tweak" value="cable_360">.*?<\/label>\s*<p [^>]*>[^<]*<\/p>/s);
-  assert.ok(row, "a note right after the switch");
-  assert.match(row[0], /<p class="tweak-note" id="note-cable_360" role="note" hidden>/);
-  assert.ok(row[0].includes(CABLE_360_NOTE), "the same words as the review");
-  const help = html.match(/<li><b>Xbox 360 controller over cable\.<\/b>.*?<\/li>/s)[0];
-  assert.ok(help.includes(CABLE_360_NOTE), "and in Help");
-});
-
-test("the Settings card shows the cable note while the switch is ticked, and the review lists it", () => {
+test("the review lists the cable note; on the card the USB mode choice says it itself", () => {
   const opts = readFileSync(join(WEB, "options.js"), "utf8");
   assert.match(opts, /tweakNotes\(s\)/);
-  assert.match(opts, /note-\$\{/);
+  assert.doesNotMatch(opts, /note-\$\{/);
 });
 
 test("every element app.js reaches by id is in the page (1.4.1's #cname-preview was not: reading a controller with tweaks stopped halfway)", () => {

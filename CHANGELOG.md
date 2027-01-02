@@ -21,6 +21,10 @@ Page only: the catalog, the core and the firmware the page writes are 0.1.4's, b
   the Install dialog and the report name the mode once ("Bluetooth mode: Xbox Elite (experimental)"), also for an
   older install. This departs from the toolkit's page, which keeps a switch per mode. Not tried on a controller (no
   firmware change); checked in headless Chrome with the simulator.
+- **USB mode** is a choice like the Bluetooth mode, in place of the switch Xbox 360 controller over cable (Louis,
+  2027-01-02): 8BitDo's own (the default) or Xbox 360. That the Tuning tab can't reach an Xbox 360 pad by cable is now
+  said before choosing it, no longer only after. It installs exactly the tweak the switch did, and the firmware read,
+  the review and the Install dialog name it "USB mode: Xbox 360". Checked in headless Chrome with the simulator.
 - The Save to Disk reminder is a bar of its own between the footer and the status bar, so it no longer covers the
   footer links or the page (audit F8), at 1280x800 and on a phone. On a phone the status bar's message goes under the
   status at full width.

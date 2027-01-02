@@ -78,8 +78,9 @@ export const btLabel = (value) => `${btMode(value).label}${btMode(value).experim
 export const btTitle = (value) => `Bluetooth mode: ${btLabel(value)}`;
 /** Titles for read firmware ([{key, title}], in the keys' order): the mode's keys become one entry, named as the choice. */
 export function btTitles(keys, titleOf) {
+  const named = (k) => (k === "cable_360" ? usbTitle("x360") : titleOf(k));   // the USB mode, as its choice
   const mode = btModeOf(keys), main = mode === "elite" ? "bt_elite" : btMode(mode).keys[0];
-  return keys.filter((k) => !BT_KEYS.includes(k) || k === main).map((k) => ({ key: k, title: k === main ? btTitle(mode) : titleOf(k) }));
+  return keys.filter((k) => !BT_KEYS.includes(k) || k === main).map((k) => ({ key: k, title: k === main ? btTitle(mode) : named(k) }));
 }
 /** The read firmware's one chip for the Bluetooth mode. */
 export const btChip = (keys) => (btModeOf(keys) === "stock" ? { key: "bt_mode", title: "Bluetooth mode", on: false } : { key: "bt_mode", title: btTitle(btModeOf(keys)), on: true });
@@ -89,6 +90,29 @@ export function btChange(s) {
   const fw = s.fw && s.fw.known && s.fw.device !== "dongle" ? s.fw : null;
   const from = fw ? btModeOf(fw.recipes || []) : null, to = btModeOf(s.on);
   return from === to ? null : { what: "Bluetooth mode", from: from && btLabel(from), to: btLabel(to) };
+}
+
+/** USB mode (Louis 2027-01-02): what the controller is by cable, one choice as the Bluetooth mode, in place of the switch
+ *  Xbox 360 controller over cable. Page only: it ticks the same recipe key, cable_360. */
+export const USB_MODES = [
+  { value: "stock", label: "8BitDo's own", keys: [],
+    who: "As without tweaks: 8BitDo's own wired controller. The Tuning tab works by cable." },
+  { value: "x360", label: "Xbox 360", keys: ["cable_360"],
+    who: "Windows, macOS and SteamOS recognise it as a wired Xbox 360 controller. The Tuning tab can't reach it by cable: to tune it later, install again with 8BitDo's own." },
+];
+export const usbModeOf = (keys) => (keys.includes("cable_360") ? "x360" : "stock");
+export const usbModeKeys = (value) => ({ cable_360: value === "x360" });
+const usbLabel = (value) => USB_MODES.find((m) => m.value === value).label;
+export const usbTitle = (value) => `USB mode: ${usbLabel(value)}`;
+/** The read firmware's chip for the USB mode. */
+export const usbChip = (keys) => ({ key: "cable_360", title: usbModeOf(keys) === "stock" ? "USB mode" : usbTitle(usbModeOf(keys)), on: usbModeOf(keys) !== "stock" });
+/** The review's line when the install changes the choice; null when it stays, and, as 8BitDo's own is what an unread
+ *  controller is taken to have, also when nothing was read and it is chosen. */
+export function usbChange(s) {
+  if (s.dongle) return null;
+  const fw = s.fw && s.fw.known && s.fw.device !== "dongle" ? s.fw : null;
+  const from = fw ? usbModeOf(fw.recipes || []) : null, to = usbModeOf(s.on);
+  return from === to || (from === null && to === "stock") ? null : { what: "USB mode", from: from && usbLabel(from), to: usbLabel(to) };
 }
 
 const NAME_LABEL = { bt_xbox: "Bluetooth name", bt_sinput: "Bluetooth name", bt_u2: "Bluetooth name", cable_360: "Cable name", cable_name: "Cable name",
@@ -166,7 +190,7 @@ export function optionGroups(s) {
     dongle_dinput: () => [name("dongle_dinput")],
   };
   // the Bluetooth group keeps its mode's key (bt_xbox for Xbox and the Elite), as before the choice
-  const groupOf = (key) => key !== "bt_mode" ? { key, title: (s.titles || {})[key] || (key === "cable_name" ? CABLE_NAME_TITLE : key) }
+  const groupOf = (key) => key === "cable_360" ? { key, title: usbTitle("x360") } : key !== "bt_mode" ? { key, title: (s.titles || {})[key] || (key === "cable_name" ? CABLE_NAME_TITLE : key) }
     : { key: modeKeys[0], title: btTitle(mode), mode, installedMode: has ? btModeOf(s.fw.recipes || []) : null };
   return (s.dongle ? DONGLE_GROUPS : CONTROLLER_GROUPS).filter(shown).map((key) => ({ ...groupOf(key), rows: rows[key]() }));
 }
@@ -192,17 +216,17 @@ export function reviewChanges(groups) {
 }
 
 /** With the Xbox 360 cable mode the cable connection is an XUSB pad, not HID, so WebHID (and with it the Tuning tab)
- * can't reach the controller by cable (Louis 2026-12-17). adapt_page.py writes the same words under the switch and in Help. */
-export const CABLE_360_NOTE = "With this, the cable connection becomes an Xbox 360 pad. This browser can't see it then, so the Tuning tab can't reach the controller by cable. To tune it later, install again without this tweak.";
+ * can't reach the controller by cable (Louis 2026-12-17). The review says it, adapt_page.py writes the same words in Help, and
+ * the USB mode choice says it in its own line. */
+export const CABLE_360_NOTE = "With the USB mode Xbox 360, the cable connection becomes an Xbox 360 pad. This browser can't see it then, so the Tuning tab can't reach the controller by cable. To tune it later, install again with the USB mode 8BitDo's own.";
 const NOTES = { cable_360: CABLE_360_NOTE };
-export const NOTE_KEYS = Object.keys(NOTES);
 
 /** What the controller is over Bluetooth: the Bluetooth mode (the Elite apart from Xbox, 8BitDo's own when none). */
 const btIdentity = btModeOf;
 /** modkit-45: the review's note when the install changes what the controller is over Bluetooth, from a preset or a switch. */
 export const PAIR_NOTE = "The controller becomes a different controller over Bluetooth: remove it from your device's Bluetooth list and pair it again. Steam then sees a new controller, so choose its layout again.";
 
-/** The notes of the ticked controller tweaks, for under their switches and the review: [{key, text}]. */
+/** The notes of the ticked controller tweaks, for the review: [{key, text}]. */
 export function tweakNotes(s) {
   if (s.dongle) return [];
   const notes = Object.entries(NOTES).filter(([key]) => s.on.includes(key)).map(([key, text]) => ({ key, text }));

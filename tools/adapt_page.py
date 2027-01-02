@@ -74,14 +74,15 @@ def page():
         sys.exit("cname field not found")
     t = cards(t)
     # ours (Louis 2026-12-17): with the Xbox 360 cable mode the cable is an XUSB pad, not HID, so the Tuning tab can't
-    # reach the controller by cable. Off on a fresh page, and a note under the switch while it's ticked (options.js)
-    t = sub(t, '<input type="checkbox" class="tweak" value="cable_360" checked>', '<input type="checkbox" class="tweak" value="cable_360">', name="360 off")
-    t, found = re.subn(r'(<input type="checkbox" class="tweak" value="cable_360">.*?</label>)',
-                       lambda m: m.group(1) + '\n        <p class="tweak-note" id="note-cable_360" role="note" hidden>' + cable_360_note() + "</p>", t, count=1, flags=re.S)
+    # reach the controller by cable: off on a fresh page. Since 2027-01-02 the USB mode choice (web/btmode.js, drawn in
+    # #usb-mode) takes the switch's place, as the Bluetooth mode does for its four; the switch stays, hidden
+    t, found = re.subn(r'<label class="tw">(<input type="checkbox" class="tweak" value="cable_360") checked>',
+                       r'<div class="btmode" id="usb-mode"></div>\n        <label class="tw" hidden>\1>', t, count=1)
     if found != 1:
-        sys.exit("cable_360 switch not found")
+        sys.exit("cable_360 switch not found (the USB mode choice takes its place)")
     t = sub(t, "Windows may show the old name until you remove the controller in Device Manager.</li>",
             "Windows may show the old name until you remove the controller in Device Manager. " + cable_360_note() + " No preset turns it on.</li>", name="360 help")
+    t = sub(t, "    <li><b>Xbox 360 controller over cable.</b>", usb_mode_help() + "    <li><b>USB mode: Xbox 360.</b>", name="usb help")
     # SInput is offered here; before it, ours (modkit-35): the Xbox mode as an Elite Series 2, named as on the Ultimate 2 Wireless
     t = sub(t, '<label class="tw" id="sinput-tw" hidden>', ELITE_ROW + '\n        <label class="tw" id="sinput-tw">', name="sinput")
     # ours (modkit-42): right after SInput, the 2C as an 8BitDo Ultimate 2 Wireless, off, in no preset
@@ -178,7 +179,7 @@ def bt_mode_choice(t):
 def bt_modes():
     """The choices as web/options-model.js has them: [(label, experimental, who)] (one text, two places, as CABLE_360_NOTE)."""
     js = (WEB / "options-model.js").read_text(encoding="utf-8")
-    found = re.findall(r'\{ value: "(\w+)", label: "([^"]+)",( experimental: true,)? keys: \[[^\]]*\],\s*who: "([^"]+)" \}', js)
+    found = re.findall(r'\{ value: "(\w+)", label: "([^"]+)",( experimental: true,)? keys: \[[^\]]*\],\s*who: "([^"]+)" \}',js[:js.index("export const USB_MODES")])
     if [f[0] for f in found] != ["xbox", "elite", "sinput", "u2", "stock"]:
         sys.exit("BT_MODES not found in web/options-model.js")
     return [(label, bool(exp), who) for _, label, exp, who in found]
@@ -190,6 +191,16 @@ def bt_mode_help():
             "Under it in Settings: the Bluetooth name, and what fits the mode (Rumble with Xbox and Xbox Elite, Star and square as"
             " paddles with the three modes that have paddles). After changing it, remove the controller from your device's Bluetooth"
             " list and pair it again. The toolkit's page has a switch for each mode instead.</li>\n")
+
+
+def usb_mode_help():
+    js = (WEB / "options-model.js").read_text(encoding="utf-8")
+    found = re.findall(r'\{ value: "(stock|x360)", label: "([^"]+)", keys: \[[^\]]*\],\s*who: "([^"]+)" \}', js[js.index("export const USB_MODES"):])
+    if [f[0] for f in found] != ["stock", "x360"]:
+        sys.exit("USB_MODES not found in web/options-model.js")
+    items = "".join(f"<li><b>{label}</b>. {who}</li>" for _, label, who in found)
+    return ("    <li><b>USB mode.</b> One choice for what the controller is by cable:<ul>" + items + "</ul>"
+            "The toolkit's page has a switch for Xbox 360 instead.</li>\n")
 
 
 ELITE_ROW = ('<label class="tw"><input type="checkbox" class="tweak" value="bt_elite"><span class="sw"></span><span>Xbox Elite Series 2 over Bluetooth (experimental)'
@@ -395,7 +406,7 @@ def app_js():
     t = sub(t, '  $("sinput-tw").hidden = !fw.recipes.includes("bt_sinput");   // experimental: not offered, but kept when installed\n', "", name="sinput hide")
     # ours (modkit-47): the confirm dialog names the Bluetooth mode once, by the choice (btmode.js), not its switches
     t = sub(t, "const tweakTitles = () => [...tweakBoxes().filter((x) => x.checked).map(",
-            "const tweakTitles = () => [...window.modkitBtTitles(), ...tweakBoxes().filter((x) => x.checked && !window.modkitBtHidden(x.value)).map(", name="bt titles")
+            "const tweakTitles = () => [...window.modkitModeTitles(), ...tweakBoxes().filter((x) => x.checked && !window.modkitModeHidden(x.value)).map(", name="bt titles")
     # the read firmware's tweaks as backend.js titles them (the Elite and Xbox one entry): counted and ordered by those
     t = sub(t, "${fw.recipes.length} ${fw.recipes.length === 1 ?", "${(fw.titles || fw.recipes).length} ${(fw.titles || fw.recipes).length === 1 ?", count=2, name="bt count")
     t = sub(t, "tweakOrder(fw.recipes[i] || \"\")", "tweakOrder((fw.title_keys || fw.recipes)[i] || \"\")", name="bt order")
